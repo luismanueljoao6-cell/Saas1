@@ -3,12 +3,12 @@
 namespace Modules\Core\Tests\Feature;
 
 use Illuminate\Container\Container;
-use Modules\Core\Contracts\ModuleRegistryInterface;
-use Modules\Core\Services\ModuleRegistry;
+use Modules\Core\Contracts\ModuleValidatorInterface;
+use Modules\Core\Services\ModuleValidator;
 use Modules\Core\Services\TenantProvisionerRegistry;
 use Tests\TestCase;
 
-class ModuleRegistryTest extends TestCase
+class ModuleValidatorTest extends TestCase
 {
     /** @param  array<int, string>  $requer */
     private function modulo(string $nome, bool $ativo = true, array $requer = ['Core'], ?string $servico = null): object
@@ -44,7 +44,7 @@ class ModuleRegistryTest extends TestCase
     }
 
     /** @param  array<int, object>  $modulos */
-    private function registoCom(array $modulos, ?TenantProvisionerRegistry $provisionadores = null): ModuleRegistry
+    private function registoCom(array $modulos, ?TenantProvisionerRegistry $provisionadores = null): ModuleValidator
     {
         $contentor = new Container;
         $contentor->instance('modules', new class($modulos)
@@ -57,7 +57,7 @@ class ModuleRegistryTest extends TestCase
             }
         });
 
-        return new ModuleRegistry($contentor, $provisionadores ?? new TenantProvisionerRegistry);
+        return new ModuleValidator($contentor, $provisionadores ?? new TenantProvisionerRegistry);
     }
 
     /** Conjunto coerente: serve de ponto de partida para cada falha. */
@@ -73,7 +73,7 @@ class ModuleRegistryTest extends TestCase
 
     public function test_os_modulos_reais_da_aplicacao_sao_coerentes(): void
     {
-        $registo = $this->app->make(ModuleRegistryInterface::class);
+        $registo = $this->app->make(ModuleValidatorInterface::class);
 
         $this->assertSame([], $registo->validar());
         $this->assertSame('estudio', $registo->modulos()['EstudioMusica']['servico']);

@@ -3,7 +3,7 @@
 namespace Modules\Core\Console\Commands;
 
 use Illuminate\Console\Command;
-use Modules\Core\Contracts\ModuleRegistryInterface;
+use Modules\Core\Contracts\ModuleValidatorInterface;
 use Modules\Core\Contracts\TenantProvisionerInterface;
 
 class ModulosCommand extends Command
@@ -12,7 +12,7 @@ class ModulosCommand extends Command
 
     protected $description = 'Lista os módulos, os serviços e os provisionadores e valida que são coerentes entre si.';
 
-    public function handle(ModuleRegistryInterface $registo, TenantProvisionerInterface $provisionadores): int
+    public function handle(ModuleValidatorInterface $registo, TenantProvisionerInterface $provisionadores): int
     {
         $linhas = [];
 

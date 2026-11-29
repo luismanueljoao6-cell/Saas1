@@ -3,7 +3,7 @@
 namespace Modules\Core\Services;
 
 use Illuminate\Contracts\Container\Container;
-use Modules\Core\Contracts\ModuleRegistryInterface;
+use Modules\Core\Contracts\ModuleValidatorInterface;
 use Modules\Core\Contracts\TenantProvisionerInterface;
 use Modules\Core\Support\Servico;
 
@@ -11,7 +11,7 @@ use Modules\Core\Support\Servico;
  * Lê os módulos do Nwidart (module.json + estado ativo) e confronta-os com o
  * enum Servico e com os provisionadores registados.
  */
-class ModuleRegistry implements ModuleRegistryInterface
+class ModuleValidator implements ModuleValidatorInterface
 {
     public function __construct(
         private readonly Container $container,

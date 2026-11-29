@@ -8,7 +8,7 @@ namespace Modules\Core\Contracts;
  * ativa nem desativa nada: o serviço contratado por cada empresa é gerido pelo
  * Core (Servico/ServicoController) e a ativação global do módulo é do Nwidart.
  */
-interface ModuleRegistryInterface
+interface ModuleValidatorInterface
 {
     /**
      * @return array<string, array{nome: string, ativo: bool, requer: array<int, string>, servico: string|null}> por nome de módulo
