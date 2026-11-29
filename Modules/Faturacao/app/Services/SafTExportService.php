@@ -215,7 +215,8 @@ class SafTExportService
 
         $faturas = Fatura::withoutGlobalScopes()
             ->where('empresa_id', $empresa->id)->where('estado', 'emitida')
-            ->whereBetween('data_emissao', [$de, $ate])
+            ->where('data_emissao', '>=', $de)
+            ->where('data_emissao', '<', Carbon::parse($ate)->addDay()->toDateString())
             ->with('linhas')->orderBy('serie_id')->orderBy('numero_sequencial')->lazy(200);
 
         foreach ($faturas as $f) {
@@ -226,7 +227,8 @@ class SafTExportService
 
         $notas = NotaCreditoDebito::withoutGlobalScopes()
             ->where('empresa_id', $empresa->id)->where('estado', 'emitida')
-            ->whereBetween('data_emissao', [$de, $ate])
+            ->where('data_emissao', '>=', $de)
+            ->where('data_emissao', '<', Carbon::parse($ate)->addDay()->toDateString())
             ->with('linhas')->orderBy('serie_id')->orderBy('numero_sequencial')->lazy(200);
 
         foreach ($notas as $n) {
@@ -314,7 +316,8 @@ class SafTExportService
 
         $recibos = Recibo::withoutGlobalScopes()
             ->where('empresa_id', $empresa->id)->whereIn('estado', ['emitido', 'anulado'])
-            ->whereBetween('data_emissao', [$inicio->toDateString(), $fim->toDateString()])
+            ->where('data_emissao', '>=', $inicio->toDateString())
+            ->where('data_emissao', '<', $fim->copy()->addDay()->toDateString())
             ->orderBy('serie_id')->orderBy('numero_sequencial')->lazy(200);
 
         foreach ($recibos as $r) {
