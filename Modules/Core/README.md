@@ -63,9 +63,9 @@ public function notificar(string $destino): void
 
 ## Módulos (CORE-04)
 
-`ModuleRegistryInterface` (`Services\ModuleRegistry`) lê os módulos instalados e valida as
+`ModuleValidatorInterface` (`Services\ModuleValidator`) lê os módulos instalados e valida as
 dependências, o serviço que cada módulo de negócio declara no `module.json` (`"servico"`) e os
-provisionadores. `php artisan core:modulos` mostra o estado e falha se houver incoerências.
+provisionadores. `php artisan core:modulos` mostra o estado e falha se houver incoerências. O catálogo público (só de leitura) dos módulos instalados é o `ModuleRegistryInterface`.
 Um módulo que acompanha o serviço de outro (o Armazém acompanha a Faturação) regista o
 provisionador com a sua chave e indica o serviço no 3.º argumento de `register()` (`servico:`).
 

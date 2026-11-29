@@ -37,14 +37,14 @@ PR de trabalho: #89 (`core/04-empresas-provisionamento`).
 
 - **ModuleRegistry** (descoberta, dependências e ativação de módulos): o contrato previsto no CORE-01 ainda não existe. Hoje há o enum `Servico` (Atelier e Estúdio trazem a Faturação), o `TenantProvisionerRegistry` e o `modules_statuses.json` do Nwidart. Decidir se entra neste PR ou no CORE-06.
 
-## Passo 7 — ModuleRegistry e provisionadores (resolve o pendente acima)
+## Passo 7 — ModuleValidator e provisionadores (resolve o pendente acima)
 
-**Decisão: o ModuleRegistry entra no CORE-04, só de leitura e validação.** A ativação já tem
+**Decisão: o ModuleValidator entra no CORE-04, só de leitura e validação.** A ativação já tem
 dono: o serviço contratado por cada empresa é do Core (`Servico`, `ServicoController`) e a
 ativação global de um módulo é do Nwidart (`modules_statuses.json`). Um registry que
 "ativasse" módulos duplicaria isso.
 
-- `ModuleRegistryInterface` / `ModuleRegistry`: lê os módulos do Nwidart e valida dependências
+- `ModuleValidatorInterface` / `ModuleValidator`: lê os módulos do Nwidart e valida dependências
   (em falta, desativadas, circulares, Core em falta), a relação módulo ↔ serviço e os
   provisionadores. Comando `php artisan core:modulos` (sai com erro se houver incoerências).
 - Cada módulo de negócio declara o seu serviço no `module.json` (`"servico": "estudio"`), em
@@ -58,3 +58,13 @@ ativação global de um módulo é do Nwidart (`modules_statuses.json`). Um regi
 Riscos residuais: a validação só vê o que está registado depois do arranque (corre como
 comando e em teste, não a cada pedido); não valida o comportamento dos provisionadores
 (idempotência continua provada por teste).
+
+## Passo 8 — Reconciliação com a main
+
+Depois de o #89 nascer, a `main` ganhou o catálogo público `ModuleRegistryInterface`
+(`all`, `find`, `isEnabled`; só leitura; CORE-01). O que o passo 7 criou com o mesmo nome
+passou a chamar-se `ModuleValidator` / `ModuleValidatorInterface` (validação operacional,
+usada por `php artisan core:modulos`). O contrato público da `main` não mudou. O que na
+secção "Pendente / decisão" se dizia sobre o `ModuleRegistry` ficou resolvido assim: o
+catálogo é o da `main`; a validação é o `ModuleValidator`; a ativação continua a ser do
+Nwidart (global) e do serviço contratado (por empresa).
