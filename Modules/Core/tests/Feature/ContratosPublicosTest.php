@@ -2,13 +2,22 @@
 
 namespace Modules\Core\Tests\Feature;
 
+use Illuminate\Auth\Access\Response;
+use Illuminate\Contracts\Auth\Access\Gate as GateContract;
+use Modules\Core\Contracts\AuditLoggerInterface;
+use Modules\Core\Contracts\AuthorizationInterface;
 use Modules\Core\Contracts\FeatureAccessInterface;
+use Modules\Core\Contracts\ModuleRegistryInterface;
 use Modules\Core\Contracts\NotificationDispatcherInterface;
 use Modules\Core\Contracts\TenantContextInterface;
 use Modules\Core\Contracts\TenantProvisionerInterface;
 use Modules\Core\Exceptions\TenantNaoEncontradoException;
 use Modules\Core\Notifications\NotificationDispatcher;
+use Modules\Core\Repositories\Contracts\EmpresaRepositoryInterface;
+use Modules\Core\Services\AuditLogger;
+use Modules\Core\Services\Authorization;
 use Modules\Core\Services\FeatureAccess;
+use Modules\Core\Services\ModuleRegistry;
 use Modules\Core\Services\TenantContext;
 use Modules\Core\Services\TenantManager;
 use Modules\Core\Services\TenantProvisionerRegistry;
@@ -19,6 +28,9 @@ class ContratosPublicosTest extends TestCase
 {
     public function test_contratos_resolvem_para_as_implementacoes_do_core(): void
     {
+        $this->assertInstanceOf(AuditLogger::class, $this->app->make(AuditLoggerInterface::class));
+        $this->assertInstanceOf(ModuleRegistry::class, $this->app->make(ModuleRegistryInterface::class));
+        $this->assertInstanceOf(Authorization::class, $this->app->make(AuthorizationInterface::class));
         $this->assertInstanceOf(TenantContext::class, $this->app->make(TenantContextInterface::class));
         $this->assertInstanceOf(FeatureAccess::class, $this->app->make(FeatureAccessInterface::class));
         $this->assertInstanceOf(NotificationDispatcher::class, $this->app->make(NotificationDispatcherInterface::class));
@@ -26,6 +38,41 @@ class ContratosPublicosTest extends TestCase
             $this->app->make(TenantProvisionerRegistry::class),
             $this->app->make(TenantProvisionerInterface::class),
         );
+    }
+
+    public function test_catalogo_de_modulos_identifica_o_core_sem_expor_operacoes_de_escrita(): void
+    {
+        $catalogo = $this->app->make(ModuleRegistryInterface::class);
+        $core = $catalogo->find('Core');
+
+        $this->assertNotNull($core);
+        $this->assertSame('Core', $core['name']);
+        $this->assertTrue($core['enabled']);
+        $this->assertContains('Core', array_column($catalogo->all(), 'name'));
+        $this->assertFalse($catalogo->isEnabled('ModuloInexistente'));
+    }
+
+    public function test_contrato_de_autorizacao_delega_no_gate_do_laravel(): void
+    {
+        $gate = \Mockery::mock(GateContract::class);
+        $gate->shouldReceive('allows')
+            ->once()
+            ->with('core.contrato.autorizado', [])
+            ->andReturn(true);
+        $gate->shouldReceive('allows')
+            ->once()
+            ->with('core.contrato.negado', [])
+            ->andReturn(false);
+        $gate->shouldReceive('authorize')
+            ->once()
+            ->with('core.contrato.autorizado', [])
+            ->andReturn(Response::allow());
+
+        $autorizacao = new Authorization($gate);
+
+        $this->assertTrue($autorizacao->allows('core.contrato.autorizado'));
+        $this->assertFalse($autorizacao->allows('core.contrato.negado'));
+        $this->assertTrue($autorizacao->authorize('core.contrato.autorizado')->allowed());
     }
 
     public function test_contexto_sem_empresa_falha_em_seguranca(): void
@@ -37,6 +84,17 @@ class ContratosPublicosTest extends TestCase
 
         $this->expectException(TenantNaoEncontradoException::class);
         $contexto->requireTenant();
+    }
+
+    public function test_id_empresa_explicito_nao_permite_consulta_sem_tenant(): void
+    {
+        $repositorio = \Mockery::mock(EmpresaRepositoryInterface::class);
+        $repositorio->shouldNotReceive('encontrarPorId');
+        $this->app->instance(EmpresaRepositoryInterface::class, $repositorio);
+
+        $acesso = $this->app->make(FeatureAccessInterface::class);
+
+        $this->assertFalse($acesso->servicoAtivo(Servico::Faturacao, 7));
     }
 
     public function test_contexto_acompanha_o_tenant_ativo_e_a_limpeza(): void

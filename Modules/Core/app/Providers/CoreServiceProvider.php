@@ -15,8 +15,11 @@ use Modules\Core\Console\Commands\ModulosCommand;
 use Modules\Core\Console\Commands\RecoverNotificationOutbox;
 use Modules\Core\Console\Commands\ResolveUnknownNotification;
 use Modules\Core\Console\Commands\RestaurarEmpresaCommand;
+use Modules\Core\Contracts\AuditLoggerInterface;
+use Modules\Core\Contracts\AuthorizationInterface;
 use Modules\Core\Contracts\FeatureAccessInterface;
 use Modules\Core\Contracts\LimitesDaEmpresa;
+use Modules\Core\Contracts\ModuleRegistryInterface;
 use Modules\Core\Contracts\ModuleValidatorInterface;
 use Modules\Core\Contracts\NotificationDispatcherInterface;
 use Modules\Core\Contracts\TenantContextInterface;
@@ -31,8 +34,11 @@ use Modules\Core\Notifications\NotificationChannelRegistry;
 use Modules\Core\Notifications\NotificationDispatcher;
 use Modules\Core\Repositories\Contracts\EmpresaRepositoryInterface;
 use Modules\Core\Repositories\EmpresaRepository;
+use Modules\Core\Services\AuditLogger;
+use Modules\Core\Services\Authorization;
 use Modules\Core\Services\FeatureAccess;
 use Modules\Core\Services\MenuRegistry;
+use Modules\Core\Services\ModuleRegistry;
 use Modules\Core\Services\ModuleValidator;
 use Modules\Core\Services\SemLimites;
 use Modules\Core\Services\TenantContext;
@@ -70,9 +76,12 @@ class CoreServiceProvider extends ServiceProvider
         $this->app->bind(EmpresaRepositoryInterface::class, EmpresaRepository::class);
 
         // Contratos públicos (CORE-01): os módulos injetam estas interfaces.
+        $this->app->bind(AuditLoggerInterface::class, AuditLogger::class);
+        $this->app->bind(AuthorizationInterface::class, Authorization::class);
+        $this->app->singleton(ModuleRegistryInterface::class, ModuleRegistry::class);
+        $this->app->bind(ModuleValidatorInterface::class, ModuleValidator::class);
         $this->app->bind(TenantContextInterface::class, TenantContext::class);
         $this->app->bind(FeatureAccessInterface::class, FeatureAccess::class);
-        $this->app->bind(ModuleValidatorInterface::class, ModuleValidator::class);
         // Não singleton: o dispatcher guarda o TenantManager (scoped) e não pode
         // reter o tenant de um pedido/job anterior em workers persistentes.
         $this->app->bind(NotificationDispatcherInterface::class, NotificationDispatcher::class);
