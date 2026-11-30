@@ -2,7 +2,6 @@
 
 namespace Modules\Core\Models;
 
-use DomainException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Core\Contracts\TenantContextInterface;
@@ -20,24 +19,13 @@ class Activity extends SpatieActivity
     {
         static::creating(function (self $activity): void {
             $contexto = app(TenantContextInterface::class)->id();
-            $subject = $activity->subject;
-            $causer = $activity->causer;
+            $empresaSubject = self::empresaDoModelo($activity->subject);
+            $empresaCauser = self::empresaDoModelo($activity->causer);
 
-            $empresaSubject = self::empresaDoModelo($subject);
-            $empresaCauser = self::empresaDoModelo($causer);
-
-            if ($empresaSubject !== null && $contexto !== null && $empresaSubject !== $contexto) {
-                throw new DomainException('O evento de auditoria pertence a outra empresa.');
-            }
-
-            if ($empresaCauser !== null && $contexto !== null && $empresaCauser !== $contexto) {
-                throw new DomainException('O autor do evento de auditoria pertence a outra empresa.');
-            }
-
-            if ($empresaSubject !== null && $empresaCauser !== null && $empresaSubject !== $empresaCauser) {
-                throw new DomainException('O autor e o assunto do evento pertencem a empresas diferentes.');
-            }
-
+            // O assunto é a fonte mais específica para eventos automáticos.
+            // Operações de plataforma podem criar uma Empresa enquanto existe
+            // outro tenant no contexto; a validação estrita dos eventos manuais
+            // é feita no AuditLogger, não neste hook global do Spatie.
             $empresaId = $empresaSubject ?? $empresaCauser ?? $contexto;
 
             if ($empresaId !== null) {
