@@ -104,7 +104,7 @@ class UtilizadorController extends Controller
         ]);
         $ativoPretendido = (bool) $dados['ativo'];
 
-        if ((int) $admin->id === (int) $utilizador->id && !$ativoPretendido) {
+        if ((int) $admin->id === (int) $utilizador->id && ! $ativoPretendido) {
             return back()->with('erro', 'Não podes desativar a tua própria conta.');
         }
 
