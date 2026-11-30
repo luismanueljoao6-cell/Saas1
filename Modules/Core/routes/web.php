@@ -159,4 +159,7 @@ Route::middleware(['auth', 'tenant', 'subscricao.ativa'])->group(function () {
     Route::post('/utilizadores/{utilizador}/alternar-ativo', [UtilizadorController::class, 'alternarAtivo'])
         ->middleware('acesso:core.utilizadores.gerir')
         ->name('core.utilizadores.alternar-ativo');
+    Route::post('/utilizadores/{utilizador}/repor-dois-fatores', [UtilizadorController::class, 'reporDoisFatores'])
+        ->middleware(['acesso:core.utilizadores.gerir', 'throttle:5,1'])
+        ->name('core.utilizadores.repor-2fa');
 });
