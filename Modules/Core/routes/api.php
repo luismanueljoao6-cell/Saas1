@@ -30,8 +30,11 @@ Route::post('/csp-report', function (Request $request) {
         return response()->noContent(413);
     }
 
-    $relatorio = $request->json()->all();
-    $violacao = $relatorio['csp-report'] ?? null;
+    // report-uri envia application/csp-report, que nem sempre é reconhecido
+    // pelo parser JSON automático do Laravel. Ler o corpo independentemente
+    // do Content-Type e validar explicitamente a estrutura recebida.
+    $relatorio = json_decode($request->getContent(), true);
+    $violacao = is_array($relatorio) ? ($relatorio['csp-report'] ?? null) : null;
 
     if (! is_array($violacao)) {
         return response()->noContent();
