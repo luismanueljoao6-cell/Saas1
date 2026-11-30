@@ -1,11 +1,11 @@
 <?php
 
-namespace Modules\\Core\\Services;
+namespace Modules\Core\Services;
 
-use Illuminate\\Contracts\\Container\\Container;
-use Modules\\Core\\Contracts\\ModuleValidatorInterface;
-use Modules\\Core\\Contracts\\TenantProvisionerInterface;
-use Modules\\Core\\Support\\Servico;
+use Illuminate\Contracts\Container\Container;
+use Modules\Core\Contracts\ModuleValidatorInterface;
+use Modules\Core\Contracts\TenantProvisionerInterface;
+use Modules\Core\Support\Servico;
 
 /**
  * Lê os módulos do Nwidart (module.json + estado ativo) e confronta-os com o
