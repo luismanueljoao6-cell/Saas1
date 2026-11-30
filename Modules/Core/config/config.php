@@ -104,12 +104,14 @@ return [
     | Segurança HTTP
     |--------------------------------------------------------------------------
     |
-    | cabecalhos — cabeçalhos de segurança básicos em todas as respostas web
-    | (nosniff, X-Frame-Options, Referrer-Policy, Permissions-Policy e, só
-    | sobre HTTPS, HSTS). Não define Content-Security-Policy.
+    | cabecalhos — cabeçalhos de segurança básicos em todas as respostas web.
+    | csp_modo — off, report-only ou enforce. O valor seguro por omissão é
+    | report-only: o layout Core é partilhado por vários módulos e a política
+    | ainda tem de ser validada contra todos os seus scripts e estilos.
     |
     */
     'seguranca' => [
         'cabecalhos' => (bool) env('CORE_CABECALHOS_SEGURANCA', true),
+        'csp_modo' => env('CORE_CSP_MODO', 'report-only'),
     ],
 ];
