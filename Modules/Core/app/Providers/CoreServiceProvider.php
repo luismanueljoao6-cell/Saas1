@@ -9,6 +9,7 @@ use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use Modules\Core\Console\Commands\AutorizacaoMatrizCommand;
 use Modules\Core\Console\Commands\EliminarEmpresaCommand;
 use Modules\Core\Console\Commands\ListUnknownNotifications;
 use Modules\Core\Console\Commands\ModulosCommand;
@@ -103,6 +104,7 @@ class CoreServiceProvider extends ServiceProvider
             EliminarEmpresaCommand::class,
             RestaurarEmpresaCommand::class,
             ModulosCommand::class,
+            AutorizacaoMatrizCommand::class,
         ]);
         $this->registerMiddlewareAliases();
         $this->registerMenuItems();
