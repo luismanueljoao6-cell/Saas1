@@ -9,26 +9,7 @@ use Modules\Core\Contracts\AuditLoggerInterface;
 /** Adaptador do Spatie Activitylog, sem expor o pacote aos módulos consumidores. */
 class AuditLogger implements AuditLoggerInterface
 {
-    /**
-     * Chaves que nunca devem ser persistidas no histórico de auditoria.
-     * A filtragem é recursiva para abranger estruturas aninhadas.
-     */
     private const CHAVES_SENSIVEIS = [
-        'password',
-        'password_confirmation',
-        'token',
-        'access_token',
-        'refresh_token',
-        'api_key',
-        'secret',
-        'two_factor_secret',
-        'two_factor_recovery_codes',
-        'recovery_code',
-        'authorization',
-        'cookie',
-        'session',
-        'credential',
-        'credentials',
         'nif',
         'email',
         'telefone',
@@ -52,9 +33,6 @@ class AuditLogger implements AuditLoggerInterface
             throw new InvalidArgumentException('O nome do registo de auditoria é inválido.');
         }
 
-        // A empresa e o escopo são definidos pelo modelo central, nunca por payload.
-        unset($properties['empresa_id'], $properties['escopo']);
-
         $logger = activity($logName)->withProperties($this->filtrarPropriedades($properties));
 
         if ($subject !== null) {
@@ -77,7 +55,11 @@ class AuditLogger implements AuditLoggerInterface
         $resultado = [];
 
         foreach ($properties as $chave => $valor) {
-            if (is_string($chave) && in_array(strtolower($chave), self::CHAVES_SENSIVEIS, true)) {
+            $normalizada = is_string($chave)
+                ? preg_replace('/[^a-z0-9]/', '', strtolower($chave))
+                : null;
+
+            if ($normalizada !== null && $this->chaveSensivel($normalizada)) {
                 continue;
             }
 
@@ -87,5 +69,18 @@ class AuditLogger implements AuditLoggerInterface
         }
 
         return $resultado;
+    }
+
+    private function chaveSensivel(string $chave): bool
+    {
+        if (in_array($chave, ['empresaid', 'escopo'], true)
+            || in_array($chave, self::CHAVES_SENSIVEIS, true)) {
+            return true;
+        }
+
+        return preg_match(
+            '/password|token|secret|credential|recoverycode|authorization|cookie|session|privatekey|apikey|twofactor|\botp\b/',
+            $chave,
+        ) === 1;
     }
 }
