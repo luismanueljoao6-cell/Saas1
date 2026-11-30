@@ -36,14 +36,21 @@ class CabecalhosDeSeguranca
             $cabecalhos['Strict-Transport-Security'] = 'max-age=31536000';
         }
 
-        $modoCsp = config('core.seguranca.csp_modo', 'report-only');
+        // A CSP é uma etapa exclusiva do Core. O middleware de cabeçalhos
+        // é global ao grupo web, mas não devemos antecipar a política dos
+        // módulos que ainda serão auditados em fases próprias.
+        $nomeRota = $request->route()?->getName();
+        $aplicarCsp = is_string($nomeRota) && str_starts_with($nomeRota, 'core.');
 
-        // Um valor inválido nunca deve desligar a política silenciosamente.
-        if (! in_array($modoCsp, ['off', 'report-only', 'enforce'], true)) {
-            $modoCsp = 'report-only';
-        }
+        if ($aplicarCsp) {
+            $modoCsp = config('core.seguranca.csp_modo', 'report-only');
 
-        if (in_array($modoCsp, ['report-only', 'enforce'], true)) {
+            // Um valor inválido nunca deve desligar a política silenciosamente.
+            if (! in_array($modoCsp, ['off', 'report-only', 'enforce'], true)) {
+                $modoCsp = 'report-only';
+            }
+
+            if (in_array($modoCsp, ['report-only', 'enforce'], true)) {
             $politica = implode('; ', [
                 "default-src 'self'",
                 "base-uri 'self'",
@@ -62,7 +69,8 @@ class CabecalhosDeSeguranca
                 ? 'Content-Security-Policy'
                 : 'Content-Security-Policy-Report-Only';
 
-            $cabecalhos[$nomeCsp] = $politica;
+                $cabecalhos[$nomeCsp] = $politica;
+            }
         }
 
         foreach ($cabecalhos as $nome => $valor) {
