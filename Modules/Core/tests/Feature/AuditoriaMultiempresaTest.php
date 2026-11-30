@@ -58,6 +58,37 @@ class AuditoriaMultiempresaTest extends TestCase
         $this->assertSame(3, $atividade->getProperty('detalhes.quantidade'));
     }
 
+
+    public function test_evento_manual_preserva_descricao_log_name_assunto_e_autor(): void
+    {
+        $empresa = $this->empresa('Empresa com auditoria');
+        $utilizador = User::factory()->create([
+            'empresa_id' => $empresa->id,
+        ]);
+        $this->app->make(TenantManager::class)->set((int) $empresa->id);
+
+        app(AuditLogger::class)->record(
+            'Atualização de dados da empresa',
+            ['origem' => 'teste'],
+            $empresa,
+            $utilizador,
+            'core.empresas',
+        );
+
+        $atividade = Activity::query()
+            ->where('description', 'Atualização de dados da empresa')
+            ->sole();
+
+        $this->assertSame('core.empresas', $atividade->log_name);
+        $this->assertSame('empresa', $atividade->escopo);
+        $this->assertSame($empresa->id, $atividade->empresa_id);
+        $this->assertSame($empresa->getMorphClass(), $atividade->subject_type);
+        $this->assertSame($empresa->getKey(), $atividade->subject_id);
+        $this->assertSame($utilizador->getMorphClass(), $atividade->causer_type);
+        $this->assertSame($utilizador->getKey(), $atividade->causer_id);
+        $this->assertSame('Atualização de dados da empresa', $atividade->description);
+    }
+
     public function test_evento_sem_tenant_fica_no_escopo_legado_e_nao_na_plataforma(): void
     {
         app(AuditLogger::class)->record('Evento sem contexto');
