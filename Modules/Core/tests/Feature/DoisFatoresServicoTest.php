@@ -169,6 +169,63 @@ class DoisFatoresServicoTest extends TestCase
         $this->assertTrue($this->servico()->usarCodigoRecuperacao($utilizador, $novos[0]));
     }
 
+    public function test_codigo_de_recuperacao_criado_com_chave_anterior_continua_valido_apos_rotacao(): void
+    {
+        config(['app.key' => 'chave-original-segura']);
+
+        $utilizador = $this->utilizador();
+        [, $codigos] = $this->ativar($utilizador);
+
+        config([
+            'app.key' => 'chave-atual-segura',
+            'app.previous_keys' => ['chave-original-segura'],
+        ]);
+
+        $this->assertTrue($this->servico()->usarCodigoRecuperacao($utilizador, $codigos[0]));
+        $this->assertFalse($this->servico()->usarCodigoRecuperacao($utilizador, $codigos[0]));
+    }
+
+    public function test_novos_codigos_apos_rotacao_sao_hmac_com_a_chave_atual(): void
+    {
+        config(['app.key' => 'chave-original-segura', 'app.previous_keys' => []]);
+
+        $utilizador = $this->utilizador();
+        [, $antigos] = $this->ativar($utilizador);
+
+        config([
+            'app.key' => 'chave-atual-segura',
+            'app.previous_keys' => ['chave-original-segura'],
+        ]);
+
+        $novos = $this->servico()->regenerarCodigosRecuperacao($utilizador);
+        $guardados = $utilizador->fresh()->two_factor_recovery_codes;
+        $normalizado = strtoupper(str_replace('-', '', $novos[0]));
+
+        $this->assertContains(
+            hash_hmac('sha256', $normalizado, 'chave-atual-segura'),
+            $guardados
+        );
+        $this->assertNotContains(
+            hash_hmac('sha256', $normalizado, 'chave-original-segura'),
+            $guardados
+        );
+        $this->assertFalse($this->servico()->usarCodigoRecuperacao($utilizador, $antigos[0]));
+        $this->assertTrue($this->servico()->usarCodigoRecuperacao($utilizador, $novos[0]));
+    }
+
+    public function test_chave_anterior_vazia_nao_permite_validar_codigo(): void
+    {
+        config(['app.key' => 'chave-atual-segura', 'app.previous_keys' => []]);
+
+        $utilizador = $this->utilizador();
+        config(['app.key' => 'chave-original-segura']);
+        [, $codigos] = $this->ativar($utilizador);
+
+        config(['app.key' => 'chave-atual-segura', 'app.previous_keys' => []]);
+
+        $this->assertFalse($this->servico()->usarCodigoRecuperacao($utilizador, $codigos[0]));
+    }
+
     public function test_regenerar_sem_2fa_ativo_devolve_null(): void
     {
         $this->assertNull($this->servico()->regenerarCodigosRecuperacao($this->utilizador()));
