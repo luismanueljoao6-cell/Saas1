@@ -22,7 +22,7 @@
 </head>
 <body class="h-full bg-slate-50 font-sans text-slate-900 antialiased dark:bg-zinc-950 dark:text-zinc-100">
     @auth
-        @php($nav = \\Modules\\Core\\Support\\Navegacao::grupos())
+        @php($nav = \Modules\Core\Support\Navegacao::grupos())
         <div class="min-h-screen" data-core-menu>
             <div data-core-menu-overlay hidden class="fixed inset-0 z-40 bg-zinc-900/50 lg:hidden"></div>
             @include('core::partials.sidebar')
