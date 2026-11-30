@@ -43,9 +43,14 @@ class AuditPropertySanitizer
 
     private function chaveSensivel(string $chave): bool
     {
-        if (in_array($chave, ['empresaid', 'escopo'], true)
-            || in_array($chave, self::CHAVES_SENSIVEIS, true)) {
+        if (in_array($chave, ['empresaid', 'escopo'], true)) {
             return true;
+        }
+
+        foreach (self::CHAVES_SENSIVEIS as $fragmento) {
+            if (str_contains($chave, $fragmento)) {
+                return true;
+            }
         }
 
         return preg_match(
