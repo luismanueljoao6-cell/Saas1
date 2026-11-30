@@ -6,6 +6,8 @@ use DomainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Core\Models\Activity;
 use Modules\Core\Models\Empresa;
+use Modules\Core\Exceptions\TenantNaoEncontradoException;
+use Modules\Core\Services\AuditActivityQuery;
 use Modules\Core\Services\AuditLogger;
 use Modules\Core\Services\TenantManager;
 use Tests\TestCase;
@@ -87,6 +89,7 @@ class AuditoriaMultiempresaTest extends TestCase
         $this->assertSame('empresa', $atividade->escopo);
         $this->assertArrayNotHasKey('nif', $atividade->properties->toArray());
     }
+
     public function test_consulta_disponibiliza_apenas_eventos_da_empresa_atual(): void
     {
         $empresaA = $this->empresa('Empresa A');
@@ -101,8 +104,9 @@ class AuditoriaMultiempresaTest extends TestCase
         $logger->record('Evento B');
 
         $tenant->set((int) $empresaA->id);
-        $descricoes = app(\\Modules\\Core\\Services\\AuditActivityQuery::class)
-            ->forCurrentTenant()
+        $descricoes = app(AuditActivityQuery::class)
+            ->paginate()
+            ->getCollection()
             ->pluck('description')
             ->all();
 
@@ -112,9 +116,8 @@ class AuditoriaMultiempresaTest extends TestCase
 
     public function test_consulta_falha_sem_tenant(): void
     {
-        $this->expectException(\\Modules\\Core\\Exceptions\\TenantNaoEncontradoException::class);
+        $this->expectException(TenantNaoEncontradoException::class);
 
-        app(\\Modules\\Core\\Services\\AuditActivityQuery::class)->forCurrentTenant();
+        app(AuditActivityQuery::class)->paginate();
     }
-
 }
