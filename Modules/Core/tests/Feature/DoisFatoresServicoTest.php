@@ -169,6 +169,50 @@ class DoisFatoresServicoTest extends TestCase
         $this->assertTrue($this->servico()->usarCodigoRecuperacao($utilizador, $novos[0]));
     }
 
+    public function test_codigo_de_recuperacao_criado_com_chave_anterior_continua_valido_apos_rotacao(): void
+    {
+        config(['app.key' => 'base64:YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE=']);
+
+        $utilizador = $this->utilizador();
+        [, $codigos] = $this->ativar($utilizador);
+
+        config([
+            'app.key' => 'base64:YmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmI=',
+            'app.previous_keys' => ['base64:YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE='],
+        ]);
+
+        $this->assertTrue($this->servico()->usarCodigoRecuperacao($utilizador, $codigos[0]));
+        $this->assertFalse($this->servico()->usarCodigoRecuperacao($utilizador, $codigos[0]));
+    }
+
+    public function test_novos_codigos_apos_rotacao_sao_hmac_com_a_chave_atual(): void
+    {
+        config(['app.key' => 'base64:YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE=', 'app.previous_keys' => []]);
+
+        $utilizador = $this->utilizador();
+        [, $antigos] = $this->ativar($utilizador);
+
+        config([
+            'app.key' => 'base64:YmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmI=',
+            'app.previous_keys' => ['base64:YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE='],
+        ]);
+
+        $novos = $this->servico()->regenerarCodigosRecuperacao($utilizador);
+        $guardados = $utilizador->fresh()->two_factor_recovery_codes;
+        $normalizado = strtoupper(str_replace('-', '', $novos[0]));
+
+        $this->assertContains(
+            hash_hmac('sha256', $normalizado, 'base64:YmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmI='),
+            $guardados
+        );
+        $this->assertNotContains(
+            hash_hmac('sha256', $normalizado, 'base64:YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE='),
+            $guardados
+        );
+        $this->assertFalse($this->servico()->usarCodigoRecuperacao($utilizador, $antigos[0]));
+        $this->assertTrue($this->servico()->usarCodigoRecuperacao($utilizador, $novos[0]));
+    }
+
     public function test_regenerar_sem_2fa_ativo_devolve_null(): void
     {
         $this->assertNull($this->servico()->regenerarCodigosRecuperacao($this->utilizador()));

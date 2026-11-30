@@ -127,9 +127,7 @@ class DoisFatoresService
             return false;
         }
 
-        $hash = $this->hashCodigo($normalizado);
-
-        return DB::transaction(function () use ($user, $hash) {
+        return DB::transaction(function () use ($user, $normalizado) {
             $atual = User::query()->lockForUpdate()->find($user->id);
 
             if ($atual === null || ! $atual->temDoisFatoresAtivos()) {
@@ -140,7 +138,7 @@ class DoisFatoresService
             $encontrado = false;
 
             foreach ($atual->two_factor_recovery_codes ?? [] as $guardado) {
-                if (! $encontrado && hash_equals($guardado, $hash)) {
+                if (! $encontrado && $this->codigoCorrespondeAoHash($normalizado, $guardado)) {
                     $encontrado = true;
 
                     continue;
@@ -281,9 +279,31 @@ class DoisFatoresService
         return strtoupper(preg_replace('/[\s-]+/', '', $codigo));
     }
 
+    /**
+     * Os novos códigos usam sempre a chave atual. As chaves anteriores são
+     * aceites apenas durante a validação, permitindo rotação gradual da APP_KEY.
+     */
     protected function hashCodigo(string $codigo): string
     {
         return hash_hmac('sha256', $this->normalizarRecuperacao($codigo), (string) config('app.key'));
+    }
+
+    protected function codigoCorrespondeAoHash(string $codigo, string $hashGuardado): bool
+    {
+        $chaves = array_unique(array_filter([
+            config('app.key'),
+            ...((array) config('app.previous_keys', [])),
+        ], static fn ($chave) => is_string($chave) && $chave !== ''));
+
+        foreach ($chaves as $chave) {
+            $hash = hash_hmac('sha256', $this->normalizarRecuperacao($codigo), $chave);
+
+            if (hash_equals($hashGuardado, $hash)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     protected function base32Codificar(string $binario): string
