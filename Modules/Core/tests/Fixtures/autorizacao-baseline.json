@@ -69,6 +69,7 @@
     "POST conta/seguranca/dois-fatores/codigos": "nenhuma",
     "POST conta/seguranca/dois-fatores/confirmar": "nenhuma",
     "POST conta/seguranca/dois-fatores/desativar": "nenhuma",
+    "POST conta/seguranca/sessoes/revogar": "nenhuma",
     "POST conta/seguranca/sessoes/terminar": "nenhuma",
     "POST estudiomusica/equipa/atribuir": "papel",
     "POST estudiomusica/equipa/remover": "papel",

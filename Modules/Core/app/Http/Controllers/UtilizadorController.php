@@ -17,6 +17,7 @@ use Modules\Core\Models\Empresa;
 use Modules\Core\Models\User;
 use Modules\Core\Services\ConviteService;
 use Modules\Core\Services\DoisFatoresService;
+use Modules\Core\Services\SessaoDispositivoService;
 use Modules\Core\Support\Acesso;
 use Modules\Core\Support\PapeisCore;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -189,7 +190,7 @@ class UtilizadorController extends Controller
         abort_unless($admin->isNot($utilizador), 403);
         abort_unless((int) $admin->empresa_id === (int) $utilizador->empresa_id, 403);
 
-        DB::transaction(function () use ($admin, $utilizador) {
+        $sessoesRevogadas = DB::transaction(function () use ($admin, $utilizador) {
             $empresa = Empresa::query()->lockForUpdate()->findOrFail($admin->empresa_id);
 
             $administradorAtual = User::query()
@@ -209,6 +210,8 @@ class UtilizadorController extends Controller
                 ->findOrFail($utilizador->id);
 
             app(DoisFatoresService::class)->reporPorAdministrador($alvo);
+
+            return app(SessaoDispositivoService::class)->revogarTodas($alvo);
         });
 
         Log::info('Administrador repôs a autenticação em dois fatores de um utilizador.', [
@@ -217,7 +220,15 @@ class UtilizadorController extends Controller
             'empresa_id' => $admin->empresa_id,
         ]);
 
-        return back()->with('sucesso', 'A configuração 2FA foi reposta e os tokens de API foram revogados. O utilizador terá de configurar novamente a verificação em dois passos.');
+        $mensagem = 'A configuração 2FA foi reposta e os tokens de API foram revogados. O utilizador terá de configurar novamente a verificação em dois passos.';
+
+        if ($sessoesRevogadas) {
+            $mensagem .= ' As sessões web também foram terminadas.';
+        } else {
+            $mensagem .= ' Não foi possível terminar as sessões web: confirma se SESSION_DRIVER=database e se a tabela de sessões existe.';
+        }
+
+        return back()->with('sucesso', $mensagem);
     }
 
     protected function mensagemSeLimiteAtingido(Empresa $empresa): ?string

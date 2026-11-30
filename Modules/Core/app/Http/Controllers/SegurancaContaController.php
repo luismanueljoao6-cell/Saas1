@@ -17,6 +17,7 @@ use Modules\Core\Http\Requests\ConfirmarDoisFatoresRequest;
 use Modules\Core\Http\Requests\ConfirmarPalavraPasseRequest;
 use Modules\Core\Models\User;
 use Modules\Core\Services\DoisFatoresService;
+use Modules\Core\Services\SessaoDispositivoService;
 
 /**
  * Definições de segurança do PRÓPRIO utilizador autenticado. Nenhuma ação
@@ -32,7 +33,10 @@ class SegurancaContaController extends Controller
 
     protected const JANELA_SEGUNDOS = 300;
 
-    public function __construct(protected DoisFatoresService $doisFatores) {}
+    public function __construct(
+        protected DoisFatoresService $doisFatores,
+        protected SessaoDispositivoService $sessoes,
+    ) {}
 
     public function index(Request $request): Response
     {
@@ -42,6 +46,8 @@ class SegurancaContaController extends Controller
         $segredo = $ativo ? null : $utilizador->two_factor_secret;
 
         return $this->semCache(response()->view('core::conta.seguranca', [
+            'sessoesDisponiveis' => $this->sessoes->disponivel(),
+            'sessoes' => $this->sessoes->listar($utilizador, $request->session()->getId()),
             'ativo' => $ativo,
             'ativoDesde' => $ativo ? $utilizador->two_factor_confirmed_at : null,
             'restantes' => $ativo ? $this->doisFatores->codigosRestantes($utilizador) : 0,
@@ -147,6 +153,7 @@ class SegurancaContaController extends Controller
         ])->save();
 
         $utilizador->tokens()->delete();
+        $this->sessoes->terminarOutras($utilizador, $request->session()->getId());
 
         Log::info('Palavra-passe alterada pelo próprio utilizador.', [
             'utilizador_id' => $utilizador->id,
@@ -163,6 +170,7 @@ class SegurancaContaController extends Controller
         $utilizador = $this->utilizador($request);
 
         Auth::logoutOtherDevices((string) $request->validated('password'));
+        $this->sessoes->terminarOutras($utilizador, $request->session()->getId());
 
         $utilizador->tokens()->delete();
 
@@ -173,6 +181,35 @@ class SegurancaContaController extends Controller
 
         return redirect()->route('core.seguranca.index')
             ->with('sucesso', 'Terminámos as outras sessões e revogámos os tokens de API.');
+    }
+
+    /** Revoga uma sessão concreta sem expor o respetivo identificador real. */
+    public function terminarSessao(Request $request): RedirectResponse
+    {
+        $dados = $request->validate([
+            'password' => ['required', 'string', 'current_password'],
+            'sessao' => ['required', 'string', 'size:64'],
+        ]);
+
+        $utilizador = $this->utilizador($request);
+        $revogada = $this->sessoes->revogar(
+            $utilizador,
+            $dados['sessao'],
+            $request->session()->getId(),
+        );
+
+        if (! $revogada) {
+            return redirect()->route('core.seguranca.index')
+                ->with('erro', 'Não foi possível terminar essa sessão. Atualiza a página e tenta novamente.');
+        }
+
+        Log::info('Sessão de dispositivo terminada pelo próprio utilizador.', [
+            'utilizador_id' => $utilizador->id,
+            'empresa_id' => $utilizador->empresa_id,
+        ]);
+
+        return redirect()->route('core.seguranca.index')
+            ->with('sucesso', 'A sessão selecionada foi terminada.');
     }
 
     /** @param  list<string>  $codigos */

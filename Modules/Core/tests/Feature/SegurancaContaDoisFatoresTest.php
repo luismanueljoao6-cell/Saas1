@@ -4,6 +4,7 @@ namespace Modules\Core\Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Modules\Core\Models\Empresa;
 use Modules\Core\Models\User;
 use Modules\Core\Services\DoisFatoresService;
@@ -32,6 +33,17 @@ class SegurancaContaDoisFatoresTest extends TestCase
         Carbon::setTestNow();
 
         parent::tearDown();
+    }
+
+    protected function usarDriverDeSessoesDatabase(): void
+    {
+        config(['session.driver' => 'database']);
+
+        // O phpunit.xml inicia a aplicação com o driver array. Além de limpar
+        // os drivers, é necessário descartar o Store singleton já resolvido.
+        $this->app->forgetInstance('session.store');
+        app('session')->setDefaultDriver('database');
+        app('session')->forgetDrivers();
     }
 
     protected function servico(): DoisFatoresService
@@ -313,6 +325,52 @@ class SegurancaContaDoisFatoresTest extends TestCase
             ->assertRedirect(route('core.seguranca.index'));
 
         $this->assertNull($utilizador->fresh()->two_factor_secret);
+    }
+
+    public function test_revogar_sessao_http_exige_palavra_passe_e_remove_apenas_a_sessao_da_conta(): void
+    {
+        $this->usarDriverDeSessoesDatabase();
+
+        $utilizador = $this->criarUtilizador('570000201');
+        $outro = $this->criarUtilizador('570000202');
+
+        $this->actingAs($utilizador)->get(route('core.seguranca.index'))->assertOk();
+        $sessaoAtual = session()->getId();
+
+        DB::table('sessions')->insert([
+            'id' => 'sessao-remota-http',
+            'user_id' => $utilizador->id,
+            'ip_address' => '192.0.2.20',
+            'user_agent' => 'Teste HTTP',
+            'payload' => '{}',
+            'last_activity' => now()->timestamp,
+        ]);
+        DB::table('sessions')->insert([
+            'id' => 'sessao-outra-conta-http',
+            'user_id' => $outro->id,
+            'ip_address' => '192.0.2.21',
+            'user_agent' => 'Outro utilizador',
+            'payload' => '{}',
+            'last_activity' => now()->timestamp,
+        ]);
+
+        $token = hash_hmac('sha256', 'sessao-remota-http', (string) config('app.key'));
+
+        $this->post(route('core.seguranca.sessoes.revogar'), [
+            'password' => 'incorreta',
+            'sessao' => $token,
+        ])->assertSessionHasErrors('password');
+
+        $this->assertDatabaseHas('sessions', ['id' => 'sessao-remota-http']);
+
+        $this->post(route('core.seguranca.sessoes.revogar'), [
+            'password' => self::SENHA,
+            'sessao' => $token,
+        ])->assertRedirect(route('core.seguranca.index'))
+            ->assertSessionHas('sucesso');
+
+        $this->assertDatabaseMissing('sessions', ['id' => 'sessao-remota-http']);
+        $this->assertDatabaseHas('sessions', ['id' => 'sessao-outra-conta-http']);
     }
 
     public function test_a_pagina_nao_e_guardada_em_cache(): void
