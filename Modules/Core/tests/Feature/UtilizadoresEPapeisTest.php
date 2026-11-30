@@ -202,6 +202,22 @@ class UtilizadoresEPapeisTest extends TestCase
         $this->assertDatabaseMissing('personal_access_tokens', ['id' => $token->accessToken->id]);
     }
 
+    public function test_administrador_nao_pode_repor_2fa_da_propria_conta(): void
+    {
+        $empresa = $this->criarEmpresa('500000016');
+        $admin = $this->criarUtilizador($empresa);
+        $admin->forceFill([
+            'two_factor_secret' => 'JBSWY3DPEHPK3PXP',
+            'two_factor_confirmed_at' => now(),
+        ])->save();
+
+        $this->actingAs($admin)
+            ->post(route('core.utilizadores.repor-2fa', $admin), ['password' => 'Senha-Forte-123!'])
+            ->assertForbidden();
+
+        $this->assertTrue($admin->fresh()->temDoisFatoresAtivos());
+    }
+
     public function test_reposicao_administrativa_2fa_exige_palavra_passe_correta(): void
     {
         $empresa = $this->criarEmpresa('500000012');
