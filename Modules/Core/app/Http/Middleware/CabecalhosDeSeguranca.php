@@ -1,10 +1,10 @@
 <?php
 
-namespace Modules\Core\Http\Middleware;
+namespace Modules\\Core\\Http\\Middleware;
 
 use Closure;
-use Illuminate\Http\Request;
-use Symfony\Component\HttpFoundation\Response;
+use Illuminate\\Http\\Request;
+use Symfony\\Component\\HttpFoundation\\Response;
 
 /**
  * Cabeçalhos de segurança em todas as respostas do grupo 'web'.
@@ -55,6 +55,7 @@ class CabecalhosDeSeguranca
                 "font-src 'self' https://fonts.bunny.net data:",
                 "img-src 'self' data: blob:",
                 "connect-src 'self'",
+                'report-uri /api/csp-report',
             ]);
 
             $nomeCsp = $modoCsp === 'enforce'
