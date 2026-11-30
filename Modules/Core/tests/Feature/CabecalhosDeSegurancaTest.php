@@ -141,12 +141,13 @@ class CabecalhosDeSegurancaTest extends TestCase
         $this->assertStringContainsString("const chaveTema = 'tema';", $javascript);
         $this->assertStringContainsString('setItem(chaveTema,', $javascript);
 
-        $this->assertStringNotContainsString('alpinejs', $layout);
+        $this->assertStringContainsString('@if (! $rotaCore)', $layout);
         $this->assertStringNotContainsString('x-data=', $layout);
         $this->assertStringContainsString('data-core-menu', $layout);
         $this->assertStringContainsString('data-core-menu-open', File::get(base_path('Modules/Core/resources/views/partials/header.blade.php')));
         $this->assertStringContainsString('inicializarMenuCore', $javascript);
         $this->assertStringContainsString('inicializarSelecaoServicos', $javascript);
+        $this->assertStringContainsString('inicializarConvitesCore', $javascript);
     }
 
     public function test_registo_preserva_a_selecao_dinamica_dos_servicos(): void
