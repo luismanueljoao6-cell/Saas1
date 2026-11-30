@@ -39,6 +39,12 @@ class PlatformAuditLogger
 
         $utilizadorAutenticado = Auth::user();
 
+        // Sem utilizador autenticado só é permitido em comandos e workers internos,
+        // nunca num pedido HTTP anónimo.
+        if ($utilizadorAutenticado === null && ! app()->runningInConsole()) {
+            throw new AccessDeniedHttpException('A escrita global exige contexto interno ou superadministrador.');
+        }
+
         if ($utilizadorAutenticado !== null
             && (! $utilizadorAutenticado instanceof User
                 || ! $utilizadorAutenticado->is_super_admin
