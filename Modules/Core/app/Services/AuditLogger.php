@@ -12,16 +12,10 @@ use Modules\Core\Models\Empresa;
 /** Adaptador do Spatie Activitylog, sem expor o pacote aos módulos consumidores. */
 class AuditLogger implements AuditLoggerInterface
 {
-    private const CHAVES_SENSIVEIS = [
-        'nif',
-        'email',
-        'telefone',
-        'phone',
-        'morada',
-        'address',
-    ];
-
-    public function __construct(private readonly TenantContextInterface $tenantContext) {}
+    public function __construct(
+        private readonly TenantContextInterface $tenantContext,
+        private readonly AuditPropertySanitizer $sanitizer,
+    ) {}
 
     public function record(
         string $description,
@@ -48,7 +42,7 @@ class AuditLogger implements AuditLoggerInterface
             throw new DomainException('O autor e o assunto do evento pertencem a empresas diferentes.');
         }
 
-        $logger = activity($logName)->withProperties($this->filtrarPropriedades($properties));
+        $logger = activity($logName)->withProperties($this->sanitizer->sanitize($properties));
 
         if ($subject !== null) {
             $logger->performedOn($subject);
@@ -84,43 +78,5 @@ class AuditLogger implements AuditLoggerInterface
         $empresaId = $model->getAttribute('empresa_id');
 
         return $empresaId === null ? null : (int) $empresaId;
-    }
-
-    /**
-     * @param  array<string|int, mixed>  $properties
-     * @return array<string|int, mixed>
-     */
-    private function filtrarPropriedades(array $properties): array
-    {
-        $resultado = [];
-
-        foreach ($properties as $chave => $valor) {
-            $normalizada = is_string($chave)
-                ? preg_replace('/[^a-z0-9]/', '', strtolower($chave))
-                : null;
-
-            if ($normalizada !== null && $this->chaveSensivel($normalizada)) {
-                continue;
-            }
-
-            $resultado[$chave] = is_array($valor)
-                ? $this->filtrarPropriedades($valor)
-                : $valor;
-        }
-
-        return $resultado;
-    }
-
-    private function chaveSensivel(string $chave): bool
-    {
-        if (in_array($chave, ['empresaid', 'escopo'], true)
-            || in_array($chave, self::CHAVES_SENSIVEIS, true)) {
-            return true;
-        }
-
-        return preg_match(
-            '/password|token|secret|credential|recoverycode|authorization|cookie|session|privatekey|apikey|twofactor|\botp\b/',
-            $chave,
-        ) === 1;
     }
 }
