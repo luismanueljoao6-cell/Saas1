@@ -2,7 +2,8 @@
 
 namespace Modules\Core\Tests\Feature;
 
-use DomainException;\nuse Illuminate\\Auth\\Access\\AuthorizationException;
+use DomainException;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Core\Exceptions\TenantNaoEncontradoException;
 use Modules\Core\Models\Activity;
@@ -10,6 +11,7 @@ use Modules\Core\Models\Empresa;
 use Modules\Core\Models\User;
 use Modules\Core\Services\AuditActivityQuery;
 use Modules\Core\Services\AuditLogger;
+use Modules\Core\Services\PlatformAuditLogger;
 use Modules\Core\Services\TenantManager;
 use Tests\TestCase;
 
@@ -163,4 +165,63 @@ class AuditoriaMultiempresaTest extends TestCase
 
         app(AuditActivityQuery::class)->paginate();
     }
+
+    public function test_evento_de_plataforma_exige_escritor_explicito_e_fica_separado(): void
+    {
+        $empresa = $this->empresa('Empresa de teste');
+        $superAdmin = User::factory()->superAdmin()->create();
+        $tenant = $this->app->make(TenantManager::class);
+        $tenant->set((int) $empresa->id);
+
+        $this->actingAs($superAdmin);
+        $atividade = app(PlatformAuditLogger::class)->record('Alteração global da plataforma', [
+            'email' => 'nao-registar@example.test',
+            'configuracao' => ['api_token' => 'nao-registar', 'modo' => 'seguro'],
+        ]);
+
+        $this->assertSame('plataforma', $atividade->escopo);
+        $this->assertNull($atividade->empresa_id);
+        $this->assertSame($empresa->id, $tenant->id());
+        $this->assertArrayNotHasKey('email', $atividade->properties->toArray());
+        $this->assertArrayNotHasKey('api_token', $atividade->getProperty('configuracao'));
+    }
+
+    public function test_consulta_da_plataforma_exige_superadministrador_e_nao_mistura_tenants(): void
+    {
+        $empresa = $this->empresa('Empresa auditada');
+        $this->app->make(TenantManager::class)->set((int) $empresa->id);
+        app(AuditLogger::class)->record('Evento privado da empresa');
+
+        $superAdmin = User::factory()->superAdmin()->create();
+        $this->actingAs($superAdmin);
+        app(PlatformAuditLogger::class)->record('Evento privado da plataforma');
+
+        $eventos = app(AuditActivityQuery::class)->paginatePlataforma()->getCollection();
+        $this->assertTrue($eventos->contains('description', 'Evento privado da plataforma'));
+        $this->assertFalse($eventos->contains('description', 'Evento privado da empresa'));
+
+        $this->actingAs(User::factory()->create());
+
+        $this->expectException(AuthorizationException::class);
+        app(AuditActivityQuery::class)->paginatePlataforma();
+    }
+
+    public function test_utilizador_comum_nao_pode_criar_evento_de_plataforma(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $this->expectException(\Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException::class);
+        app(PlatformAuditLogger::class)->record('Tentativa de evento global');
+    }
+
+    public function test_escritor_da_plataforma_rejeita_assunto_de_uma_empresa(): void
+    {
+        $empresa = $this->empresa('Empresa protegida');
+        $superAdmin = User::factory()->superAdmin()->create();
+        $this->actingAs($superAdmin);
+
+        $this->expectException(\Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException::class);
+        app(PlatformAuditLogger::class)->record('Evento global inválido', [], $empresa);
+    }
+
 }
