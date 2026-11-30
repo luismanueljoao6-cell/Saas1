@@ -133,6 +133,10 @@ class CabecalhosDeSegurancaTest extends TestCase
         $this->assertLessThan($posicaoEstilos, $posicaoScript);
         $this->assertStringNotContainsString('aplicarTemaInicial', File::get(base_path('resources/js/app.js')));
 
+        $html = $this->get('/login')->assertOk()->getContent();
+        $this->assertStringNotContainsString('cdn.jsdelivr.net', $html);
+        $this->assertStringContainsString('js/core-theme.js', $html);
+
         $javascript = File::get(base_path('resources/js/app.js'));
         $this->assertStringContainsString("const chaveTema = 'tema';", $javascript);
         $this->assertStringContainsString('setItem(chaveTema,', $javascript);
@@ -181,6 +185,18 @@ class CabecalhosDeSegurancaTest extends TestCase
                 preg_match('/\\son[a-z]+\\s*=/i', $conteudo),
                 "Foi encontrado um handler HTML inline em {$origem}."
             );
+
+            $this->assertSame(
+                0,
+                preg_match('/\\s(?:x-[a-z-]+|@[a-z]+|:[a-z-]+)\\s*=/i', $conteudo),
+                "Foi encontrada uma diretiva Alpine ou expressão dinâmica inline em {$origem}."
+            );
+
+            $this->assertSame(
+                0,
+                preg_match('/(?:href|src)\\s*=\\s*["\\']\\s*javascript:/i', $conteudo),
+                "Foi encontrada uma URL javascript: em {$origem}."
+            );
         }
     }
 
@@ -203,6 +219,18 @@ class CabecalhosDeSegurancaTest extends TestCase
             ->assertHeader('X-Content-Type-Options', 'nosniff')
             ->assertHeaderMissing('Content-Security-Policy')
             ->assertHeaderMissing('Content-Security-Policy-Report-Only');
+    }
+
+    public function test_layout_partilhado_mantem_alpine_nas_rotas_de_outros_modulos(): void
+    {
+        Route::middleware('web')
+            ->get('/_teste/modulo-alpine', fn () => response()->view('core::layouts.app'))
+            ->name('atelier.painel');
+
+        $html = $this->get('/_teste/modulo-alpine')->assertOk()->getContent();
+
+        $this->assertStringContainsString('cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js', $html);
+        $this->assertStringNotContainsString('Content-Security-Policy', $html);
     }
 
     public function test_modo_csp_invalido_recua_para_report_only(): void
