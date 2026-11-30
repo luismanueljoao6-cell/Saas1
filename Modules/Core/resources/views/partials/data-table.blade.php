@@ -16,7 +16,7 @@
         <h2 class="font-semibold text-slate-900 dark:text-zinc-100">{{ $tabela['titulo'] ?? 'Registos' }}</h2>
         @if (!empty($tabela['filtroEstado']) && !empty($tabela['estados']))
             <label class="text-sm text-slate-500">Filtrar por estado
-                <select class="ml-2 rounded-lg border border-slate-200 bg-white px-2 py-1 text-sm dark:border-zinc-700 dark:bg-zinc-800" onchange="const v=this.value;this.closest('section').querySelectorAll('tbody tr').forEach(r=>r.hidden=!!v&&r.dataset.estado!==v)">
+                <select data-acao="filtrar-estado" class="ml-2 rounded-lg border border-slate-200 bg-white px-2 py-1 text-sm dark:border-zinc-700 dark:bg-zinc-800">
                     <option value="">Todos</option>
                     @foreach ($tabela['estados'] as $estado)<option value="{{ $estado }}">{{ $estado }}</option>@endforeach
                 </select>
