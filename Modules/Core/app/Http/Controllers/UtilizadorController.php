@@ -151,7 +151,7 @@ class UtilizadorController extends Controller
                 $utilizadorAtual->update(['ativo' => $ativoPretendido]);
 
                 // Conta desativada perde também as credenciais de API (Sanctum).
-                if (!$ativoPretendido) {
+                if (! $ativoPretendido) {
                     $utilizadorAtual->tokens()->delete();
                 }
 
