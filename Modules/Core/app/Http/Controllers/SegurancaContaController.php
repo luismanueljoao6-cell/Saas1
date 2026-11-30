@@ -183,7 +183,6 @@ class SegurancaContaController extends Controller
             ->with('sucesso', 'Terminámos as outras sessões e revogámos os tokens de API.');
     }
 
-
     /** Revoga uma sessão concreta sem expor o respetivo identificador real. */
     public function terminarSessao(Request $request): RedirectResponse
     {
