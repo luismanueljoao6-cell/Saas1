@@ -194,7 +194,7 @@ class CabecalhosDeSegurancaTest extends TestCase
 
             $this->assertSame(
                 0,
-                preg_match('/(?:href|src)\\s*=\\s*["\\']\\s*javascript:/i', $conteudo),
+                preg_match('~(?:href|src)\\s*=\\s*(?:"|\\x27)\\s*javascript:~i', $conteudo),
                 "Foi encontrada uma URL javascript: em {$origem}."
             );
         }
