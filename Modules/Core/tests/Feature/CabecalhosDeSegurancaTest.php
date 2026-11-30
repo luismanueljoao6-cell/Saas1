@@ -40,7 +40,35 @@ class CabecalhosDeSegurancaTest extends TestCase
         $this->assertStringContainsString("script-src 'self' https://cdn.jsdelivr.net", $politica);
         $this->assertStringNotContainsString("'unsafe-inline'", $politica);
         $this->assertStringNotContainsString("'unsafe-eval'", $politica);
+        $this->assertStringContainsString('report-uri /api/csp-report', $politica);
         $this->assertFalse($resposta->headers->has('Content-Security-Policy'));
+    }
+
+    public function test_endpoint_de_relatorios_csp_aceita_e_regista_violacoes_sem_expor_payload_completo(): void
+    {
+        \\Illuminate\\Support\\Facades\\Log::shouldReceive('notice')
+            ->once()
+            ->withArgs(fn ($mensagem, $contexto) => $mensagem === 'Violação de Content Security Policy reportada pelo browser.'
+                && $contexto['violacao']['violated-directive'] === 'script-src'
+                && $contexto['violacao']['blocked-uri'] === 'https://exemplo.test/recurso');
+
+        $this->postJson('/api/csp-report', [
+            'csp-report' => [
+                'violated-directive' => 'script-src',
+                'blocked-uri' => 'https://exemplo.test/recurso?token=nao-registar#fragmento',
+                'document-uri' => 'https://app.test/pagina?informacao=privada',
+                'script-sample' => 'conteudo que nao deve ser registado',
+            ],
+        ])->assertNoContent();
+    }
+
+    public function test_endpoint_csp_ignora_payloads_invalidos_e_limita_tamanho(): void
+    {
+        $this->postJson('/api/csp-report', ['outro-formato' => []])->assertNoContent();
+
+        $this->call('POST', '/api/csp-report', [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+        ], str_repeat('x', 16_385))->assertStatus(413);
     }
 
     public function test_modo_csp_invalido_recua_para_report_only(): void
