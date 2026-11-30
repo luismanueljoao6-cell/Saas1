@@ -49,7 +49,7 @@ class AuditPropertySanitizer
         }
 
         return preg_match(
-            '/password|token|secret|credential|recoverycode|authorization|cookie|session|privatekey|apikey|twofactor|otp/',
+            '/password|token|secret|credential|recoverycode|authorization|cookie|session|privatekey|apikey|twofactor|\\botp\\b/',
             $chave,
         ) === 1;
     }
