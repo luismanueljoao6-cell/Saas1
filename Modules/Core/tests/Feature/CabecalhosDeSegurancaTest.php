@@ -92,6 +92,20 @@ class CabecalhosDeSegurancaTest extends TestCase
         ], str_repeat('x', 16_385))->assertStatus(413);
     }
 
+    public function test_endpoint_csp_nao_regista_json_malformado_ou_estrutura_desconhecida(): void
+    {
+        Log::shouldReceive('notice')->never();
+
+        $this->call('POST', '/api/csp-report', [], [], [], [
+            'CONTENT_TYPE' => 'application/csp-report',
+        ], '{json-invalido')->assertNoContent();
+
+        $this->call('POST', '/api/csp-report', [], [], [], [
+            'CONTENT_TYPE' => 'application/csp-report',
+        ], json_encode(['formato-desconhecido' => []], JSON_THROW_ON_ERROR))
+            ->assertNoContent();
+    }
+
     public function test_modo_csp_invalido_recua_para_report_only(): void
     {
         config(['core.seguranca.csp_modo' => 'valor-invalido']);
