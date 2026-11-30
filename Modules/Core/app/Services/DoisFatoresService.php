@@ -4,6 +4,7 @@ namespace Modules\Core\Services;
 
 use DomainException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Modules\Core\Models\User;
 
 /**
@@ -197,7 +198,7 @@ class DoisFatoresService
                 'two_factor_recovery_codes' => null,
                 'two_factor_confirmed_at' => null,
                 'two_factor_ultimo_passo' => null,
-                'remember_token' => \Illuminate\Support\Str::random(60),
+                'remember_token' => Str::random(60),
             ])->save();
 
             $atual->tokens()->delete();
