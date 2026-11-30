@@ -356,7 +356,7 @@ class SegurancaContaDoisFatoresTest extends TestCase
             'password' => self::SENHA,
             'sessao' => $token,
         ])->assertRedirect(route('core.seguranca.index'))
-          ->assertSessionHas('sucesso');
+            ->assertSessionHas('sucesso');
 
         $this->assertDatabaseMissing('sessions', ['id' => 'sessao-remota-http']);
         $this->assertDatabaseHas('sessions', ['id' => 'sessao-outra-conta-http']);
@@ -385,7 +385,7 @@ class SegurancaContaDoisFatoresTest extends TestCase
             'password' => self::SENHA,
             'sessao' => $token,
         ])->assertRedirect(route('core.seguranca.index'))
-          ->assertSessionHas('erro');
+            ->assertSessionHas('erro');
 
         $this->assertDatabaseHas('sessions', ['id' => $sessaoAtual, 'user_id' => $utilizador->id]);
     }
