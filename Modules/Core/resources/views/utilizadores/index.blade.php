@@ -75,9 +75,25 @@
                             @endif
                         </p>
                         <p class="text-xs text-slate-500">{{ $utilizador->email }}</p>
+                        @if ($utilizador->two_factor_confirmed_at)
+                            <p class="text-xs text-emerald-600">2FA ativo</p>
+                        @elseif ($utilizador->two_factor_secret)
+                            <p class="text-xs text-amber-600">Ativação 2FA pendente</p>
+                        @endif
                     </div>
 
                     @if ($utilizador->id !== auth()->id())
+                        @if ($utilizador->two_factor_confirmed_at || $utilizador->two_factor_secret)
+                            <form method="POST" action="{{ route('core.utilizadores.repor-2fa', $utilizador) }}" class="mr-3 flex items-center gap-2">
+                                @csrf
+                                <input type="password" name="password" autocomplete="current-password" required
+                                       placeholder="A tua palavra-passe" aria-label="Confirma a tua palavra-passe"
+                                       class="w-36 rounded-md border border-slate-300 px-2 py-1 text-xs">
+                                <button type="submit" class="text-xs font-medium text-amber-700 hover:text-amber-600">
+                                    Repor 2FA
+                                </button>
+                            </form>
+                        @endif
                         <form method="POST" action="{{ route('core.utilizadores.alternar-ativo', $utilizador) }}">
                             @csrf
                             <input type="hidden" name="ativo" value="{{ $utilizador->ativo ? 0 : 1 }}">

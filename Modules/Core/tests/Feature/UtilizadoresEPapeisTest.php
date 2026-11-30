@@ -177,6 +177,97 @@ class UtilizadoresEPapeisTest extends TestCase
         $this->assertTrue((bool) $alvo->fresh()->ativo);
     }
 
+    public function test_administrador_repoe_2fa_de_utilizador_da_mesma_empresa_e_revoga_tokens(): void
+    {
+        $empresa = $this->criarEmpresa('500000011');
+        $admin = $this->criarUtilizador($empresa);
+        $alvo = $this->criarUtilizador($empresa, 'Utilizador');
+        $alvo->forceFill([
+            'two_factor_secret' => 'JBSWY3DPEHPK3PXP',
+            'two_factor_recovery_codes' => ['hash-antigo'],
+            'two_factor_confirmed_at' => now(),
+            'two_factor_ultimo_passo' => 123,
+        ])->save();
+        $token = $alvo->createToken('dispositivo');
+
+        $this->actingAs($admin)
+            ->post(route('core.utilizadores.repor-2fa', $alvo), ['password' => 'Senha-Forte-123!'])
+            ->assertSessionHas('sucesso');
+
+        $atual = $alvo->fresh();
+        $this->assertNull($atual->two_factor_secret);
+        $this->assertNull($atual->two_factor_recovery_codes);
+        $this->assertNull($atual->two_factor_confirmed_at);
+        $this->assertNull($atual->two_factor_ultimo_passo);
+        $this->assertDatabaseMissing('personal_access_tokens', ['id' => $token->accessToken->id]);
+    }
+
+    public function test_administrador_nao_pode_repor_2fa_da_propria_conta(): void
+    {
+        $empresa = $this->criarEmpresa('500000016');
+        $admin = $this->criarUtilizador($empresa);
+        $admin->forceFill([
+            'two_factor_secret' => 'JBSWY3DPEHPK3PXP',
+            'two_factor_confirmed_at' => now(),
+        ])->save();
+
+        $this->actingAs($admin)
+            ->post(route('core.utilizadores.repor-2fa', $admin), ['password' => 'Senha-Forte-123!'])
+            ->assertForbidden();
+
+        $this->assertTrue($admin->fresh()->temDoisFatoresAtivos());
+    }
+
+    public function test_reposicao_administrativa_2fa_exige_palavra_passe_correta(): void
+    {
+        $empresa = $this->criarEmpresa('500000012');
+        $admin = $this->criarUtilizador($empresa);
+        $alvo = $this->criarUtilizador($empresa, 'Utilizador');
+        $alvo->forceFill([
+            'two_factor_secret' => 'JBSWY3DPEHPK3PXP',
+            'two_factor_confirmed_at' => now(),
+        ])->save();
+
+        $this->actingAs($admin)
+            ->post(route('core.utilizadores.repor-2fa', $alvo), ['password' => 'incorreta'])
+            ->assertSessionHasErrors('password');
+
+        $this->assertTrue($alvo->fresh()->temDoisFatoresAtivos());
+    }
+
+    public function test_administrador_nao_pode_repor_2fa_de_outra_empresa(): void
+    {
+        $admin = $this->criarUtilizador($this->criarEmpresa('500000013'));
+        $alvo = $this->criarUtilizador($this->criarEmpresa('500000014'), 'Utilizador');
+        $alvo->forceFill([
+            'two_factor_secret' => 'JBSWY3DPEHPK3PXP',
+            'two_factor_confirmed_at' => now(),
+        ])->save();
+
+        $this->actingAs($admin)
+            ->post(route('core.utilizadores.repor-2fa', $alvo), ['password' => 'Senha-Forte-123!'])
+            ->assertForbidden();
+
+        $this->assertTrue($alvo->fresh()->temDoisFatoresAtivos());
+    }
+
+    public function test_utilizador_sem_permissao_nao_pode_repor_2fa(): void
+    {
+        $empresa = $this->criarEmpresa('500000015');
+        $normal = $this->criarUtilizador($empresa, 'Utilizador');
+        $alvo = $this->criarUtilizador($empresa, 'Utilizador');
+        $alvo->forceFill([
+            'two_factor_secret' => 'JBSWY3DPEHPK3PXP',
+            'two_factor_confirmed_at' => now(),
+        ])->save();
+
+        $this->actingAs($normal)
+            ->post(route('core.utilizadores.repor-2fa', $alvo), ['password' => 'Senha-Forte-123!'])
+            ->assertForbidden();
+
+        $this->assertTrue($alvo->fresh()->temDoisFatoresAtivos());
+    }
+
     public function test_reativacao_respeita_o_limite_de_utilizadores_ativos(): void
     {
         $empresa = $this->criarEmpresa('500000010');

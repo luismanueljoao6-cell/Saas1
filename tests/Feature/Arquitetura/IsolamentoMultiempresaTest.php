@@ -69,6 +69,7 @@ class IsolamentoMultiempresaTest extends TestCase
      */
     private const BINDINGS_SEM_ESCOPO = [
         'Modules\Core\Http\Controllers\UtilizadorController@alternarAtivo' => 'User: abort_unless(empresa do admin == empresa do utilizador) e nova consulta com where(empresa_id).',
+        'Modules\\Core\\Http\\Controllers\\UtilizadorController@reporDoisFatores' => 'User: impede self-reset, valida empresa do administrador e volta a consultar o alvo com where(empresa_id) e lockForUpdate dentro da transação.',
         'Modules\Atelier\Http\Controllers\Admin\PortfolioController@destruir' => 'PortfolioItem: abort_unless(empresa_id do item == empresa do utilizador).',
     ];
 

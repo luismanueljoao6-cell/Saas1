@@ -4,6 +4,7 @@ namespace Modules\Core\Services;
 
 use DomainException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Modules\Core\Models\User;
 
 /**
@@ -180,6 +181,27 @@ class DoisFatoresService
             $user->refresh();
 
             return $codigos;
+        });
+    }
+
+    /**
+     * Reposição administrativa: elimina qualquer configuração 2FA (ativa ou
+     * pendente) e revoga credenciais API. Nunca devolve nem revela segredos.
+     */
+    public function reporPorAdministrador(User $user): void
+    {
+        DB::transaction(function () use ($user) {
+            $atual = User::query()->lockForUpdate()->findOrFail($user->id);
+
+            $atual->forceFill([
+                'two_factor_secret' => null,
+                'two_factor_recovery_codes' => null,
+                'two_factor_confirmed_at' => null,
+                'two_factor_ultimo_passo' => null,
+                'remember_token' => Str::random(60),
+            ])->save();
+
+            $atual->tokens()->delete();
         });
     }
 

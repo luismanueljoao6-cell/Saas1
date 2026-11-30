@@ -10,11 +10,13 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 use Modules\Core\Contracts\LimitesDaEmpresa;
+use Modules\Core\Http\Requests\ConfirmarPalavraPasseRequest;
 use Modules\Core\Http\Requests\ConvidarUtilizadorRequest;
 use Modules\Core\Models\Convite;
 use Modules\Core\Models\Empresa;
 use Modules\Core\Models\User;
 use Modules\Core\Services\ConviteService;
+use Modules\Core\Services\DoisFatoresService;
 use Modules\Core\Support\Acesso;
 use Modules\Core\Support\PapeisCore;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -30,7 +32,9 @@ class UtilizadorController extends Controller
     public function __construct(
         protected LimitesDaEmpresa $limites,
         protected ConviteService $convites,
-    ) {}
+    ) {
+        // A promoção de propriedades já trata da inicialização das dependências.
+    }
 
     public function index(Request $request): View
     {
@@ -94,14 +98,14 @@ class UtilizadorController extends Controller
         // route model binding NÃO filtra por empresa — esta verificação
         // explícita é a única barreira contra desativar alguém de outra
         // empresa, e nunca deve ser removida.
-        abort_unless((int) $admin->empresa_id === (int) $utilizador->empresa_id, 403);
+        abort_unless($admin->empresa_id === $utilizador->empresa_id, 403);
 
         $dados = $request->validate([
             'ativo' => ['required', 'boolean'],
         ]);
         $ativoPretendido = (bool) $dados['ativo'];
 
-        if ((int) $admin->id === (int) $utilizador->id && ! $ativoPretendido) {
+        if ((int) $admin->id === (int) $utilizador->id && $ativoPretendido === false) {
             return back()->with('erro', 'Não podes desativar a tua própria conta.');
         }
 
@@ -148,7 +152,7 @@ class UtilizadorController extends Controller
                 $utilizadorAtual->update(['ativo' => $ativoPretendido]);
 
                 // Conta desativada perde também as credenciais de API (Sanctum).
-                if (! $ativoPretendido) {
+                if ($ativoPretendido === false) {
                     $utilizadorAtual->tokens()->delete();
                 }
 
@@ -172,6 +176,48 @@ class UtilizadorController extends Controller
         }
 
         return back()->with('sucesso', $utilizadorAtual->ativo ? 'Utilizador está ativo.' : 'Utilizador está desativado.');
+    }
+
+    /**
+     * Repõe o 2FA de outro utilizador da mesma empresa.
+     * Exige reautenticação do administrador e revalida autorização sob bloqueio.
+     */
+    public function reporDoisFatores(ConfirmarPalavraPasseRequest $request, User $utilizador): RedirectResponse
+    {
+        $admin = $request->user();
+
+        abort_unless($admin->isNot($utilizador), 403);
+        abort_unless((int) $admin->empresa_id === (int) $utilizador->empresa_id, 403);
+
+        DB::transaction(function () use ($admin, $utilizador) {
+            $empresa = Empresa::query()->lockForUpdate()->findOrFail($admin->empresa_id);
+
+            $administradorAtual = User::query()
+                ->where('empresa_id', $empresa->id)
+                ->lockForUpdate()
+                ->findOrFail($admin->id);
+
+            abort_unless(
+                $administradorAtual->ativo
+                    && Acesso::pode($administradorAtual, PapeisCore::UTILIZADORES_GERIR),
+                403,
+            );
+
+            $alvo = User::query()
+                ->where('empresa_id', $empresa->id)
+                ->lockForUpdate()
+                ->findOrFail($utilizador->id);
+
+            app(DoisFatoresService::class)->reporPorAdministrador($alvo);
+        });
+
+        Log::info('Administrador repôs a autenticação em dois fatores de um utilizador.', [
+            'ator_id' => $admin->id,
+            'utilizador_id' => $utilizador->id,
+            'empresa_id' => $admin->empresa_id,
+        ]);
+
+        return back()->with('sucesso', 'A configuração 2FA foi reposta e os tokens de API foram revogados. O utilizador terá de configurar novamente a verificação em dois passos.');
     }
 
     protected function mensagemSeLimiteAtingido(Empresa $empresa): ?string
