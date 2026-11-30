@@ -27,7 +27,7 @@ PR de trabalho: #89 (`core/04-empresas-provisionamento`).
 
 ## Riscos residuais
 
-- Os provisionadores têm de ser idempotentes. Está provado para os existentes; o registry só avisa quando uma chave é registada duas vezes, não valida o comportamento dos provisionadores.
+- Os provisionadores têm de ser idempotentes. Está provado para os existentes; o registry rejeita chaves duplicadas. A idempotência comportamental continua coberta pelos testes dos provisionadores reais.
 - Pedidos antigos a `alternar-ativo` sem o campo `ativo` falham a validação (a única interface conhecida foi atualizada).
 - Quem eliminou ou restaurou uma empresa fica só em `Log::warning`; eventos de auditoria com o autor ficam para o CORE-08.
 - Jobs e Outbox pendentes de uma empresa eliminada não foram tratados aqui (CORE-07).
@@ -68,3 +68,22 @@ usada por `php artisan core:modulos`). O contrato público da `main` não mudou.
 secção "Pendente / decisão" se dizia sobre o `ModuleRegistry` ficou resolvido assim: o
 catálogo é o da `main`; a validação é o `ModuleValidator`; a ativação continua a ser do
 Nwidart (global) e do serviço contratado (por empresa).
+
+## Passo 9 — Provisionadores obrigatórios declarados
+
+O campo opcional `provisionador` em `module.json` declara a chave do
+provisionador que um módulo ativo exige. O `ModuleValidator` falha quando
+essa chave não está registada. Isto fecha o caso de um módulo ser carregado
+sem a inicialização por empresa que declarou como obrigatória.
+
+- `EstudioMusica`: `"provisionador": "estudio"`.
+- `Armazem`: `"provisionador": "armazem"`; o seu provisionador continua
+  associado ao serviço `faturacao`, sem ocupar a chave do módulo Faturação.
+- Faturação e Atelier não declaram provisionador obrigatório, pois os seus
+  providers não registam atualmente provisionadores por empresa.
+- Teste: módulo ativo com chave obrigatória ausente tem de produzir erro;
+  conjunto coerente com os dois provisionadores registados não produz erros.
+
+A declaração é intencionalmente explícita: não se presume que todo serviço
+necessite de provisionamento próprio, porque a Faturação e o Atelier não o
+fazem atualmente.
