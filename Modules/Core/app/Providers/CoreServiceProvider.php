@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Core\Console\Commands\AutorizacaoMatrizCommand;
 use Modules\Core\Console\Commands\EliminarEmpresaCommand;
+use Modules\Core\Console\Commands\IntegridadePermissoesCommand;
 use Modules\Core\Console\Commands\ListUnknownNotifications;
 use Modules\Core\Console\Commands\ModulosCommand;
 use Modules\Core\Console\Commands\RecoverNotificationOutbox;
@@ -112,6 +113,7 @@ class CoreServiceProvider extends ServiceProvider
             AutorizacaoMatrizCommand::class,
             SincronizarPermissoesCommand::class,
             VerificarPermissoesCommand::class,
+            IntegridadePermissoesCommand::class,
         ]);
         $this->registerMiddlewareAliases();
         $this->registerMenuItems();

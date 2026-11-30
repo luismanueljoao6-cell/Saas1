@@ -84,3 +84,30 @@ Efeito visível: o super admin deixa de ver "Serviços" e "Utilizadores" no menu
 **Passo 3b (por fazer):** correr `core:permissoes-sincronizar` e `core:permissoes-verificar` em cada
 ambiente; quando passar, retirar `|| hasRole(Administrador)` de `Acesso` e alinhar os testes que criam o
 Administrador à mão (`Role::firstOrCreate` + `assignRole`) para usarem `PapeisCore::provisionar`.
+
+## Passo 3c — integridade dos dados de autorização (só leitura)
+
+A matriz do passo 1 mede as **rotas**; este passo mede os **dados** que decidem quem pode o quê.
+Com o Spatie em Teams (papéis por empresa), um papel ou uma permissão direta atribuídos na empresa
+errada fazem uma permissão valer onde não devia, sem que nenhuma rota o mostre.
+
+`php artisan core:permissoes-integridade [--empresa=ID] [--matriz] [--papel-admin=Administrador]`
+
+Não altera nada e não define nenhuma matriz de papéis (issue #67). Complementa
+`core:permissoes-verificar`, que diz que empresas ainda não têm as permissões do Core.
+
+| Verificação | Gravidade |
+|---|---|
+| Papel atribuído numa empresa diferente da do próprio papel | erro |
+| Utilizador com papel atribuído noutra empresa que não a sua | erro |
+| Permissão direta atribuída noutra empresa que não a do utilizador | erro |
+| Empresa sem administrador ativo | erro |
+| Papéis sem empresa (globais) | aviso |
+| Utilizadores ativos sem papel | aviso |
+| Permissões atribuídas diretamente a utilizadores (por empresa) | aviso |
+
+`--matriz` mostra, por empresa, os papéis e as permissões que existem **hoje** (não é uma proposta).
+O código de saída é 1 se houver pelo menos um erro, para poder entrar em CI ou monitorização.
+
+Limites: cobre `User`; os super admins (sem empresa) ficam de fora de propósito; a `--matriz` faz uma
+consulta por papel (é uma ferramenta de diagnóstico, não de runtime).
