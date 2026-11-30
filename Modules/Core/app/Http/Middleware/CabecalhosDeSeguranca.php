@@ -39,8 +39,17 @@ class CabecalhosDeSeguranca
         // A CSP é uma etapa exclusiva do Core. O middleware de cabeçalhos
         // é global ao grupo web, mas não devemos antecipar a política dos
         // módulos que ainda serão auditados em fases próprias.
-        $nomeRota = $request->route()?->getName();
-        $aplicarCsp = is_string($nomeRota) && str_starts_with($nomeRota, 'core.');
+        $rota = $request->route();
+        $nomeRota = $rota?->getName();
+        $acaoRota = $rota?->getActionName();
+        $acaoDoCore = is_string($acaoRota)
+            && str_starts_with($acaoRota, 'Modules\\Core\\Http\\Controllers\\');
+
+        // Algumas rotas Core usam nomes reservados pelo Laravel
+        // (password.* e verification.*), por isso também verificamos o
+        // controller proprietário em vez de depender apenas do prefixo.
+        $aplicarCsp = (is_string($nomeRota) && str_starts_with($nomeRota, 'core.'))
+            || $acaoDoCore;
 
         if ($aplicarCsp) {
             $modoCsp = config('core.seguranca.csp_modo', 'report-only');

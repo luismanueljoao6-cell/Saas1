@@ -179,6 +179,14 @@ class CabecalhosDeSegurancaTest extends TestCase
         }
     }
 
+    public function test_rotas_core_com_nomes_reservados_do_laravel_recebem_csp(): void
+    {
+        $this->get('/esqueci-palavra-passe')
+            ->assertOk()
+            ->assertHeader('Content-Security-Policy-Report-Only')
+            ->assertHeaderMissing('Content-Security-Policy');
+    }
+
     public function test_csp_nao_e_aplicada_antecipadamente_as_rotas_dos_outros_modulos(): void
     {
         Route::middleware('web')
