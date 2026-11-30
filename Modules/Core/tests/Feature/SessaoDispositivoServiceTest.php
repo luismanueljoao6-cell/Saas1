@@ -49,6 +49,10 @@ class SessaoDispositivoServiceTest extends TestCase
         $this->guardarSessao('sessao-atual-segura', $user);
         $this->guardarSessao('sessao-remota-segura', $user);
         $this->guardarSessao('sessao-outra-conta', $outro);
+        $this->guardarSessao('sessao-expirada', $user);
+        DB::table('sessions')->where('id', 'sessao-expirada')->update([
+            'last_activity' => now()->subMinutes((int) config('session.lifetime', 120) + 1)->timestamp,
+        ]);
 
         $sessoes = app(SessaoDispositivoService::class)->listar($user, 'sessao-atual-segura');
 
