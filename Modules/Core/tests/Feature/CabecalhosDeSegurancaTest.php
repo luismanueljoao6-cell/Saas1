@@ -63,6 +63,26 @@ class CabecalhosDeSegurancaTest extends TestCase
         ])->assertNoContent();
     }
 
+    public function test_endpoint_csp_aceita_o_content_type_enviado_pelo_navegador(): void
+    {
+        Log::shouldReceive('notice')
+            ->once()
+            ->withArgs(fn ($mensagem, $contexto) => $mensagem === 'Violação de Content Security Policy reportada pelo browser.'
+                && $contexto['violacao']['violated-directive'] === 'style-src'
+                && $contexto['violacao']['blocked-uri'] === 'https://cdn.exemplo.test/estilo.css');
+
+        $corpo = json_encode([
+            'csp-report' => [
+                'violated-directive' => 'style-src',
+                'blocked-uri' => 'https://cdn.exemplo.test/estilo.css?segredo=nao-registar',
+            ],
+        ], JSON_THROW_ON_ERROR);
+
+        $this->call('POST', '/api/csp-report', [], [], [], [
+            'CONTENT_TYPE' => 'application/csp-report',
+        ], $corpo)->assertNoContent();
+    }
+
     public function test_endpoint_csp_ignora_payloads_invalidos_e_limita_tamanho(): void
     {
         $this->postJson('/api/csp-report', ['outro-formato' => []])->assertNoContent();
