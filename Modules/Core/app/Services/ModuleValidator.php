@@ -1,11 +1,11 @@
 <?php
 
-namespace Modules\Core\Services;
+namespace Modules\\Core\\Services;
 
-use Illuminate\Contracts\Container\Container;
-use Modules\Core\Contracts\ModuleValidatorInterface;
-use Modules\Core\Contracts\TenantProvisionerInterface;
-use Modules\Core\Support\Servico;
+use Illuminate\\Contracts\\Container\\Container;
+use Modules\\Core\\Contracts\\ModuleValidatorInterface;
+use Modules\\Core\\Contracts\\TenantProvisionerInterface;
+use Modules\\Core\\Support\\Servico;
 
 /**
  * Lê os módulos do Nwidart (module.json + estado ativo) e confronta-os com o
@@ -30,6 +30,7 @@ class ModuleValidator implements ModuleValidatorInterface
                 'ativo' => (bool) $modulo->isEnabled(),
                 'requer' => array_values(array_map('strval', (array) $modulo->get('requires', []))),
                 'servico' => $servico === null ? null : (string) $servico,
+                'provisionador' => $modulo->get('provisionador') === null ? null : (string) $modulo->get('provisionador'),
             ];
         }
 
@@ -68,6 +69,10 @@ class ModuleValidator implements ModuleValidatorInterface
                 } elseif (! $modulos[$dependencia]['ativo']) {
                     $problemas[] = "O módulo [{$nome}] requer [{$dependencia}], que está desativado.";
                 }
+            }
+
+            if ($m['provisionador'] !== null && ! in_array($m['provisionador'], $this->provisionadores->modules(), true)) {
+                $problemas[] = "O módulo [{$nome}] exige o provisionador [{$m['provisionador']}], mas esse provisionador não está registado.";
             }
         }
 
@@ -136,7 +141,7 @@ class ModuleValidator implements ModuleValidatorInterface
     }
 
     /**
-     * @param  array<string, array{nome: string, ativo: bool, requer: array<int, string>, servico: string|null}>  $modulos
+     * @param  array<string, array{nome: string, ativo: bool, requer: array<int, string>, servico: string|null, provisionador: string|null}>  $modulos
      * @return array<int, array<int, string>>
      */
     private function ciclos(array $modulos): array
