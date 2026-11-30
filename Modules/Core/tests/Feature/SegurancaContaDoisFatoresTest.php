@@ -39,8 +39,9 @@ class SegurancaContaDoisFatoresTest extends TestCase
     {
         config(['session.driver' => 'database']);
 
-        // O phpunit.xml inicia a aplicação com o driver array. Limpa o driver
-        // já resolvido para que os pedidos HTTP deste teste usem database.
+        // O phpunit.xml inicia a aplicação com o driver array. Além de limpar
+        // os drivers, é necessário descartar o Store singleton já resolvido.
+        $this->app->forgetInstance('session.store');
         app('session')->setDefaultDriver('database');
         app('session')->forgetDrivers();
     }
