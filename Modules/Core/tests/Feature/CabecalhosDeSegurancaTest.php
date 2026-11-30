@@ -39,7 +39,8 @@ class CabecalhosDeSegurancaTest extends TestCase
         $this->assertNotNull($politica);
         $this->assertStringContainsString("default-src 'self'", $politica);
         $this->assertStringContainsString("object-src 'none'", $politica);
-        $this->assertStringContainsString("script-src 'self' https://cdn.jsdelivr.net", $politica);
+        $this->assertStringContainsString("script-src 'self'", $politica);
+        $this->assertStringNotContainsString('cdn.jsdelivr.net', $politica);
         $this->assertStringNotContainsString("'unsafe-inline'", $politica);
         $this->assertStringNotContainsString("'unsafe-eval'", $politica);
         $this->assertStringContainsString('report-uri /api/csp-report', $politica);
@@ -136,19 +137,23 @@ class CabecalhosDeSegurancaTest extends TestCase
         $this->assertStringContainsString("const chaveTema = 'tema';", $javascript);
         $this->assertStringContainsString('setItem(chaveTema,', $javascript);
 
-        $this->assertStringContainsString('https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js', $layout);
-        $this->assertStringContainsString('defer', $layout);
-        $this->assertStringContainsString('x-data=', $layout);
+        $this->assertStringNotContainsString('alpinejs', $layout);
+        $this->assertStringNotContainsString('x-data=', $layout);
+        $this->assertStringContainsString('data-core-menu', $layout);
+        $this->assertStringContainsString('data-core-menu-open', File::get(base_path('Modules/Core/resources/views/partials/header.blade.php')));
+        $this->assertStringContainsString('inicializarMenuCore', $javascript);
+        $this->assertStringContainsString('inicializarSelecaoServicos', $javascript);
     }
 
     public function test_registo_preserva_a_selecao_dinamica_dos_servicos(): void
     {
         $registo = File::get(base_path('Modules/Core/resources/views/auth/registo.blade.php'));
 
-        $this->assertStringContainsString("x-effect=\"if ((sel.includes('atelier') || sel.includes('estudio')) && !sel.includes('faturacao')) sel.push('faturacao')\"", $registo);
-        $this->assertStringContainsString('x-model="sel"', $registo);
-        $this->assertStringContainsString(':disabled="sel.includes(\'atelier\') || sel.includes(\'estudio\')"', $registo);
-        $this->assertStringNotContainsString('type="hidden" name="servicos[]"', $registo);
+        $this->assertStringContainsString('data-core-servicos', $registo);
+        $this->assertStringContainsString('data-core-servico=', $registo);
+        $this->assertStringNotContainsString('x-effect=', $registo);
+        $this->assertStringNotContainsString('x-model=', $registo);
+        $this->assertStringContainsString('caixaFaturacao.checked = true', File::get(base_path('resources/js/app.js')));
     }
 
     public function test_views_core_nao_usam_scripts_handlers_ou_estilos_inline(): void
