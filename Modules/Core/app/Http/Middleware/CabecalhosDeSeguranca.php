@@ -7,13 +7,12 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Cabeçalhos de segurança básicos em todas as respostas do grupo 'web'.
+ * Cabeçalhos de segurança em todas as respostas do grupo 'web'.
  *
- * Nunca substitui um cabeçalho que a resposta já tenha (ex.: o convite define
- * Referrer-Policy: no-referrer). Desligável com CORE_CABECALHOS_SEGURANCA=false.
- *
- * Não define Content-Security-Policy: o layout usa um script inline (tema) e o
- * Alpine via CDN, por isso uma CSP útil exige nonce. Fica para uma fase própria.
+ * Nunca substitui um cabeçalho que a resposta já tenha. A CSP começa em
+ * Report-Only porque o layout Core é partilhado por vários módulos e ainda
+ * existem scripts/estilos inline fora do Core. Só deve passar a enforce após
+ * a migração e auditoria de todas as views que usam este layout.
  */
 class CabecalhosDeSeguranca
 {
@@ -35,6 +34,29 @@ class CabecalhosDeSeguranca
         // HSTS só faz sentido (e só é aceite pelos navegadores) sobre HTTPS.
         if ($request->isSecure()) {
             $cabecalhos['Strict-Transport-Security'] = 'max-age=31536000';
+        }
+
+        $modoCsp = config('core.seguranca.csp_modo', 'report-only');
+
+        if (in_array($modoCsp, ['report-only', 'enforce'], true)) {
+            $politica = implode('; ', [
+                "default-src 'self'",
+                "base-uri 'self'",
+                "form-action 'self'",
+                "frame-ancestors 'self'",
+                "object-src 'none'",
+                "script-src 'self' https://cdn.jsdelivr.net",
+                "style-src 'self' https://fonts.bunny.net",
+                "font-src 'self' https://fonts.bunny.net data:",
+                "img-src 'self' data: blob:",
+                "connect-src 'self'",
+            ]);
+
+            $nomeCsp = $modoCsp === 'enforce'
+                ? 'Content-Security-Policy'
+                : 'Content-Security-Policy-Report-Only';
+
+            $cabecalhos[$nomeCsp] = $politica;
         }
 
         foreach ($cabecalhos as $nome => $valor) {
