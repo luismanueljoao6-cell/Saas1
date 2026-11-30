@@ -1,7 +1,8 @@
 <?php
 
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Route;
+use Illuminate\\Http\\Request;
+use Illuminate\\Support\\Facades\\Log;
+use Illuminate\\Support\\Facades\\Route;
 
 /*
 |--------------------------------------------------------------------------
@@ -18,3 +19,40 @@ Route::middleware(['auth:sanctum', 'tenant'])->group(function () {
         ])->first();
     })->name('api.core.empresa');
 });
+
+/*
+ * Relatórios CSP são enviados pelos navegadores sem autenticação. A rota
+ * aceita apenas o formato legado report-uri, limita o tamanho e regista
+ * campos selecionados (nunca o payload completo nem URLs com query string).
+ */
+Route::post('/csp-report', function (Request $request) {
+    if (strlen($request->getContent()) > 16_384) {
+        return response()->noContent(413);
+    }
+
+    $relatorio = $request->json()->all();
+    $violacao = $relatorio['csp-report'] ?? null;
+
+    if (! is_array($violacao)) {
+        return response()->noContent();
+    }
+
+    $campos = [];
+    foreach (['violated-directive', 'effective-directive', 'blocked-uri', 'source-file'] as $campo) {
+        $valor = $violacao[$campo] ?? null;
+
+        if (is_string($valor) && $valor !== '') {
+            // Não guardar query strings, fragmentos nem valores sem limite.
+            $valor = preg_replace('/[?#].*$/', '', $valor);
+            $campos[$campo] = mb_substr($valor, 0, 500);
+        }
+    }
+
+    if ($campos !== []) {
+        Log::notice('Violação de Content Security Policy reportada pelo browser.', [
+            'violacao' => $campos,
+        ]);
+    }
+
+    return response()->noContent();
+})->middleware('throttle:30,1')->name('api.core.csp-report');
