@@ -211,7 +211,7 @@ class AuditoriaMultiempresaTest extends TestCase
     {
         $this->actingAs(User::factory()->create());
 
-        $this->expectException(\Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException::class);
+        $this->expectException(AccessDeniedHttpException::class);
         app(PlatformAuditLogger::class)->record('Tentativa de evento global');
     }
 
@@ -221,7 +221,7 @@ class AuditoriaMultiempresaTest extends TestCase
         $superAdmin = User::factory()->superAdmin()->create();
         $this->actingAs($superAdmin);
 
-        $this->expectException(\Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException::class);
+        $this->expectException(AccessDeniedHttpException::class);
         app(PlatformAuditLogger::class)->record('Evento global inválido', [], $empresa);
     }
 }
