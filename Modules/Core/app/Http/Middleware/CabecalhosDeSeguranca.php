@@ -1,10 +1,10 @@
 <?php
 
-namespace Modules\\Core\\Http\\Middleware;
+namespace Modules\Core\Http\Middleware;
 
 use Closure;
-use Illuminate\\Http\\Request;
-use Symfony\\Component\\HttpFoundation\\Response;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Cabeçalhos de segurança em todas as respostas do grupo 'web'.
@@ -38,7 +38,7 @@ class CabecalhosDeSeguranca
         $nomeRota = $rota?->getName();
         $acaoRota = $rota?->getActionName();
         $acaoDoCore = is_string($acaoRota)
-            && str_starts_with($acaoRota, 'Modules\\\\Core\\\\Http\\\\Controllers\\\\');
+            && str_starts_with($acaoRota, 'Modules\\Core\\Http\\Controllers\\');
 
         $aplicarCsp = (is_string($nomeRota)
                 && (str_starts_with($nomeRota, 'core.')
