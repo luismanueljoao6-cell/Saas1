@@ -22,7 +22,6 @@ use Modules\Core\Services\TenantContext;
 use Modules\Core\Services\TenantManager;
 use Modules\Core\Services\TenantProvisionerRegistry;
 use Spatie\Permission\PermissionRegistrar;
-use Modules\Core\Services\TenantProvisionerRegistry;
 use Modules\Core\Support\Servico;
 use Tests\TestCase;
 
