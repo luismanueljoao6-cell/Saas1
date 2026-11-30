@@ -4,6 +4,7 @@ namespace Modules\Core\Models;
 
 use DomainException;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Modules\Core\Contracts\TenantContextInterface;
 use Spatie\Activitylog\Models\Activity as SpatieActivity;
 
@@ -49,7 +50,7 @@ class Activity extends SpatieActivity
         });
     }
 
-    private static function empresaDoModelo(?\Illuminate\Database\Eloquent\Model $model): ?int
+    private static function empresaDoModelo(?Model $model): ?int
     {
         if ($model === null) {
             return null;
