@@ -39,6 +39,7 @@ use Modules\Core\Notifications\NotificationDispatcher;
 use Modules\Core\Repositories\Contracts\EmpresaRepositoryInterface;
 use Modules\Core\Repositories\EmpresaRepository;
 use Modules\Core\Services\AuditLogger;
+use Modules\Core\Services\AuditPropertySanitizer;
 use Modules\Core\Services\Authorization;
 use Modules\Core\Services\FeatureAccess;
 use Modules\Core\Services\MenuRegistry;
@@ -72,7 +73,8 @@ class CoreServiceProvider extends ServiceProvider
         // ser a MESMA instância em toda a aplicação, daí o singleton.
         $this->app->singleton(MenuRegistry::class);
         $this->app->singleton(TenantProvisionerRegistry::class);
-        $this->app->singleton(NotificationChannelRegistry::class);\n        $this->app->singleton(AuditPropertySanitizer::class);
+        $this->app->singleton(NotificationChannelRegistry::class);
+        $this->app->singleton(AuditPropertySanitizer::class);
 
         // Por omissão, sem limites. bindIf: se o módulo Subscrições já
         // registou a sua implementação (por ordem de carregamento), esta
