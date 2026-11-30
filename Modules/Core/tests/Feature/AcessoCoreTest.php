@@ -129,14 +129,22 @@ class AcessoCoreTest extends TestCase
         $this->assertFalse(Acesso::pode(null, PapeisCore::SERVICOS_GERIR));
     }
 
-    public function test_verificar_falha_ate_as_permissoes_serem_sincronizadas(): void
+    public function test_verificar_permissoes_funciona_com_contexto_spatie_inicialmente_limpo(): void
     {
         [$empresa] = $this->utilizador('610000009', 'Administrador');
+        $registrar = app(PermissionRegistrar::class);
+
+        // Simula exatamente o arranque de um comando Artisan independente.
+        $registrar->setPermissionsTeamId(null);
+        $registrar->forgetCachedPermissions();
 
         $this->artisan('core:permissoes-verificar')->assertFailed();
+        $this->assertNull($registrar->getPermissionsTeamId());
 
         PapeisCore::provisionar($empresa->id);
+        $this->assertNull($registrar->getPermissionsTeamId());
 
         $this->artisan('core:permissoes-verificar')->assertSuccessful();
+        $this->assertNull($registrar->getPermissionsTeamId());
     }
 }
