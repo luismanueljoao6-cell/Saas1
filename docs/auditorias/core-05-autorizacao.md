@@ -1,6 +1,6 @@
 # CORE-05 — Permissões e autorização
 
-Estado: **em curso** (passos 1 e 2 concluídos). A matriz completa, gerada do código, está em
+Estado: **em curso** (passos 1 a 4 concluídos; o 3b e a migração dos módulos por fazer). A matriz completa, gerada do código, está em
 [`core-05-matriz-autorizacao.md`](core-05-matriz-autorizacao.md).
 
 ## O que foi verificado na `main`
@@ -84,3 +84,31 @@ Efeito visível: o super admin deixa de ver "Serviços" e "Utilizadores" no menu
 **Passo 3b (por fazer):** correr `core:permissoes-sincronizar` e `core:permissoes-verificar` em cada
 ambiente; quando passar, retirar `|| hasRole(Administrador)` de `Acesso` e alinhar os testes que criam o
 Administrador à mão (`Role::firstOrCreate` + `assignRole`) para usarem `PapeisCore::provisionar`.
+
+## Passo 4 — Policies do Core (concluído)
+
+O último nível da autorização — este utilizador, nesta empresa, sobre **este objeto** — estava
+repetido à mão nos controladores (`abort_unless($admin->empresa_id === $alvo->empresa_id, 403)` em
+quatro sítios, uns com a permissão antes, outros sem). Passa para Policies registadas no
+`CoreServiceProvider`:
+
+| Policy | Ability | Regra |
+|---|---|---|
+| `EmpresaPolicy` | `gerir` | mesma empresa **e** `core.empresa.gerir` |
+| `UserPolicy` | `verLista` | `core.utilizadores.ver` |
+| `UserPolicy` | `gerir` | `core.utilizadores.gerir` **e** mesma empresa |
+| `UserPolicy` | `reporDoisFatores` | não é a própria conta **e** `gerir` |
+| `ConvitePolicy` | `revogar` | `core.utilizadores.convidar` **e** mesma empresa |
+
+- `EmpresaController`, `AtualizarEmpresaRequest` e `UtilizadorController` usam `Gate::authorize(...)` /
+  `Gate::forUser(...)->allows(...)`. O estado HTTP continua 403; `EmpresaPolicy` mantém as mensagens
+  de antes. A verificação do `FormRequest` e a do controlador passam a ser **a mesma regra**.
+- As verificações dentro das transações de `UtilizadorController` (releitura do administrador sob
+  bloqueio) **ficam**: são uma segunda verificação, sob lock, de propósito.
+- As Policies usam `Acesso::pode` (permissão **ou** papel Administrador): o fallback do passo 3 vale
+  também aqui e sai no passo 3b. `test_o_administrador_sem_permissoes_ainda_passa_pelo_fallback_transitorio`
+  fixa isso e tem de ser removido/invertido nesse passo.
+- `AuthorizationInterface` (`allows`/`authorize`) serve estas abilities a qualquer módulo.
+- Testes (`PoliticasCoreTest`): abilities com um papel "Gestor" sem ser Administrador (prova o caminho por
+  permissão), recusa entre empresas, e a **troca de empresa no mesmo processo** (o papel da A não vale na B).
+- Não muda rotas, menu nem a baseline da matriz.

@@ -4,11 +4,10 @@ namespace Modules\Core\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
-use Modules\Core\Support\Acesso;
-use Modules\Core\Support\PapeisCore;
 
 class AtualizarEmpresaRequest extends FormRequest
 {
@@ -17,11 +16,11 @@ class AtualizarEmpresaRequest extends FormRequest
         $utilizador = $this->user();
         $empresa = $this->route('empresa');
 
-        // Só um administrador da própria empresa pode editar as definições.
+        // Mesma regra que o controlador usa para mostrar a página: EmpresaPolicy::gerir
+        // (mesma empresa E permissão core.empresa.gerir).
         return $utilizador !== null
             && $empresa !== null
-            && (int) $utilizador->empresa_id === (int) $empresa->id
-            && Acesso::pode($utilizador, PapeisCore::EMPRESA_GERIR);
+            && Gate::forUser($utilizador)->allows('gerir', $empresa);
     }
 
     public function rules(): array

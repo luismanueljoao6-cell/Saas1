@@ -7,6 +7,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 use Modules\Core\Contracts\LimitesDaEmpresa;
@@ -39,7 +40,7 @@ class UtilizadorController extends Controller
 
     public function index(Request $request): View
     {
-        $this->garantirPermissao($request->user(), PapeisCore::UTILIZADORES_VER);
+        Gate::authorize('verLista', User::class);
 
         return view('core::utilizadores.index', [
             'utilizadores' => $request->user()->empresa->utilizadores()->orderBy('name')->get(),
@@ -78,11 +79,9 @@ class UtilizadorController extends Controller
     {
         $admin = $request->user();
 
-        $this->garantirPermissao($admin, PapeisCore::UTILIZADORES_CONVIDAR);
-
-        // O binding já é filtrado pela TenantScope (convite de outra empresa
-        // = 404); esta verificação é a segunda barreira e não deve sair.
-        abort_unless((int) $admin->empresa_id === (int) $convite->empresa_id, 403);
+        // Permissão de convidar E mesma empresa (segunda barreira: o binding já é filtrado
+        // pela TenantScope, convite de outra empresa = 404) vivem na ConvitePolicy.
+        Gate::authorize('revogar', $convite);
 
         $this->convites->revogar($admin, $convite);
 
@@ -93,13 +92,10 @@ class UtilizadorController extends Controller
     {
         $admin = $request->user();
 
-        $this->garantirPermissao($admin, PapeisCore::UTILIZADORES_GERIR);
-
-        // User não usa BelongsToTenant (ver nota no model), por isso o
-        // route model binding NÃO filtra por empresa — esta verificação
-        // explícita é a única barreira contra desativar alguém de outra
-        // empresa, e nunca deve ser removida.
-        abort_unless($admin->empresa_id === $utilizador->empresa_id, 403);
+        // User não usa BelongsToTenant (ver nota no model), por isso o route model binding
+        // NÃO filtra por empresa: a UserPolicy::gerir é a única barreira contra desativar
+        // alguém de outra empresa (e exige a permissão). Nunca deve ser removida.
+        Gate::authorize('gerir', $utilizador);
 
         $dados = $request->validate([
             'ativo' => ['required', 'boolean'],
@@ -187,8 +183,8 @@ class UtilizadorController extends Controller
     {
         $admin = $request->user();
 
-        abort_unless($admin->isNot($utilizador), 403);
-        abort_unless((int) $admin->empresa_id === (int) $utilizador->empresa_id, 403);
+        // Nunca a própria conta, só quem se pode gerir (permissão E mesma empresa).
+        Gate::authorize('reporDoisFatores', $utilizador);
 
         $sessoesRevogadas = DB::transaction(function () use ($admin, $utilizador) {
             $empresa = Empresa::query()->lockForUpdate()->findOrFail($admin->empresa_id);
@@ -244,10 +240,5 @@ class UtilizadorController extends Controller
         }
 
         return "O plano atual permite no máximo {$limite} utilizador(es) ativo(s). Desativa alguém ou passa para um plano superior.";
-    }
-
-    protected function garantirPermissao(User $utilizador, string $permissao): void
-    {
-        abort_unless(Acesso::pode($utilizador, $permissao), 403);
     }
 }

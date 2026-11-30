@@ -8,6 +8,7 @@ use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Modules\Core\Console\Commands\AutorizacaoMatrizCommand;
 use Modules\Core\Console\Commands\EliminarEmpresaCommand;
@@ -34,8 +35,14 @@ use Modules\Core\Http\Middleware\ExigirServicoDaEmpresa;
 use Modules\Core\Http\Middleware\IdentificarTenant;
 use Modules\Core\Http\Middleware\NegarPapeis;
 use Modules\Core\Http\Middleware\VerificarSubscricaoAtiva;
+use Modules\Core\Models\Convite;
+use Modules\Core\Models\Empresa;
+use Modules\Core\Models\User;
 use Modules\Core\Notifications\NotificationChannelRegistry;
 use Modules\Core\Notifications\NotificationDispatcher;
+use Modules\Core\Policies\ConvitePolicy;
+use Modules\Core\Policies\EmpresaPolicy;
+use Modules\Core\Policies\UserPolicy;
 use Modules\Core\Repositories\Contracts\EmpresaRepositoryInterface;
 use Modules\Core\Repositories\EmpresaRepository;
 use Modules\Core\Services\AuditLogger;
@@ -114,6 +121,7 @@ class CoreServiceProvider extends ServiceProvider
             VerificarPermissoesCommand::class,
         ]);
         $this->registerMiddlewareAliases();
+        $this->registerPolicies();
         $this->registerMenuItems();
         $this->limparTenantEntreJobs();
         $this->agendarRecuperacaoDaOutbox();
@@ -165,6 +173,17 @@ class CoreServiceProvider extends ServiceProvider
         $router->aliasMiddleware('papel.nao', NegarPapeis::class);
         $router->aliasMiddleware('servico', ExigirServico::class);
         $router->aliasMiddleware('servico.empresa', ExigirServicoDaEmpresa::class);
+    }
+
+    /**
+     * Policies do Core (CORE-05 passo 4): o nível "recurso específico" da autorização.
+     * Registo explícito: os models do Core não seguem a convenção de nomes do Laravel.
+     */
+    protected function registerPolicies(): void
+    {
+        Gate::policy(Empresa::class, EmpresaPolicy::class);
+        Gate::policy(User::class, UserPolicy::class);
+        Gate::policy(Convite::class, ConvitePolicy::class);
     }
 
     protected function registerMenuItems(): void
