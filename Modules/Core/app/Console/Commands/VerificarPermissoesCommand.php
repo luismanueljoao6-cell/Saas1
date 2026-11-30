@@ -1,13 +1,13 @@
 <?php
 
-namespace Modules\\Core\\Console\\Commands;
+namespace Modules\Core\Console\Commands;
 
-use Illuminate\\Console\\Command;
-use Modules\\Core\\Models\\Empresa;
-use Modules\\Core\\Services\\RegistoEmpresaService;
-use Modules\\Core\\Support\\PapeisCore;
-use Spatie\\Permission\\Models\\Role;
-use Spatie\\Permission\\PermissionRegistrar;
+use Illuminate\Console\Command;
+use Modules\Core\Models\Empresa;
+use Modules\Core\Services\RegistoEmpresaService;
+use Modules\Core\Support\PapeisCore;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
 class VerificarPermissoesCommand extends Command
 {
