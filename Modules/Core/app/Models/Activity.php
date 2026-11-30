@@ -2,9 +2,11 @@
 
 namespace Modules\Core\Models;
 
+use DomainException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Core\Contracts\TenantContextInterface;
+use Modules\Core\Services\TenantManager;
 use Spatie\Activitylog\Models\Activity as SpatieActivity;
 
 /**
@@ -18,8 +20,36 @@ class Activity extends SpatieActivity
     protected static function booted(): void
     {
         static::creating(function (self $activity): void {
+            $tenant = app(TenantContextInterface::class);
+            $manager = app(TenantManager::class);
+
+            // O escopo de plataforma só pode ser atribuído dentro do bypass
+            // explícito do Core; ausência de tenant, por si só, nunca o concede.
+            if ($activity->getAttribute('escopo') === 'plataforma') {
+                if (! $manager->emBypass() || $tenant->id() !== null) {
+                    throw new DomainException('Eventos de plataforma exigem contexto administrativo explícito.');
+                }
+
+                $causer = $activity->causer;
+
+                if ($causer !== null
+                    && (! $causer instanceof User
+                        || ! $causer->is_super_admin
+                        || $causer->empresa_id !== null)) {
+                    throw new DomainException('O autor do evento de plataforma não está autorizado.');
+                }
+
+                if (self::empresaDoModelo($activity->subject) !== null) {
+                    throw new DomainException('Um evento de plataforma não pode referenciar dados de uma empresa.');
+                }
+
+                $activity->setAttribute('empresa_id', null);
+
+                return;
+            }
+
             $candidatas = [
-                app(TenantContextInterface::class)->id(),
+                $tenant->id(),
                 self::empresaDoModelo($activity->subject),
                 self::empresaDoModelo($activity->causer),
             ];
