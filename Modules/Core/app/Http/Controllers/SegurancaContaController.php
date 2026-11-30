@@ -17,6 +17,7 @@ use Modules\Core\Http\Requests\ConfirmarDoisFatoresRequest;
 use Modules\Core\Http\Requests\ConfirmarPalavraPasseRequest;
 use Modules\Core\Models\User;
 use Modules\Core\Services\DoisFatoresService;
+use Modules\Core\Services\SessaoDispositivoService;
 
 /**
  * Definições de segurança do PRÓPRIO utilizador autenticado. Nenhuma ação
@@ -32,7 +33,10 @@ class SegurancaContaController extends Controller
 
     protected const JANELA_SEGUNDOS = 300;
 
-    public function __construct(\n        protected DoisFatoresService $doisFatores,\n        protected SessaoDispositivoService $sessoes,\n    ) {}
+    public function __construct(
+        protected DoisFatoresService $doisFatores,
+        protected SessaoDispositivoService $sessoes,
+    ) {}
 
     public function index(Request $request): Response
     {
@@ -41,7 +45,9 @@ class SegurancaContaController extends Controller
         $ativo = $utilizador->temDoisFatoresAtivos();
         $segredo = $ativo ? null : $utilizador->two_factor_secret;
 
-        return $this->semCache(response()->view('core::conta.seguranca', [\n            'sessoesDisponiveis' => $this->sessoes->disponivel(),\n            'sessoes' => $this->sessoes->listar($utilizador, $request->session()->getId()),
+        return $this->semCache(response()->view('core::conta.seguranca', [
+            'sessoesDisponiveis' => $this->sessoes->disponivel(),
+            'sessoes' => $this->sessoes->listar($utilizador, $request->session()->getId()),
             'ativo' => $ativo,
             'ativoDesde' => $ativo ? $utilizador->two_factor_confirmed_at : null,
             'restantes' => $ativo ? $this->doisFatores->codigosRestantes($utilizador) : 0,
