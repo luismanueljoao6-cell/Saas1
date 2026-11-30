@@ -1,22 +1,22 @@
 <?php
 
-namespace Modules\\Core\\Tests\\Feature;
+namespace Modules\Core\Tests\Feature;
 
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Illuminate\\Support\\Facades\\Mail;
-use Illuminate\\Support\\Facades\\Notification;
-use Modules\\Core\\Models\\Empresa;
-use Modules\\Core\\Models\\User;
-use Modules\\Core\\Support\\Acesso;
-use Modules\\Core\\Support\\PapeisCore;
-use Spatie\\Permission\\Models\\Permission;
-use Spatie\\Permission\\Models\\Role;
-use Spatie\\Permission\\PermissionRegistrar;
-use Tests\\TestCase;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
+use Modules\Core\Models\Empresa;
+use Modules\Core\Models\User;
+use Modules\Core\Support\Acesso;
+use Modules\Core\Support\PapeisCore;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
+use Tests\TestCase;
 
 /**
  * Passo 3 do CORE-05: o Core decide por permissão, com o papel Administrador
- * como fallback transitório (ver Support\\Acesso).
+ * como fallback transitório (ver Support\Acesso).
  */
 class AcessoCoreTest extends TestCase
 {
