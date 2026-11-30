@@ -3,7 +3,6 @@
 namespace Modules\Core\Models;
 
 use DomainException;
-use Illuminate\Database\Eloquent\Builder;
 use Modules\Core\Contracts\TenantContextInterface;
 use Spatie\Activitylog\Models\Activity as SpatieActivity;
 
