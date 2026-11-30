@@ -115,4 +115,9 @@
         </div>
     </form>
 
+    <script>
+        function pedidoForm() {
+            return { materiais: [] };
+        }
+    </script>
 @endsection
