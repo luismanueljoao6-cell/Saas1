@@ -189,7 +189,7 @@ class UtilizadorController extends Controller
         abort_unless($admin->isNot($utilizador), 403);
         abort_unless((int) $admin->empresa_id === (int) $utilizador->empresa_id, 403);
 
-        DB::transaction(function () use ($admin, $utilizador) {
+        $sessoesRevogadas = DB::transaction(function () use ($admin, $utilizador) {
             $empresa = Empresa::query()->lockForUpdate()->findOrFail($admin->empresa_id);
 
             $administradorAtual = User::query()
@@ -209,6 +209,8 @@ class UtilizadorController extends Controller
                 ->findOrFail($utilizador->id);
 
             app(DoisFatoresService::class)->reporPorAdministrador($alvo);
+
+            return app(\\Modules\\Core\\Services\\SessaoDispositivoService::class)->revogarTodas($alvo);
         });
 
         Log::info('Administrador repôs a autenticação em dois fatores de um utilizador.', [
@@ -217,7 +219,15 @@ class UtilizadorController extends Controller
             'empresa_id' => $admin->empresa_id,
         ]);
 
-        return back()->with('sucesso', 'A configuração 2FA foi reposta e os tokens de API foram revogados. O utilizador terá de configurar novamente a verificação em dois passos.');
+        $mensagem = 'A configuração 2FA foi reposta e os tokens de API foram revogados. O utilizador terá de configurar novamente a verificação em dois passos.';
+
+        if ($sessoesRevogadas) {
+            $mensagem .= ' As sessões web também foram terminadas.';
+        } else {
+            $mensagem .= ' As sessões web não foram terminadas porque o driver de sessões não está configurado como database.';
+        }
+
+        return back()->with('sucesso', $mensagem);
     }
 
     protected function mensagemSeLimiteAtingido(Empresa $empresa): ?string
