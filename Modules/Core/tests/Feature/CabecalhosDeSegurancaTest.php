@@ -46,7 +46,7 @@ class CabecalhosDeSegurancaTest extends TestCase
 
     public function test_endpoint_de_relatorios_csp_aceita_e_regista_violacoes_sem_expor_payload_completo(): void
     {
-        \\Illuminate\\Support\\Facades\\Log::shouldReceive('notice')
+        \Illuminate\Support\Facades\Log::shouldReceive('notice')
             ->once()
             ->withArgs(fn ($mensagem, $contexto) => $mensagem === 'Violação de Content Security Policy reportada pelo browser.'
                 && $contexto['violacao']['violated-directive'] === 'script-src'
