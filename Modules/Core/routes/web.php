@@ -112,6 +112,9 @@ Route::middleware(['auth', 'tenant'])
         Route::post('/sessoes/terminar', [SegurancaContaController::class, 'terminarOutrasSessoes'])
             ->middleware('throttle:5,1')
             ->name('sessoes.terminar');
+        Route::post('/sessoes/revogar', [SegurancaContaController::class, 'terminarSessao'])
+            ->middleware('throttle:10,1')
+            ->name('sessoes.revogar');
     });
 
 /*
