@@ -225,7 +225,7 @@ class UtilizadorController extends Controller
         if ($sessoesRevogadas) {
             $mensagem .= ' As sessões web também foram terminadas.';
         } else {
-            $mensagem .= ' As sessões web não foram terminadas porque o driver de sessões não está configurado como database.';
+            $mensagem .= ' Não foi possível terminar as sessões web: confirma se SESSION_DRIVER=database e se a tabela de sessões existe.';
         }
 
         return back()->with('sucesso', $mensagem);
