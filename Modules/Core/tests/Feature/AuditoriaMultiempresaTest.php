@@ -87,4 +87,34 @@ class AuditoriaMultiempresaTest extends TestCase
         $this->assertSame('empresa', $atividade->escopo);
         $this->assertArrayNotHasKey('nif', $atividade->properties->toArray());
     }
+    public function test_consulta_disponibiliza_apenas_eventos_da_empresa_atual(): void
+    {
+        $empresaA = $this->empresa('Empresa A');
+        $empresaB = $this->empresa('Empresa B');
+        $tenant = $this->app->make(TenantManager::class);
+        $logger = app(AuditLogger::class);
+
+        $tenant->set((int) $empresaA->id);
+        $logger->record('Evento A');
+
+        $tenant->set((int) $empresaB->id);
+        $logger->record('Evento B');
+
+        $tenant->set((int) $empresaA->id);
+        $descricoes = app(\\Modules\\Core\\Services\\AuditActivityQuery::class)
+            ->forCurrentTenant()
+            ->pluck('description')
+            ->all();
+
+        $this->assertContains('Evento A', $descricoes);
+        $this->assertNotContains('Evento B', $descricoes);
+    }
+
+    public function test_consulta_falha_sem_tenant(): void
+    {
+        $this->expectException(\\Modules\\Core\\Exceptions\\TenantNaoEncontradoException::class);
+
+        app(\\Modules\\Core\\Services\\AuditActivityQuery::class)->forCurrentTenant();
+    }
+
 }
