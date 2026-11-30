@@ -84,6 +84,5 @@
     @endauth
 
     @stack('scripts')
-    <script src="{{ asset('js/core-module-components.js') }}"></script>
 </body>
 </html>
