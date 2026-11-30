@@ -1,0 +1,142 @@
+<?php
+
+namespace Modules\Core\Tests\Feature;
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
+use Modules\Core\Models\Empresa;
+use Modules\Core\Models\User;
+use Modules\Core\Support\Acesso;
+use Modules\Core\Support\PapeisCore;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
+use Tests\TestCase;
+
+/**
+ * Passo 3 do CORE-05: o Core decide por permissão, com o papel Administrador
+ * como fallback transitório (ver Support\Acesso).
+ */
+class AcessoCoreTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->withoutVite();
+    }
+
+    /**
+     * @param  array<int, string>  $permissoes  dadas ao papel desta empresa
+     * @return array{0: Empresa, 1: User}
+     */
+    protected function utilizador(string $nif, ?string $papel, array $permissoes = []): array
+    {
+        $empresa = Empresa::create(['nome_comercial' => 'Empresa '.$nif, 'nif' => $nif]);
+        $empresa->aderirServicos(['faturacao']);
+
+        $utilizador = User::create([
+            'empresa_id' => $empresa->id,
+            'name' => 'Utilizador '.$nif,
+            'email' => 'u'.$nif.'@teste.test',
+            'password' => 'Senha-Forte-123!',
+            'ativo' => true,
+        ]);
+
+        if ($papel !== null) {
+            $registrar = app(PermissionRegistrar::class);
+            $registrar->setPermissionsTeamId($empresa->id);
+
+            $role = Role::firstOrCreate(['name' => $papel, 'guard_name' => 'web', 'empresa_id' => $empresa->id]);
+
+            foreach ($permissoes as $permissao) {
+                Permission::firstOrCreate(['name' => $permissao, 'guard_name' => 'web']);
+            }
+
+            if ($permissoes !== []) {
+                $role->givePermissionTo($permissoes);
+            }
+
+            $utilizador->assignRole($role);
+        }
+
+        return [$empresa, $utilizador];
+    }
+
+    public function test_uma_permissao_chega_sem_ser_administrador(): void
+    {
+        [, $gestor] = $this->utilizador('610000001', 'Gestor', [PapeisCore::SERVICOS_GERIR]);
+
+        $this->actingAs($gestor)->get(route('core.servicos.index'))->assertOk();
+    }
+
+    public function test_cada_permissao_abre_so_a_sua_area(): void
+    {
+        [, $gestor] = $this->utilizador('610000002', 'Gestor', [PapeisCore::UTILIZADORES_VER]);
+
+        $this->actingAs($gestor)->get(route('core.utilizadores.index'))->assertOk();
+        $this->actingAs($gestor)->get(route('core.servicos.index'))->assertForbidden();
+    }
+
+    public function test_administrador_antigo_sem_permissoes_continua_a_entrar_na_transicao(): void
+    {
+        [$empresa, $admin] = $this->utilizador('610000003', 'Administrador');
+
+        $this->actingAs($admin)->get(route('core.servicos.index'))->assertOk();
+        $this->actingAs($admin)->get(route('core.utilizadores.index'))->assertOk();
+        $this->assertNotSame(403, $this->actingAs($admin)->get(route('core.empresa.editar', $empresa))->getStatusCode());
+    }
+
+    public function test_sem_papel_nem_permissoes_e_recusado_em_todo_o_core(): void
+    {
+        [$empresa, $sem] = $this->utilizador('610000004', null);
+
+        $this->actingAs($sem)->get(route('core.servicos.index'))->assertForbidden();
+        $this->actingAs($sem)->get(route('core.utilizadores.index'))->assertForbidden();
+        $this->actingAs($sem)->get(route('core.empresa.editar', $empresa))->assertForbidden();
+    }
+
+    public function test_a_permissao_de_uma_empresa_nao_vale_na_outra(): void
+    {
+        [, $a] = $this->utilizador('610000005', 'Gestor', [PapeisCore::SERVICOS_GERIR]);
+        [, $b] = $this->utilizador('610000006', 'Gestor');
+
+        $this->actingAs($a)->get(route('core.servicos.index'))->assertOk();
+        $this->actingAs($b)->get(route('core.servicos.index'))->assertForbidden();
+    }
+
+    public function test_convidar_exige_a_permissao_de_convidar(): void
+    {
+        Notification::fake();
+        Mail::fake();
+        [, $leitor] = $this->utilizador('610000007', 'Gestor', [PapeisCore::UTILIZADORES_VER]);
+        [, $convidador] = $this->utilizador('610000008', 'Gestor', [PapeisCore::UTILIZADORES_CONVIDAR]);
+
+        $this->actingAs($leitor)
+            ->post(route('core.utilizadores.store'), ['email' => 'novo1@teste.test'])
+            ->assertForbidden();
+
+        $this->actingAs($convidador)
+            ->post(route('core.utilizadores.store'), ['email' => 'novo2@teste.test'])
+            ->assertRedirect();
+    }
+
+    public function test_acesso_recusa_sem_utilizador(): void
+    {
+        $this->assertFalse(Acesso::pode(null, PapeisCore::SERVICOS_GERIR));
+    }
+
+    public function test_verificar_falha_ate_as_permissoes_serem_sincronizadas(): void
+    {
+        [$empresa] = $this->utilizador('610000009', 'Administrador');
+
+        $this->artisan('core:permissoes-verificar')->assertFailed();
+
+        PapeisCore::provisionar($empresa->id);
+
+        $this->artisan('core:permissoes-verificar')->assertSuccessful();
+    }
+}

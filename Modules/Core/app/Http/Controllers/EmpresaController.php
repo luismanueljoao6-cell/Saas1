@@ -9,6 +9,8 @@ use Illuminate\View\View;
 use Modules\Core\Http\Requests\AtualizarEmpresaRequest;
 use Modules\Core\Models\Empresa;
 use Modules\Core\Repositories\Contracts\EmpresaRepositoryInterface;
+use Modules\Core\Support\Acesso;
+use Modules\Core\Support\PapeisCore;
 use Throwable;
 
 class EmpresaController extends Controller
@@ -73,7 +75,7 @@ class EmpresaController extends Controller
         );
 
         abort_unless(
-            $utilizador->hasRole('Administrador'),
+            Acesso::pode($utilizador, PapeisCore::EMPRESA_GERIR),
             403,
             'Só um administrador pode ver as definições da empresa.'
         );

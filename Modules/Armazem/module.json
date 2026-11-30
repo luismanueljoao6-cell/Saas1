@@ -9,6 +9,7 @@
     ],
     "priority": 2,
     "requires": ["Core", "Faturacao"],
+    "provisionador": "armazem",
     "providers": [
         "Modules\\Armazem\\Providers\\ArmazemServiceProvider"
     ],
