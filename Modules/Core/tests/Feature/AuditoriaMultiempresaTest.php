@@ -223,5 +223,4 @@ class AuditoriaMultiempresaTest extends TestCase
         $this->expectException(\Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException::class);
         app(PlatformAuditLogger::class)->record('Evento global inválido', [], $empresa);
     }
-
 }
