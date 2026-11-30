@@ -6,28 +6,12 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('titulo', 'Plataforma de Gestão')</title>
 
-    {{-- Aplica o tema guardado ANTES de pintar a página (evita o "flash" claro->escuro). --}}
-    <script>
-        (function () {
-            try {
-                var guardado = localStorage.getItem('tema');
-                var escuro = guardado ? guardado === 'escuro' : window.matchMedia('(prefers-color-scheme: dark)').matches;
-                document.documentElement.classList.toggle('dark', escuro);
-            } catch (e) {}
-        })();
-
-        function alternarTema() {
-            var escuro = document.documentElement.classList.toggle('dark');
-            try { localStorage.setItem('tema', escuro ? 'escuro' : 'claro'); } catch (e) {}
-        }
-    </script>
-
     {{-- Inter (servida pelo Bunny Fonts, sem rastreio). Se preferires self-host, remove estas 3 linhas
          e instala @fontsource-variable/inter; o CSS já tem fallback para a fonte do sistema. --}}
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700&display=swap" rel="stylesheet">
 
-    @vite(['Modules/Core/resources/css/app.css'])
+    @vite(['Modules/Core/resources/css/app.css', 'resources/js/app.js'])
     @stack('estilos')
 
     {{-- Alpine.js via CDN (já usado neste módulo). Numa fase seguinte, mover para npm + Vite. --}}
