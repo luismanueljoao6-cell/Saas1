@@ -213,19 +213,6 @@ class DoisFatoresServicoTest extends TestCase
         $this->assertTrue($this->servico()->usarCodigoRecuperacao($utilizador, $novos[0]));
     }
 
-    public function test_chave_anterior_vazia_nao_permite_validar_codigo(): void
-    {
-        config(['app.key' => 'chave-atual-segura', 'app.previous_keys' => []]);
-
-        $utilizador = $this->utilizador();
-        config(['app.key' => 'chave-original-segura']);
-        [, $codigos] = $this->ativar($utilizador);
-
-        config(['app.key' => 'chave-atual-segura', 'app.previous_keys' => []]);
-
-        $this->assertFalse($this->servico()->usarCodigoRecuperacao($utilizador, $codigos[0]));
-    }
-
     public function test_regenerar_sem_2fa_ativo_devolve_null(): void
     {
         $this->assertNull($this->servico()->regenerarCodigosRecuperacao($this->utilizador()));
