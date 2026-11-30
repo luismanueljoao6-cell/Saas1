@@ -141,6 +141,16 @@ class CabecalhosDeSegurancaTest extends TestCase
         $this->assertStringContainsString('x-data=', $layout);
     }
 
+    public function test_registo_preserva_a_selecao_dinamica_dos_servicos(): void
+    {
+        $registo = File::get(base_path('Modules/Core/resources/views/auth/registo.blade.php'));
+
+        $this->assertStringContainsString("x-effect=\"if ((sel.includes('atelier') || sel.includes('estudio')) && !sel.includes('faturacao')) sel.push('faturacao')\"", $registo);
+        $this->assertStringContainsString('x-model="sel"', $registo);
+        $this->assertStringContainsString(':disabled="sel.includes(\'atelier\') || sel.includes(\'estudio\')"', $registo);
+        $this->assertStringNotContainsString('type="hidden" name="servicos[]"', $registo);
+    }
+
     public function test_views_core_nao_usam_scripts_handlers_ou_estilos_inline(): void
     {
         $diretorio = base_path('Modules/Core/resources/views');
