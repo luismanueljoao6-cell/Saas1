@@ -196,7 +196,7 @@ class Empresa extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['nome_comercial', 'nif', 'estado_subscricao', 'subscricao_expira_em'])
+            ->logOnly(['nome_comercial', 'estado_subscricao', 'subscricao_expira_em'])
             ->logOnlyDirty()
             ->useLogName('empresas');
     }
