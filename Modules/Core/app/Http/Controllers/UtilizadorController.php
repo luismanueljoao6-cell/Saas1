@@ -104,7 +104,7 @@ class UtilizadorController extends Controller
         ]);
         $ativoPretendido = (bool) $dados['ativo'];
 
-        if ((int) $admin->id === (int) $utilizador->id && ! $ativoPretendido) {
+        if ((int) $admin->id === (int) $utilizador->id && !$ativoPretendido) {
             return back()->with('erro', 'Não podes desativar a tua própria conta.');
         }
 
@@ -151,7 +151,7 @@ class UtilizadorController extends Controller
                 $utilizadorAtual->update(['ativo' => $ativoPretendido]);
 
                 // Conta desativada perde também as credenciais de API (Sanctum).
-                if (! $ativoPretendido) {
+                if (!$ativoPretendido) {
                     $utilizadorAtual->tokens()->delete();
                 }
 
