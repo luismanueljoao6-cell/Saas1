@@ -9,6 +9,7 @@ use Modules\Core\Services\TenantManager;
 use Modules\Faturacao\Models\Cliente;
 use Modules\Faturacao\Services\FaturaService;
 use Modules\Faturacao\Services\SafTExportService;
+use Modules\Faturacao\Services\SafTPreValidacao;
 use Tests\TestCase;
 
 /**
@@ -71,5 +72,15 @@ class SafTUltimoDiaDoPeriodoTest extends TestCase
         ));
 
         $this->assertStringContainsString('<NumberOfEntries>2</NumberOfEntries>', $xml);
+
+        // A regressão original estava na pré-validação: este assert falha com
+        // whereBetween no SQLite quando a data do último dia contém hora.
+        $erros = app(TenantManager::class)->semTenant(fn () => app(SafTPreValidacao::class)->validar(
+            $empresa,
+            Carbon::parse('2026-11-01'),
+            Carbon::parse('2026-11-30'),
+        ));
+
+        $this->assertSame([], $erros);
     }
 }
