@@ -9,10 +9,9 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Cabeçalhos de segurança em todas as respostas do grupo 'web'.
  *
- * Nunca substitui um cabeçalho que a resposta já tenha. A CSP começa em
- * Report-Only porque o layout Core é partilhado por vários módulos e ainda
- * existem scripts/estilos inline fora do Core. Só deve passar a enforce após
- * a migração e auditoria de todas as views que usam este layout.
+ * A política CSP é aplicada exclusivamente às rotas do Core. As páginas Core
+ * usam JavaScript externo sem Alpine clássico, handlers inline ou eval.
+ * Os restantes módulos continuam fora do âmbito CSP desta fase.
  */
 class CabecalhosDeSeguranca
 {
@@ -31,30 +30,24 @@ class CabecalhosDeSeguranca
             'Permissions-Policy' => 'camera=(), microphone=(), geolocation=(), payment=()',
         ];
 
-        // HSTS só faz sentido (e só é aceite pelos navegadores) sobre HTTPS.
         if ($request->isSecure()) {
             $cabecalhos['Strict-Transport-Security'] = 'max-age=31536000';
         }
 
-        // A CSP é uma etapa exclusiva do Core. O middleware de cabeçalhos
-        // é global ao grupo web, mas não devemos antecipar a política dos
-        // módulos que ainda serão auditados em fases próprias.
         $rota = $request->route();
         $nomeRota = $rota?->getName();
         $acaoRota = $rota?->getActionName();
         $acaoDoCore = is_string($acaoRota)
             && str_starts_with($acaoRota, 'Modules\\Core\\Http\\Controllers\\');
 
-        // Algumas rotas Core usam nomes reservados pelo Laravel
-        // (password.* e verification.*), por isso também verificamos o
-        // controller proprietário em vez de depender apenas do prefixo.
-        $aplicarCsp = (is_string($nomeRota) && str_starts_with($nomeRota, 'core.'))
+        $aplicarCsp = (is_string($nomeRota)
+                && (str_starts_with($nomeRota, 'core.')
+                    || str_starts_with($nomeRota, 'password.')
+                    || str_starts_with($nomeRota, 'verification.')))
             || $acaoDoCore;
 
         if ($aplicarCsp) {
             $modoCsp = config('core.seguranca.csp_modo', 'report-only');
-
-            // Um valor inválido nunca deve desligar a política silenciosamente.
             if (! in_array($modoCsp, ['off', 'report-only', 'enforce'], true)) {
                 $modoCsp = 'report-only';
             }
@@ -66,7 +59,7 @@ class CabecalhosDeSeguranca
                     "form-action 'self'",
                     "frame-ancestors 'self'",
                     "object-src 'none'",
-                    "script-src 'self' https://cdn.jsdelivr.net",
+                    "script-src 'self'",
                     "style-src 'self' https://fonts.bunny.net",
                     "font-src 'self' https://fonts.bunny.net data:",
                     "img-src 'self' data: blob:",
@@ -77,7 +70,6 @@ class CabecalhosDeSeguranca
                 $nomeCsp = $modoCsp === 'enforce'
                     ? 'Content-Security-Policy'
                     : 'Content-Security-Policy-Report-Only';
-
                 $cabecalhos[$nomeCsp] = $politica;
             }
         }

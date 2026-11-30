@@ -8,7 +8,7 @@
         <p class="mt-1 text-sm text-slate-500">Quem tem acesso à conta da tua empresa.</p>
 
         @if ($errors->any())
-            <div class="mt-4 rounded-md bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
+            <div class="mt-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                 <ul class="list-disc space-y-1 pl-4">
                     @foreach ($errors->all() as $erro)
                         <li>{{ $erro }}</li>
@@ -17,13 +17,15 @@
             </div>
         @endif
 
-        <div x-data="{ aFormulario: {{ ($errors->any() || old('email')) ? 'true' : 'false' }} }" class="mt-4">
-            <button type="button" @click="aFormulario = !aFormulario"
+        <div class="mt-4" data-core-convite data-inicial-aberto="{{ ($errors->any() || old('email')) ? 'true' : 'false' }}">
+            <button type="button" data-core-convite-toggle
+                    aria-expanded="{{ ($errors->any() || old('email')) ? 'true' : 'false' }}"
                     class="text-sm font-medium text-indigo-600 hover:text-indigo-500">
-                <span x-text="aFormulario ? '− Fechar' : '+ Convidar utilizador'"></span>
+                <span data-core-convite-label>{{ ($errors->any() || old('email')) ? '− Fechar' : '+ Convidar utilizador' }}</span>
             </button>
 
-            <form x-show="aFormulario" x-cloak method="POST" action="{{ route('core.utilizadores.store') }}"
+            <form @if (! ($errors->any() || old('email'))) hidden @endif data-core-convite-form
+                  method="POST" action="{{ route('core.utilizadores.store') }}"
                   class="mt-3 grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-white p-4">
                 @csrf
                 <input name="name" value="{{ old('name') }}" placeholder="Nome (opcional)"
@@ -89,9 +91,7 @@
                                 <input type="password" name="password" autocomplete="current-password" required
                                        placeholder="A tua palavra-passe" aria-label="Confirma a tua palavra-passe"
                                        class="w-36 rounded-md border border-slate-300 px-2 py-1 text-xs">
-                                <button type="submit" class="text-xs font-medium text-amber-700 hover:text-amber-600">
-                                    Repor 2FA
-                                </button>
+                                <button type="submit" class="text-xs font-medium text-amber-700 hover:text-amber-600">Repor 2FA</button>
                             </form>
                         @endif
                         <form method="POST" action="{{ route('core.utilizadores.alternar-ativo', $utilizador) }}">

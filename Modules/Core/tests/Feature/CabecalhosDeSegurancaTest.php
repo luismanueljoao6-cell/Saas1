@@ -39,7 +39,8 @@ class CabecalhosDeSegurancaTest extends TestCase
         $this->assertNotNull($politica);
         $this->assertStringContainsString("default-src 'self'", $politica);
         $this->assertStringContainsString("object-src 'none'", $politica);
-        $this->assertStringContainsString("script-src 'self' https://cdn.jsdelivr.net", $politica);
+        $this->assertStringContainsString("script-src 'self'", $politica);
+        $this->assertStringNotContainsString('cdn.jsdelivr.net', $politica);
         $this->assertStringNotContainsString("'unsafe-inline'", $politica);
         $this->assertStringNotContainsString("'unsafe-eval'", $politica);
         $this->assertStringContainsString('report-uri /api/csp-report', $politica);
@@ -132,23 +133,32 @@ class CabecalhosDeSegurancaTest extends TestCase
         $this->assertLessThan($posicaoEstilos, $posicaoScript);
         $this->assertStringNotContainsString('aplicarTemaInicial', File::get(base_path('resources/js/app.js')));
 
+        $html = $this->get('/login')->assertOk()->getContent();
+        $this->assertStringNotContainsString('cdn.jsdelivr.net', $html);
+        $this->assertStringContainsString('js/core-theme.js', $html);
+
         $javascript = File::get(base_path('resources/js/app.js'));
         $this->assertStringContainsString("const chaveTema = 'tema';", $javascript);
         $this->assertStringContainsString('setItem(chaveTema,', $javascript);
 
-        $this->assertStringContainsString('https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js', $layout);
-        $this->assertStringContainsString('defer', $layout);
-        $this->assertStringContainsString('x-data=', $layout);
+        $this->assertStringContainsString('@if (! $rotaCore)', $layout);
+        $this->assertStringNotContainsString('x-data=', $layout);
+        $this->assertStringContainsString('data-core-menu', $layout);
+        $this->assertStringContainsString('data-core-menu-open', File::get(base_path('Modules/Core/resources/views/partials/header.blade.php')));
+        $this->assertStringContainsString('inicializarMenuCore', $javascript);
+        $this->assertStringContainsString('inicializarSelecaoServicos', $javascript);
+        $this->assertStringContainsString('inicializarConvitesCore', $javascript);
     }
 
     public function test_registo_preserva_a_selecao_dinamica_dos_servicos(): void
     {
         $registo = File::get(base_path('Modules/Core/resources/views/auth/registo.blade.php'));
 
-        $this->assertStringContainsString("x-effect=\"if ((sel.includes('atelier') || sel.includes('estudio')) && !sel.includes('faturacao')) sel.push('faturacao')\"", $registo);
-        $this->assertStringContainsString('x-model="sel"', $registo);
-        $this->assertStringContainsString(':disabled="sel.includes(\'atelier\') || sel.includes(\'estudio\')"', $registo);
-        $this->assertStringNotContainsString('type="hidden" name="servicos[]"', $registo);
+        $this->assertStringContainsString('data-core-servicos', $registo);
+        $this->assertStringContainsString('data-core-servico=', $registo);
+        $this->assertStringNotContainsString('x-effect=', $registo);
+        $this->assertStringNotContainsString('x-model=', $registo);
+        $this->assertStringContainsString('caixaFaturacao.checked = true', File::get(base_path('resources/js/app.js')));
     }
 
     public function test_views_core_nao_usam_scripts_handlers_ou_estilos_inline(): void
@@ -176,6 +186,18 @@ class CabecalhosDeSegurancaTest extends TestCase
                 preg_match('/\\son[a-z]+\\s*=/i', $conteudo),
                 "Foi encontrado um handler HTML inline em {$origem}."
             );
+
+            $this->assertSame(
+                0,
+                preg_match('/\\s(?:x-[a-z-]+|@[a-z]+|:[a-z-]+)\\s*=/i', $conteudo),
+                "Foi encontrada uma diretiva Alpine ou expressão dinâmica inline em {$origem}."
+            );
+
+            $this->assertSame(
+                0,
+                preg_match('~(?:href|src)\\s*=\\s*(?:"|\\x27)\\s*javascript:~i', $conteudo),
+                "Foi encontrada uma URL javascript: em {$origem}."
+            );
         }
     }
 
@@ -198,6 +220,18 @@ class CabecalhosDeSegurancaTest extends TestCase
             ->assertHeader('X-Content-Type-Options', 'nosniff')
             ->assertHeaderMissing('Content-Security-Policy')
             ->assertHeaderMissing('Content-Security-Policy-Report-Only');
+    }
+
+    public function test_layout_partilhado_mantem_alpine_nas_rotas_de_outros_modulos(): void
+    {
+        Route::middleware('web')
+            ->get('/_teste/modulo-alpine', fn () => response()->view('core::layouts.app'))
+            ->name('atelier.painel');
+
+        $html = $this->get('/_teste/modulo-alpine')->assertOk()->getContent();
+
+        $this->assertStringContainsString('cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js', $html);
+        $this->assertStringNotContainsString('Content-Security-Policy', $html);
     }
 
     public function test_modo_csp_invalido_recua_para_report_only(): void

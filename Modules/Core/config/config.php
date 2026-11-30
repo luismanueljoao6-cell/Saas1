@@ -105,9 +105,10 @@ return [
     |--------------------------------------------------------------------------
     |
     | cabecalhos — cabeçalhos de segurança básicos em todas as respostas web.
-    | csp_modo — off, report-only ou enforce. O valor seguro por omissão é
-    | report-only: o layout Core é partilhado por vários módulos e a política
-    | ainda tem de ser validada contra todos os seus scripts e estilos.
+    | csp_modo — off, report-only ou enforce. A CSP é aplicada apenas às rotas
+    | do Core. O valor seguro por omissão é report-only; só promover para
+    | enforce depois de validar as páginas Core em navegadores reais e rever
+    | os relatórios de violação. Os restantes módulos ficam fora desta fase.
     |
     */
     'seguranca' => [
