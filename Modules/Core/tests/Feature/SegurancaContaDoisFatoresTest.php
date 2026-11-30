@@ -35,6 +35,16 @@ class SegurancaContaDoisFatoresTest extends TestCase
         parent::tearDown();
     }
 
+    protected function usarDriverDeSessoesDatabase(): void
+    {
+        config(['session.driver' => 'database']);
+
+        // O phpunit.xml inicia a aplicação com o driver array. Limpa o driver
+        // já resolvido para que os pedidos HTTP deste teste usem database.
+        app('session')->setDefaultDriver('database');
+        app('session')->forgetDrivers();
+    }
+
     protected function servico(): DoisFatoresService
     {
         return app(DoisFatoresService::class);
@@ -318,7 +328,7 @@ class SegurancaContaDoisFatoresTest extends TestCase
 
     public function test_revogar_sessao_http_exige_palavra_passe_e_remove_apenas_a_sessao_da_conta(): void
     {
-        config(['session.driver' => 'database']);
+        $this->usarDriverDeSessoesDatabase();
 
         $utilizador = $this->criarUtilizador('570000201');
         $outro = $this->criarUtilizador('570000202');
@@ -364,7 +374,7 @@ class SegurancaContaDoisFatoresTest extends TestCase
 
     public function test_revogar_sessao_http_nao_permite_terminar_a_sessao_atual(): void
     {
-        config(['session.driver' => 'database']);
+        $this->usarDriverDeSessoesDatabase();
 
         $utilizador = $this->criarUtilizador('570000203');
         $this->actingAs($utilizador)->get(route('core.seguranca.index'))->assertOk();
