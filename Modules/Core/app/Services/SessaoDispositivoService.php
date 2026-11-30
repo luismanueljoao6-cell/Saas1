@@ -2,6 +2,7 @@
 
 namespace Modules\Core\Services;
 
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -39,7 +40,7 @@ class SessaoDispositivoService
     }
 
     /**
-     * @return Collection<int, array{id:string, atual:bool, ip:?string, agente:?string, ultima_atividade:\Illuminate\Support\Carbon}>
+     * @return Collection<int, array{id:string, atual:bool, ip:?string, agente:?string, ultima_atividade:Carbon}>
      */
     public function listar(User $utilizador, string $sessaoAtual): Collection
     {
