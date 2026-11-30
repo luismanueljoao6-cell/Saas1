@@ -2,17 +2,21 @@
 
 namespace Modules\Core\Services;
 
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Modules\Core\Contracts\TenantContextInterface;
 use Modules\Core\Models\Activity;
 
 /**
- * Ponto de entrada para consultas do histórico pertencente à empresa atual.
- * Não disponibiliza query builders nem aceita empresa_id fornecido pelo cliente.
+ * Consultas separadas para o histórico de empresa e o histórico global.
+ * Nunca aceita empresa_id ou escopo fornecido pelo cliente.
  */
 class AuditActivityQuery
 {
-    public function __construct(private readonly TenantContextInterface $tenantContext) {}
+    public function __construct(
+        private readonly TenantContextInterface $tenantContext,
+        private readonly TenantManager $tenantManager,
+    ) {}
 
     public function paginate(int $perPage = 50): LengthAwarePaginator
     {
@@ -32,5 +36,41 @@ class AuditActivityQuery
             ->daEmpresa($this->tenantContext->requireTenant())
             ->whereKey($activityId)
             ->first();
+    }
+
+    /**
+     * Consulta global isolada, reservada a superadministradores sem empresa.
+     */
+    public function paginatePlataforma(int $perPage = 50): LengthAwarePaginator
+    {
+        $this->autorizarPlataforma();
+        $perPage = max(1, min($perPage, 100));
+
+        return $this->tenantManager->semTenant(fn (): LengthAwarePaginator => Activity::query()
+            ->where('escopo', 'plataforma')
+            ->whereNull('empresa_id')
+            ->latest('created_at')
+            ->latest('id')
+            ->paginate($perPage));
+    }
+
+    public function findPlataforma(int $activityId): ?Activity
+    {
+        $this->autorizarPlataforma();
+
+        return $this->tenantManager->semTenant(fn (): ?Activity => Activity::query()
+            ->where('escopo', 'plataforma')
+            ->whereNull('empresa_id')
+            ->whereKey($activityId)
+            ->first());
+    }
+
+    private function autorizarPlataforma(): void
+    {
+        $utilizador = auth()->user();
+
+        if ($utilizador === null || ! $utilizador->is_super_admin || $utilizador->empresa_id !== null) {
+            throw new AuthorizationException('A consulta do histórico da plataforma exige superadministrador.');
+        }
     }
 }
