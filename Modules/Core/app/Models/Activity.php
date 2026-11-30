@@ -18,18 +18,22 @@ class Activity extends SpatieActivity
     protected static function booted(): void
     {
         static::creating(function (self $activity): void {
-            $contexto = app(TenantContextInterface::class)->id();
-            $empresaSubject = self::empresaDoModelo($activity->subject);
-            $empresaCauser = self::empresaDoModelo($activity->causer);
+            $candidatas = [
+                app(TenantContextInterface::class)->id(),
+                self::empresaDoModelo($activity->subject),
+                self::empresaDoModelo($activity->causer),
+            ];
 
-            // O assunto é a fonte mais específica para eventos automáticos.
-            // Operações de plataforma podem criar uma Empresa enquanto existe
-            // outro tenant no contexto; a validação estrita dos eventos manuais
-            // é feita no AuditLogger, não neste hook global do Spatie.
-            $empresaId = $empresaSubject ?? $empresaCauser ?? $contexto;
+            $empresas = array_values(array_unique(array_filter(
+                $candidatas,
+                static fn (?int $id): bool => $id !== null,
+            )));
 
-            if ($empresaId !== null) {
-                $activity->setAttribute('empresa_id', $empresaId);
+            // Só associar à empresa quando todas as fontes disponíveis concordam.
+            // Em caso de conflito, preservar o evento como legado evita atribuição
+            // incorreta entre tenants e não confunde eventos de plataforma com empresa.
+            if (count($empresas) === 1) {
+                $activity->setAttribute('empresa_id', $empresas[0]);
                 $activity->setAttribute('escopo', 'empresa');
             } else {
                 $activity->setAttribute('empresa_id', null);
