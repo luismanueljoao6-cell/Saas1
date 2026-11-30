@@ -18,7 +18,6 @@ use Modules\Core\Http\Requests\ConfirmarPalavraPasseRequest;
 use Modules\Core\Models\User;
 use Modules\Core\Services\DoisFatoresService;
 use Modules\Core\Services\SessaoDispositivoService;
-use Modules\Core\Services\SessaoDispositivoService;
 
 /**
  * Definições de segurança do PRÓPRIO utilizador autenticado. Nenhuma ação
