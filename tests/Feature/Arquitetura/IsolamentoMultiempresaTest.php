@@ -11,6 +11,7 @@ use LogicException;
 use Modules\Atelier\Models\Perfil;
 use Modules\Atelier\Models\PortfolioItem;
 use Modules\Core\Http\Middleware\IdentificarTenant;
+use Modules\Core\Models\Activity;
 use Modules\Core\Models\Empresa;
 use Modules\Core\Models\EmpresaServico;
 use Modules\Core\Models\User;
@@ -41,6 +42,7 @@ class IsolamentoMultiempresaTest extends TestCase
      * @var array<class-string, string>
      */
     private const MODELS_SEM_ESCOPO = [
+        Activity::class => 'Modelo central de auditoria: o acesso é filtrado por AuditActivityQuery e escopo/empresa_id; TenantScope global impediria consultas administrativas controladas e preservação do histórico legado.',
         Perfil::class => 'Landing pública lê sem tenant; todas as consultas filtram por empresa_id (LandingController, PerfilController).',
         PortfolioItem::class => 'Landing pública lê sem tenant; o PortfolioController filtra por empresa e valida a posse no destruir.',
         EmpresaServico::class => 'Só acedido através de Empresa::servicos(), já filtrado pela empresa.',
