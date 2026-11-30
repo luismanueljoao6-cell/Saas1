@@ -381,7 +381,19 @@ class SegurancaContaDoisFatoresTest extends TestCase
         $this->actingAs($utilizador)->get(route('core.seguranca.index'))->assertOk();
 
         $sessaoAtual = session()->getId();
-        // O pedido GET anterior já persistiu a sessão atual no driver database.
+
+        // O cliente HTTP de testes pode não executar a persistência final do
+        // middleware StartSession. Registamos a sessão autenticada com o mesmo
+        // ID obtido do Store para testar a proteção contra auto-revogação.
+        DB::table('sessions')->insertOrIgnore([
+            'id' => $sessaoAtual,
+            'user_id' => $utilizador->id,
+            'ip_address' => '192.0.2.30',
+            'user_agent' => 'Teste sessão atual',
+            'payload' => base64_encode(serialize([])),
+            'last_activity' => now()->timestamp,
+        ]);
+
         $this->assertDatabaseHas('sessions', [
             'id' => $sessaoAtual,
             'user_id' => $utilizador->id,
