@@ -315,6 +315,81 @@ class SegurancaContaDoisFatoresTest extends TestCase
         $this->assertNull($utilizador->fresh()->two_factor_secret);
     }
 
+
+    public function test_revogar_sessao_http_exige_palavra_passe_e_remove_apenas_a_sessao_da_conta(): void
+    {
+        config(['session.driver' => 'database']);
+
+        $utilizador = $this->criarUtilizador('570000201');
+        $outro = $this->criarUtilizador('570000202');
+
+        $this->actingAs($utilizador)->get(route('core.seguranca.index'))->assertOk();
+        $sessaoAtual = session()->getId();
+
+        DB::table('sessions')->insert([
+            'id' => 'sessao-remota-http',
+            'user_id' => $utilizador->id,
+            'ip_address' => '192.0.2.20',
+            'user_agent' => 'Teste HTTP',
+            'payload' => '{}',
+            'last_activity' => now()->timestamp,
+        ]);
+        DB::table('sessions')->insert([
+            'id' => 'sessao-outra-conta-http',
+            'user_id' => $outro->id,
+            'ip_address' => '192.0.2.21',
+            'user_agent' => 'Outro utilizador',
+            'payload' => '{}',
+            'last_activity' => now()->timestamp,
+        ]);
+
+        $token = hash_hmac('sha256', 'sessao-remota-http', (string) config('app.key'));
+
+        $this->post(route('core.seguranca.sessoes.revogar'), [
+            'password' => 'incorreta',
+            'sessao' => $token,
+        ])->assertSessionHasErrors('password');
+
+        $this->assertDatabaseHas('sessions', ['id' => 'sessao-remota-http']);
+
+        $this->post(route('core.seguranca.sessoes.revogar'), [
+            'password' => self::SENHA,
+            'sessao' => $token,
+        ])->assertRedirect(route('core.seguranca.index'))
+          ->assertSessionHas('sucesso');
+
+        $this->assertDatabaseMissing('sessions', ['id' => 'sessao-remota-http']);
+        $this->assertDatabaseHas('sessions', ['id' => 'sessao-outra-conta-http']);
+    }
+
+    public function test_revogar_sessao_http_nao_permite_terminar_a_sessao_atual(): void
+    {
+        config(['session.driver' => 'database']);
+
+        $utilizador = $this->criarUtilizador('570000203');
+        $this->actingAs($utilizador)->get(route('core.seguranca.index'))->assertOk();
+
+        $sessaoAtual = session()->getId();
+        DB::table('sessions')->insert([
+            'id' => $sessaoAtual,
+            'user_id' => $utilizador->id,
+            'ip_address' => '192.0.2.22',
+            'user_agent' => 'Sessão atual',
+            'payload' => '{}',
+            'last_activity' => now()->timestamp,
+        ]);
+
+        $token = hash_hmac('sha256', $sessaoAtual, (string) config('app.key'));
+
+        $this->post(route('core.seguranca.sessoes.revogar'), [
+            'password' => self::SENHA,
+            'sessao' => $token,
+        ])->assertRedirect(route('core.seguranca.index'))
+          ->assertSessionHas('erro');
+
+        $this->assertDatabaseHas('sessions', ['id' => $sessaoAtual, 'user_id' => $utilizador->id]);
+    }
+
     public function test_a_pagina_nao_e_guardada_em_cache(): void
     {
         $utilizador = $this->criarUtilizador();
