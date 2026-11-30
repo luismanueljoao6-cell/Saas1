@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 use Modules\Core\Contracts\LimitesDaEmpresa;
 use Modules\Core\Http\Requests\ConvidarUtilizadorRequest;
+use Modules\Core\Http\Requests\ConfirmarPalavraPasseRequest;
 use Modules\Core\Models\Convite;
 use Modules\Core\Models\Empresa;
 use Modules\Core\Models\User;
@@ -179,7 +180,7 @@ class UtilizadorController extends Controller
      * Repõe o 2FA de outro utilizador da mesma empresa.
      * Exige reautenticação do administrador e revalida autorização sob bloqueio.
      */
-    public function reporDoisFatores(\Modules\Core\Http\Requests\ConfirmarPalavraPasseRequest $request, User $utilizador): RedirectResponse
+    public function reporDoisFatores(ConfirmarPalavraPasseRequest $request, User $utilizador): RedirectResponse
     {
         $admin = $request->user();
 
