@@ -32,7 +32,9 @@ class UtilizadorController extends Controller
     public function __construct(
         protected LimitesDaEmpresa $limites,
         protected ConviteService $convites,
-    ) {}
+    ) {
+        // A promoção de propriedades já trata da inicialização das dependências.
+    }
 
     public function index(Request $request): View
     {
