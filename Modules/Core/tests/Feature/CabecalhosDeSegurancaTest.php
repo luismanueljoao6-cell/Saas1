@@ -106,6 +106,17 @@ class CabecalhosDeSegurancaTest extends TestCase
             ->assertNoContent();
     }
 
+    public function test_layout_core_nao_emite_script_inline_para_inicializar_tema(): void
+    {
+        $html = $this->get('/login')->assertOk()->getContent();
+
+        $this->assertSame(
+            0,
+            preg_match('/<script(?![^>]*\\bsrc\\s*=)[^>]*>/i', $html),
+            'O layout Core não deve emitir blocos script inline.'
+        );
+    }
+
     public function test_modo_csp_invalido_recua_para_report_only(): void
     {
         config(['core.seguranca.csp_modo' => 'valor-invalido']);
