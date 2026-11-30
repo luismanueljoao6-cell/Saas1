@@ -32,7 +32,8 @@ class UtilizadorController extends Controller
     public function __construct(
         protected LimitesDaEmpresa $limites,
         protected ConviteService $convites,
-    ) {}
+    ) {
+    }
 
     public function index(Request $request): View
     {
