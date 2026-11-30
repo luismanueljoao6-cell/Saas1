@@ -176,7 +176,7 @@ class AutorizacaoMatriz
             fn (string $m): bool => array_reduce($prefixos, fn (bool $achou, string $p): bool => $achou || str_starts_with($m, $p), false),
         ));
 
-        if (($permissoes = $com(['permission:', 'role_or_permission:', 'can:'])) !== []) {
+        if (($permissoes = $com(['permission:', 'role_or_permission:', 'can:', 'acesso:'])) !== []) {
             return [self::PERMISSAO, implode(' ', $permissoes)];
         }
 

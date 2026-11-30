@@ -17,6 +17,7 @@ use Modules\Core\Console\Commands\RecoverNotificationOutbox;
 use Modules\Core\Console\Commands\ResolveUnknownNotification;
 use Modules\Core\Console\Commands\RestaurarEmpresaCommand;
 use Modules\Core\Console\Commands\SincronizarPermissoesCommand;
+use Modules\Core\Console\Commands\VerificarPermissoesCommand;
 use Modules\Core\Contracts\AuditLoggerInterface;
 use Modules\Core\Contracts\AuthorizationInterface;
 use Modules\Core\Contracts\FeatureAccessInterface;
@@ -26,6 +27,7 @@ use Modules\Core\Contracts\ModuleValidatorInterface;
 use Modules\Core\Contracts\NotificationDispatcherInterface;
 use Modules\Core\Contracts\TenantContextInterface;
 use Modules\Core\Contracts\TenantProvisionerInterface;
+use Modules\Core\Http\Middleware\ExigirAcesso;
 use Modules\Core\Http\Middleware\ExigirPapel;
 use Modules\Core\Http\Middleware\ExigirServico;
 use Modules\Core\Http\Middleware\ExigirServicoDaEmpresa;
@@ -46,6 +48,8 @@ use Modules\Core\Services\SemLimites;
 use Modules\Core\Services\TenantContext;
 use Modules\Core\Services\TenantManager;
 use Modules\Core\Services\TenantProvisionerRegistry;
+use Modules\Core\Support\Acesso;
+use Modules\Core\Support\PapeisCore;
 use Spatie\Permission\PermissionRegistrar;
 
 class CoreServiceProvider extends ServiceProvider
@@ -107,6 +111,7 @@ class CoreServiceProvider extends ServiceProvider
             ModulosCommand::class,
             AutorizacaoMatrizCommand::class,
             SincronizarPermissoesCommand::class,
+            VerificarPermissoesCommand::class,
         ]);
         $this->registerMiddlewareAliases();
         $this->registerMenuItems();
@@ -156,6 +161,7 @@ class CoreServiceProvider extends ServiceProvider
         $router->aliasMiddleware('tenant', IdentificarTenant::class);
         $router->aliasMiddleware('subscricao.ativa', VerificarSubscricaoAtiva::class);
         $router->aliasMiddleware('papel', ExigirPapel::class);
+        $router->aliasMiddleware('acesso', ExigirAcesso::class);
         $router->aliasMiddleware('papel.nao', NegarPapeis::class);
         $router->aliasMiddleware('servico', ExigirServico::class);
         $router->aliasMiddleware('servico.empresa', ExigirServicoDaEmpresa::class);
@@ -172,7 +178,7 @@ class CoreServiceProvider extends ServiceProvider
             'Serviços',
             85,
             null,
-            fn () => auth()->user()?->hasRole('Administrador') ?? false,
+            fn () => Acesso::pode(auth()->user(), PapeisCore::SERVICOS_GERIR),
         );
 
         $menu->adicionar(
@@ -180,7 +186,7 @@ class CoreServiceProvider extends ServiceProvider
             'Utilizadores',
             60,
             null,
-            fn () => auth()->user()?->hasRole('Administrador') ?? false,
+            fn () => Acesso::pode(auth()->user(), PapeisCore::UTILIZADORES_VER),
         );
 
         $menu->adicionar(

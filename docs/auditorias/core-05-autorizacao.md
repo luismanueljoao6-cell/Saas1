@@ -63,3 +63,24 @@ cada rota declara, sem assumir.
 - A matriz só vê middleware de rota; autorização feita dentro dos controladores não aparece.
 - Os papéis por nome continuam em uso nos módulos até migrarem.
 - A baseline é gerada com `APP_ENV=testing`; rotas registadas condicionalmente por ambiente podem diferir.
+
+## Passo 3 — rotas, menu e controladores do Core por permissão (fallback transitório)
+
+Padrão **expandir/contrair**, para nunca deixar um administrador antigo sem acesso:
+
+- `Support\Acesso::pode($utilizador, $permissao)` = `can($permissao)` **ou** papel Administrador.
+  O papel só entra enquanto o passo 3b não o retira.
+- Novo middleware `acesso:<permissão>` (`ExigirAcesso`). Rotas do Core: `/servicos` → `core.servicos.gerir`;
+  `/utilizadores` → `ver`; convidar e revogar convite → `convidar`; ativar/desativar → `gerir`; definições da
+  empresa → `core.empresa.gerir`. As verificações dentro dos controladores e dos `FormRequest` ficam
+  (defesa em profundidade) e passam a usar `Acesso`. O menu (`Navegacao` e `MenuRegistry`) também.
+- A matriz conta `acesso:` como decisão por permissão: 7 rotas saem da baseline (a catraca desceu).
+- **Não é preciso** correr `core:permissoes-sincronizar` antes de integrar. Sem o fallback seria.
+- `php artisan core:permissoes-verificar` (só leitura) diz que empresas ainda não têm as permissões
+  no papel Administrador.
+
+Efeito visível: o super admin deixa de ver "Serviços" e "Utilizadores" no menu; já recebia 403 nessas páginas.
+
+**Passo 3b (por fazer):** correr `core:permissoes-sincronizar` e `core:permissoes-verificar` em cada
+ambiente; quando passar, retirar `|| hasRole(Administrador)` de `Acesso` e alinhar os testes que criam o
+Administrador à mão (`Role::firstOrCreate` + `assignRole`) para usarem `PapeisCore::provisionar`.

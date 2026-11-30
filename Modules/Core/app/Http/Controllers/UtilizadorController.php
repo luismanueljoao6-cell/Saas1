@@ -15,6 +15,8 @@ use Modules\Core\Models\Convite;
 use Modules\Core\Models\Empresa;
 use Modules\Core\Models\User;
 use Modules\Core\Services\ConviteService;
+use Modules\Core\Support\Acesso;
+use Modules\Core\Support\PapeisCore;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
@@ -32,7 +34,7 @@ class UtilizadorController extends Controller
 
     public function index(Request $request): View
     {
-        $this->garantirAdministrador($request->user());
+        $this->garantirPermissao($request->user(), PapeisCore::UTILIZADORES_VER);
 
         return view('core::utilizadores.index', [
             'utilizadores' => $request->user()->empresa->utilizadores()->orderBy('name')->get(),
@@ -71,7 +73,7 @@ class UtilizadorController extends Controller
     {
         $admin = $request->user();
 
-        $this->garantirAdministrador($admin);
+        $this->garantirPermissao($admin, PapeisCore::UTILIZADORES_CONVIDAR);
 
         // O binding já é filtrado pela TenantScope (convite de outra empresa
         // = 404); esta verificação é a segunda barreira e não deve sair.
@@ -86,7 +88,7 @@ class UtilizadorController extends Controller
     {
         $admin = $request->user();
 
-        $this->garantirAdministrador($admin);
+        $this->garantirPermissao($admin, PapeisCore::UTILIZADORES_GERIR);
 
         // User não usa BelongsToTenant (ver nota no model), por isso o
         // route model binding NÃO filtra por empresa — esta verificação
@@ -122,7 +124,7 @@ class UtilizadorController extends Controller
                 abort_unless(
                     $administradorAtual !== null
                         && $administradorAtual->ativo
-                        && $administradorAtual->hasRole('Administrador'),
+                        && Acesso::pode($administradorAtual, PapeisCore::UTILIZADORES_GERIR),
                     403,
                 );
 
@@ -187,8 +189,8 @@ class UtilizadorController extends Controller
         return "O plano atual permite no máximo {$limite} utilizador(es) ativo(s). Desativa alguém ou passa para um plano superior.";
     }
 
-    protected function garantirAdministrador(User $utilizador): void
+    protected function garantirPermissao(User $utilizador, string $permissao): void
     {
-        abort_unless($utilizador->hasRole('Administrador'), 403);
+        abort_unless(Acesso::pode($utilizador, $permissao), 403);
     }
 }
