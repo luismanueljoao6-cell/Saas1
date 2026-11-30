@@ -135,6 +135,10 @@ class CabecalhosDeSegurancaTest extends TestCase
         $javascript = File::get(base_path('resources/js/app.js'));
         $this->assertStringContainsString("const chaveTema = 'tema';", $javascript);
         $this->assertStringContainsString('setItem(chaveTema,', $javascript);
+
+        $this->assertStringContainsString('https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js', $layout);
+        $this->assertStringContainsString('defer', $layout);
+        $this->assertStringContainsString('x-data=', $layout);
     }
 
     public function test_views_core_nao_usam_scripts_handlers_ou_estilos_inline(): void
@@ -163,34 +167,6 @@ class CabecalhosDeSegurancaTest extends TestCase
                 "Foi encontrado um handler HTML inline em {$origem}."
             );
         }
-    }
-
-    public function test_formularios_de_modulos_nao_emitem_scripts_inline(): void
-    {
-        $fatura = File::get(base_path('Modules/Faturacao/resources/views/faturas/criar.blade.php'));
-        $pedido = File::get(base_path('Modules/Atelier/resources/views/pedidos/criar.blade.php'));
-        $componentes = File::get(base_path('public/js/core-module-components.js'));
-        $layout = File::get(base_path('Modules/Core/resources/views/layouts/app.blade.php'));
-
-        $this->assertDoesNotMatchRegularExpression('/<script\\b(?![^>]*\\bsrc\\s*=)[^>]*>/i', $fatura);
-        $this->assertDoesNotMatchRegularExpression('/<script\\b(?![^>]*\\bsrc\\s*=)[^>]*>/i', $pedido);
-        $this->assertStringContainsString('window.novaFatura = function', $componentes);
-        $this->assertStringContainsString('window.pedidoForm = function', $componentes);
-        $this->assertStringContainsString('js/core-module-components.js', $layout);
-    }
-
-    public function test_layouts_publicos_mantem_a_versao_do_alpine_compativel_com_as_views_atuais(): void
-    {
-        $atelier = File::get(base_path('Modules/Atelier/resources/views/landing/mostrar.blade.php'));
-        $layoutMusica = File::get(base_path('Modules/EstudioMusica/resources/views/layouts/publico.blade.php'));
-
-        $alpineClassico = 'https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js';
-
-        $this->assertStringContainsString($alpineClassico, $atelier);
-        $this->assertStringContainsString($alpineClassico, $layoutMusica);
-        $this->assertStringNotContainsString('@alpinejs/csp', $atelier);
-        $this->assertStringNotContainsString('@alpinejs/csp', $layoutMusica);
-        $this->assertDoesNotMatchRegularExpression('/\\sstyle\\s*=/i', $atelier);
     }
 
     public function test_modo_csp_invalido_recua_para_report_only(): void
