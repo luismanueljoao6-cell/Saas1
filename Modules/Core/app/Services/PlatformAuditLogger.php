@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use InvalidArgumentException;
 use Modules\Core\Models\Activity;
+use Modules\Core\Models\Empresa;
 use Modules\Core\Models\User;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
@@ -59,7 +60,7 @@ class PlatformAuditLogger
             throw new AccessDeniedHttpException('O autor do evento global não é um superadministrador.');
         }
 
-        if ($subject !== null && $subject->getAttribute('empresa_id') !== null) {
+        if ($subject instanceof Empresa || ($subject !== null && $subject->getAttribute('empresa_id') !== null)) {
             throw new AccessDeniedHttpException('O assunto do evento global pertence a uma empresa.');
         }
 
