@@ -15,6 +15,7 @@ use Modules\Core\Models\Convite;
 use Modules\Core\Models\Empresa;
 use Modules\Core\Models\User;
 use Modules\Core\Services\ConviteService;
+use Modules\Core\Services\DoisFatoresService;
 use Modules\Core\Support\Acesso;
 use Modules\Core\Support\PapeisCore;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
