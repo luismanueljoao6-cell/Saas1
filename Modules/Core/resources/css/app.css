@@ -46,3 +46,35 @@
         animation-duration: 0.01ms !important;
     }
 }
+
+/* Barra de progresso nativa: evita atributos style dinâmicos bloqueados pela CSP. */
+.core-progresso {
+    appearance: none;
+    display: block;
+    width: 100%;
+    height: 0.5rem;
+    overflow: hidden;
+    border: 0;
+    border-radius: 9999px;
+    background-color: #f1f5f9;
+}
+
+.core-progresso::-webkit-progress-bar {
+    border-radius: 9999px;
+    background-color: #f1f5f9;
+}
+
+.core-progresso::-webkit-progress-value {
+    border-radius: 9999px;
+    background-color: #4f46e5;
+}
+
+.core-progresso::-moz-progress-bar {
+    border-radius: 9999px;
+    background-color: #4f46e5;
+}
+
+.dark .core-progresso,
+.dark .core-progresso::-webkit-progress-bar {
+    background-color: #27272a;
+}
