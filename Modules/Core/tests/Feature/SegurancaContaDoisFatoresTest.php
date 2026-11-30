@@ -316,7 +316,6 @@ class SegurancaContaDoisFatoresTest extends TestCase
         $this->assertNull($utilizador->fresh()->two_factor_secret);
     }
 
-
     public function test_revogar_sessao_http_exige_palavra_passe_e_remove_apenas_a_sessao_da_conta(): void
     {
         config(['session.driver' => 'database']);
