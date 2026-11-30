@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Log;
 use Modules\Core\Models\Empresa;
 use Modules\Core\Models\User;
 use Modules\Core\Notifications\BoasVindasNotification;
+use Modules\Core\Support\PapeisCore;
 use Modules\Core\Support\Servico;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
@@ -50,6 +51,9 @@ class RegistoEmpresaService
                 ]);
 
                 $this->atribuirPapelAdministrador($utilizador, $empresa->id);
+
+                // Permissões do Core no papel Administrador, no mesmo tudo-ou-nada do registo.
+                PapeisCore::provisionar($empresa->id);
 
                 $empresa->aderirServicos($servicos ?? Servico::valores());
 

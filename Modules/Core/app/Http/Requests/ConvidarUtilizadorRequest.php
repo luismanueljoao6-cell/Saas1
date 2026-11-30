@@ -3,12 +3,14 @@
 namespace Modules\Core\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Modules\Core\Support\Acesso;
+use Modules\Core\Support\PapeisCore;
 
 class ConvidarUtilizadorRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->hasRole('Administrador') ?? false;
+        return Acesso::pode($this->user(), PapeisCore::UTILIZADORES_CONVIDAR);
     }
 
     public function rules(): array
