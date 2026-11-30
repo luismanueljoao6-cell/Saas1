@@ -5,7 +5,6 @@ namespace Modules\Core\Services;
 use Closure;
 use LogicException;
 use Modules\Core\Contracts\TenantProvisionerInterface;
-use Modules\Core\Services\TenantManager;
 use Throwable;
 
 /**
