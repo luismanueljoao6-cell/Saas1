@@ -120,7 +120,7 @@
             </div>
 
             {{-- Honeypot: invisível para pessoas, preenchido por robôs. --}}
-            <div style="position:absolute;left:-9999px;" aria-hidden="true">
+            <div class="absolute -left-[9999px]" aria-hidden="true">
                 <label>Não preencher <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
             </div>
 
@@ -150,8 +150,6 @@
         </footer>
     @endif
 
-    {{-- Alpine.js só é necessário para o filtro do portfólio; o layout público não o
-         carrega por omissão (ao contrário de core::layouts.app), por isso vem aqui.
-         Versão fixada (nunca @3.x.x) para não correr código novo sem revisão. --}}
+    {{-- Versão fixa do Alpine clássico: o filtro ainda utiliza expressões Alpine. --}}
     <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js" defer></script>
 @endsection

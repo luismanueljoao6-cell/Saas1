@@ -9,7 +9,7 @@
     </div>
     <p class="mt-3 text-2xl font-semibold tracking-tight text-slate-900 dark:text-zinc-50">{{ $kpi['valor'] ?? '—' }}</p>
     @if (isset($kpi['progresso']))
-        <div class="mt-4 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800"><div class="h-full rounded-full bg-indigo-600" style="width: {{ $progresso }}%"></div></div>
+        <progress class="core-progresso mt-4" value="{{ $progresso }}" max="100" aria-label="Utilização do limite">{{ $progresso }}%</progress>
         <p class="mt-2 text-xs text-slate-500 dark:text-zinc-400">{{ $kpi['limite'] ?? ($progresso.'% utilizado') }}</p>
     @elseif (isset($kpi['variacao']))
         <p class="mt-2 text-xs text-slate-500 dark:text-zinc-400"><span class="{{ ($kpi['tendencia'] ?? '') === 'alta' ? 'text-emerald-600' : 'text-amber-600' }}">{{ $kpi['variacao'] }}</span> {{ $kpi['nota'] ?? '' }}</p>
