@@ -58,7 +58,7 @@ class AuditoriaMultiempresaTest extends TestCase
 
         $this->assertNull($atividade->empresa_id);
         $this->assertSame('legado', $atividade->escopo);
-        $this->assertSame(0, Activity::daPlataforma()->count());
+        $this->assertSame(0, Activity::query()->where('escopo', 'plataforma')->count());
     }
 
     public function test_nao_permite_registar_assunto_de_outra_empresa_no_contexto_atual(): void
