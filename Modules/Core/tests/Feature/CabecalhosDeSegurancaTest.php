@@ -30,11 +30,11 @@ class CabecalhosDeSegurancaTest extends TestCase
             ->assertHeaderMissing('Strict-Transport-Security');
     }
 
-    public function test_csp_comeca_em_report_only_sem_permitir_inline_scripts(): void
+    public function test_csp_esta_ativa_em_enforce_por_omissao_sem_permitir_inline_scripts(): void
     {
         $resposta = $this->get('/login')->assertOk();
 
-        $politica = $resposta->headers->get('Content-Security-Policy-Report-Only');
+        $politica = $resposta->headers->get('Content-Security-Policy');
 
         $this->assertNotNull($politica);
         $this->assertStringContainsString("default-src 'self'", $politica);
@@ -44,7 +44,7 @@ class CabecalhosDeSegurancaTest extends TestCase
         $this->assertStringNotContainsString("'unsafe-inline'", $politica);
         $this->assertStringNotContainsString("'unsafe-eval'", $politica);
         $this->assertStringContainsString('report-uri /api/csp-report', $politica);
-        $this->assertFalse($resposta->headers->has('Content-Security-Policy'));
+        $this->assertFalse($resposta->headers->has('Content-Security-Policy-Report-Only'));
     }
 
     public function test_endpoint_de_relatorios_csp_aceita_e_regista_violacoes_sem_expor_payload_completo(): void
@@ -201,9 +201,19 @@ class CabecalhosDeSegurancaTest extends TestCase
         }
     }
 
-    public function test_rotas_core_com_nomes_reservados_do_laravel_recebem_csp(): void
+    public function test_rotas_core_com_nomes_reservados_do_laravel_recebem_csp_enforce(): void
     {
         $this->get('/esqueci-palavra-passe')
+            ->assertOk()
+            ->assertHeader('Content-Security-Policy')
+            ->assertHeaderMissing('Content-Security-Policy-Report-Only');
+    }
+
+    public function test_modo_report_only_continua_disponivel_para_diagnostico(): void
+    {
+        config(['core.seguranca.csp_modo' => 'report-only']);
+
+        $this->get('/login')
             ->assertOk()
             ->assertHeader('Content-Security-Policy-Report-Only')
             ->assertHeaderMissing('Content-Security-Policy');
