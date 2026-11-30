@@ -4,7 +4,7 @@
         <span class="text-sm font-medium text-slate-500 dark:text-zinc-400">Painel de gestão</span>
     </div>
     <div class="flex items-center gap-3">
-        <button type="button" onclick="alternarTema()" class="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-600 hover:bg-slate-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800" aria-label="Alternar tema">Tema</button>
+        <button type="button" data-acao="alternar-tema" class="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-600 hover:bg-slate-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800" aria-label="Alternar tema">Tema</button>
         @auth
             @if (Route::has('core.seguranca.index'))
                 <a href="{{ route('core.seguranca.index') }}" class="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-600 hover:bg-slate-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800">Segurança</a>

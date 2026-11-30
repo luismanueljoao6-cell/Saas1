@@ -4,21 +4,6 @@
  */
 const chaveTema = 'tema';
 
-function aplicarTemaInicial() {
-    let escuro = false;
-
-    try {
-        const guardado = window.localStorage.getItem(chaveTema);
-        escuro = guardado
-            ? guardado === 'escuro'
-            : window.matchMedia('(prefers-color-scheme: dark)').matches;
-    } catch {
-        escuro = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    }
-
-    document.documentElement.classList.toggle('dark', escuro);
-}
-
 function alternarTema() {
     const escuro = document.documentElement.classList.toggle('dark');
 
@@ -29,12 +14,47 @@ function alternarTema() {
     }
 }
 
-aplicarTemaInicial();
 
 document.addEventListener('click', (evento) => {
     const botao = evento.target.closest('[data-acao="alternar-tema"]');
 
     if (botao) {
         alternarTema();
+    }
+});
+
+document.addEventListener('change', (evento) => {
+    if (!(evento.target instanceof Element)) {
+        return;
+    }
+
+    const filtro = evento.target.closest('[data-acao="filtrar-estado"]');
+
+    if (! filtro) {
+        return;
+    }
+
+    const secao = filtro.closest('section');
+
+    if (! secao) {
+        return;
+    }
+
+    const estado = filtro.value;
+
+    secao.querySelectorAll('tbody tr[data-estado]').forEach((linha) => {
+        linha.hidden = Boolean(estado) && linha.dataset.estado !== estado;
+    });
+});
+
+document.addEventListener('submit', (evento) => {
+    if (!(evento.target instanceof HTMLFormElement)) {
+        return;
+    }
+
+    const mensagem = evento.target.dataset.confirmar;
+
+    if (mensagem && ! window.confirm(mensagem)) {
+        evento.preventDefault();
     }
 });

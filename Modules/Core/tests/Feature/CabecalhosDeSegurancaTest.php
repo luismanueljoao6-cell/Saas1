@@ -3,6 +3,7 @@
 namespace Modules\Core\Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
@@ -115,6 +116,67 @@ class CabecalhosDeSegurancaTest extends TestCase
             preg_match('/<script(?![^>]*\\bsrc\\s*=)[^>]*>/i', $html),
             'O layout Core não deve emitir blocos script inline.'
         );
+    }
+
+    public function test_tema_e_inicializado_por_script_externo_antes_dos_estilos(): void
+    {
+        $layout = File::get(base_path('Modules/Core/resources/views/layouts/app.blade.php'));
+        $script = base_path('public/js/core-theme.js');
+
+        $posicaoScript = strpos($layout, 'js/core-theme.js');
+        $posicaoEstilos = strpos($layout, "@vite(['Modules/Core/resources/css/app.css'");
+
+        $this->assertFileExists($script);
+        $this->assertNotFalse($posicaoScript);
+        $this->assertNotFalse($posicaoEstilos);
+        $this->assertLessThan($posicaoEstilos, $posicaoScript);
+        $this->assertStringNotContainsString('aplicarTemaInicial', File::get(base_path('resources/js/app.js')));
+
+        $javascript = File::get(base_path('resources/js/app.js'));
+        $this->assertStringContainsString("const chaveTema = 'tema';", $javascript);
+        $this->assertStringContainsString('setItem(chaveTema,', $javascript);
+
+        $this->assertStringContainsString('https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js', $layout);
+        $this->assertStringContainsString('defer', $layout);
+        $this->assertStringContainsString('x-data=', $layout);
+    }
+
+    public function test_registo_preserva_a_selecao_dinamica_dos_servicos(): void
+    {
+        $registo = File::get(base_path('Modules/Core/resources/views/auth/registo.blade.php'));
+
+        $this->assertStringContainsString("x-effect=\"if ((sel.includes('atelier') || sel.includes('estudio')) && !sel.includes('faturacao')) sel.push('faturacao')\"", $registo);
+        $this->assertStringContainsString('x-model="sel"', $registo);
+        $this->assertStringContainsString(':disabled="sel.includes(\'atelier\') || sel.includes(\'estudio\')"', $registo);
+        $this->assertStringNotContainsString('type="hidden" name="servicos[]"', $registo);
+    }
+
+    public function test_views_core_nao_usam_scripts_handlers_ou_estilos_inline(): void
+    {
+        $diretorio = base_path('Modules/Core/resources/views');
+
+        foreach (File::allFiles($diretorio) as $ficheiro) {
+            $conteudo = File::get($ficheiro->getPathname());
+            $origem = $ficheiro->getRelativePathname();
+
+            $this->assertSame(
+                0,
+                preg_match('/<script\\b(?![^>]*\\bsrc\\s*=)[^>]*>/i', $conteudo),
+                "Foi encontrado um script inline em {$origem}."
+            );
+
+            $this->assertSame(
+                0,
+                preg_match('/\\sstyle\\s*=/i', $conteudo),
+                "Foi encontrado um atributo style inline em {$origem}."
+            );
+
+            $this->assertSame(
+                0,
+                preg_match('/\\son[a-z]+\\s*=/i', $conteudo),
+                "Foi encontrado um handler HTML inline em {$origem}."
+            );
+        }
     }
 
     public function test_modo_csp_invalido_recua_para_report_only(): void

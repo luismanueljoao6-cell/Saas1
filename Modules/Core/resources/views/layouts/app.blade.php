@@ -11,11 +11,14 @@
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700&display=swap" rel="stylesheet">
 
+    {{-- Script clássico mínimo antes do CSS para evitar flash do tema inicial. --}}
+    <script src="{{ asset('js/core-theme.js') }}"></script>
+
     @vite(['Modules/Core/resources/css/app.css', 'resources/js/app.js'])
     @stack('estilos')
 
-    {{-- Alpine.js via CDN (já usado neste módulo). Numa fase seguinte, mover para npm + Vite. --}}
-    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+    {{-- Alpine clássico mantido enquanto os componentes dos módulos ainda usam expressões Alpine. --}}
+    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js" defer></script>
 </head>
 <body class="h-full bg-slate-50 font-sans text-slate-900 antialiased dark:bg-zinc-950 dark:text-zinc-100">
 

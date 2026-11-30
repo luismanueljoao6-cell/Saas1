@@ -60,7 +60,7 @@
                     </form>
 
                     <form method="POST" action="{{ route('core.seguranca.2fa.desativar') }}" class="space-y-3"
-                          onsubmit="return confirm('Desativar a verificação em dois passos?')">
+                          data-confirmar="Desativar a verificação em dois passos?">
                         @csrf
                         <h3 class="text-sm font-semibold text-slate-900 dark:text-zinc-100">Desativar</h3>
                         <p class="text-xs text-slate-500 dark:text-zinc-400">A conta volta a entrar só com a palavra-passe.</p>
