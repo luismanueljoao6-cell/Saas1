@@ -21,8 +21,8 @@ use Modules\Core\Services\ModuleRegistry;
 use Modules\Core\Services\TenantContext;
 use Modules\Core\Services\TenantManager;
 use Modules\Core\Services\TenantProvisionerRegistry;
-use Spatie\Permission\PermissionRegistrar;
 use Modules\Core\Support\Servico;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 class ContratosPublicosTest extends TestCase
