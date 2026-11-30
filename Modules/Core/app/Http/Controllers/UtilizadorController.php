@@ -175,6 +175,48 @@ class UtilizadorController extends Controller
         return back()->with('sucesso', $utilizadorAtual->ativo ? 'Utilizador está ativo.' : 'Utilizador está desativado.');
     }
 
+    /**
+     * Repõe o 2FA de outro utilizador da mesma empresa.
+     * Exige reautenticação do administrador e revalida autorização sob bloqueio.
+     */
+    public function reporDoisFatores(\Modules\Core\Http\Requests\ConfirmarPalavraPasseRequest $request, User $utilizador): RedirectResponse
+    {
+        $admin = $request->user();
+
+        abort_unless((int) $admin->id !== (int) $utilizador->id, 403);
+        abort_unless((int) $admin->empresa_id === (int) $utilizador->empresa_id, 403);
+
+        DB::transaction(function () use ($admin, $utilizador) {
+            $empresa = Empresa::query()->lockForUpdate()->findOrFail($admin->empresa_id);
+
+            $administradorAtual = User::query()
+                ->where('empresa_id', $empresa->id)
+                ->lockForUpdate()
+                ->findOrFail($admin->id);
+
+            abort_unless(
+                $administradorAtual->ativo
+                    && Acesso::pode($administradorAtual, PapeisCore::UTILIZADORES_GERIR),
+                403,
+            );
+
+            $alvo = User::query()
+                ->where('empresa_id', $empresa->id)
+                ->lockForUpdate()
+                ->findOrFail($utilizador->id);
+
+            app(DoisFatoresService::class)->reporPorAdministrador($alvo);
+        });
+
+        Log::info('Administrador repôs a autenticação em dois fatores de um utilizador.', [
+            'ator_id' => $admin->id,
+            'utilizador_id' => $utilizador->id,
+            'empresa_id' => $admin->empresa_id,
+        ]);
+
+        return back()->with('sucesso', 'A configuração 2FA foi reposta e os tokens de API foram revogados. O utilizador terá de configurar novamente a verificação em dois passos.');
+    }
+
     protected function mensagemSeLimiteAtingido(Empresa $empresa): ?string
     {
         $limite = $this->limites->limite($empresa, 'max_utilizadores');
