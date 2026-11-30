@@ -13,6 +13,7 @@ use Modules\Core\Services\AuditActivityQuery;
 use Modules\Core\Services\AuditLogger;
 use Modules\Core\Services\PlatformAuditLogger;
 use Modules\Core\Services\TenantManager;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Tests\TestCase;
 
 class AuditoriaMultiempresaTest extends TestCase
