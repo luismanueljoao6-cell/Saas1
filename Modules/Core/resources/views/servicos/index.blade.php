@@ -26,8 +26,8 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route('core.servicos.atualizar') }}" class="mt-6 space-y-3"
-              x-data="{ sel: @js(array_values((array) old('servicos', $ativos))) }">
+        @php($servicosSelecionados = array_values((array) old('servicos', $ativos)))
+        <form method="POST" action="{{ route('core.servicos.atualizar') }}" class="mt-6 space-y-3">
             @csrf
             @method('PUT')
 
@@ -44,7 +44,8 @@
                     </div>
                 @else
                     <label class="flex items-start gap-3 rounded-lg border border-slate-200 p-3 text-sm hover:border-indigo-300">
-                        <input type="checkbox" name="servicos[]" value="{{ $servico->value }}" x-model="sel"
+                        <input type="checkbox" name="servicos[]" value="{{ $servico->value }}"
+                               @checked(in_array($servico->value, $servicosSelecionados, true))
                                class="mt-0.5 rounded border-slate-300">
                         <span>
                             <span class="block font-medium text-slate-800">{{ $servico->rotulo() }}</span>
