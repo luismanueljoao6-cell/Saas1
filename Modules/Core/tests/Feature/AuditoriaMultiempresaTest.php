@@ -38,6 +38,7 @@ class AuditoriaMultiempresaTest extends TestCase
             'password' => 'nao-registar',
             'detalhes' => [
                 'access_token' => 'nao-registar',
+                'twoFactorSecret' => 'nao-registar',
                 'quantidade' => 3,
             ],
         ]);
@@ -50,6 +51,7 @@ class AuditoriaMultiempresaTest extends TestCase
         $this->assertArrayNotHasKey('escopo', $atividade->properties->toArray());
         $this->assertArrayNotHasKey('password', $atividade->properties->toArray());
         $this->assertArrayNotHasKey('access_token', $atividade->getProperty('detalhes'));
+        $this->assertArrayNotHasKey('twoFactorSecret', $atividade->getProperty('detalhes'));
         $this->assertSame(3, $atividade->getProperty('detalhes.quantidade'));
     }
 
