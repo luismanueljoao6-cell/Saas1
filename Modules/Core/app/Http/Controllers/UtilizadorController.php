@@ -96,7 +96,7 @@ class UtilizadorController extends Controller
         // route model binding NÃO filtra por empresa — esta verificação
         // explícita é a única barreira contra desativar alguém de outra
         // empresa, e nunca deve ser removida.
-        abort_unless((int) $admin->empresa_id === (int) $utilizador->empresa_id, 403);
+        abort_unless($admin->empresa_id === $utilizador->empresa_id, 403);
 
         $dados = $request->validate([
             'ativo' => ['required', 'boolean'],
@@ -184,7 +184,7 @@ class UtilizadorController extends Controller
     {
         $admin = $request->user();
 
-        abort_unless((int) $admin->id !== (int) $utilizador->id, 403);
+        abort_unless($admin->id !== $utilizador->id, 403);
         abort_unless((int) $admin->empresa_id === (int) $utilizador->empresa_id, 403);
 
         DB::transaction(function () use ($admin, $utilizador) {
