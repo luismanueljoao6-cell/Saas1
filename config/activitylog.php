@@ -1,8 +1,8 @@
 <?php
 
+use Modules\Core\Models\Activity;
 use Spatie\Activitylog\Actions\CleanActivityLogAction;
 use Spatie\Activitylog\Actions\LogActivityAction;
-use Modules\Core\Models\Activity;
 
 return [
 
