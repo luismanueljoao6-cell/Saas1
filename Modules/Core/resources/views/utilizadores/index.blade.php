@@ -75,6 +75,11 @@
                             @endif
                         </p>
                         <p class="text-xs text-slate-500">{{ $utilizador->email }}</p>
+                        @if ($utilizador->two_factor_confirmed_at)
+                            <p class="text-xs text-emerald-600">2FA ativo</p>
+                        @elseif ($utilizador->two_factor_secret)
+                            <p class="text-xs text-amber-600">Ativação 2FA pendente</p>
+                        @endif
                     </div>
 
                     @if ($utilizador->id !== auth()->id())
