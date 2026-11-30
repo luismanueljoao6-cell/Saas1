@@ -1,12 +1,13 @@
 <?php
 
-namespace Modules\Core\Console\Commands;
+namespace Modules\\Core\\Console\\Commands;
 
-use Illuminate\Console\Command;
-use Modules\Core\Models\Empresa;
-use Modules\Core\Services\RegistoEmpresaService;
-use Modules\Core\Support\PapeisCore;
-use Spatie\Permission\Models\Role;
+use Illuminate\\Console\\Command;
+use Modules\\Core\\Models\\Empresa;
+use Modules\\Core\\Services\\RegistoEmpresaService;
+use Modules\\Core\\Support\\PapeisCore;
+use Spatie\\Permission\\Models\\Role;
+use Spatie\\Permission\\PermissionRegistrar;
 
 class VerificarPermissoesCommand extends Command
 {
@@ -24,21 +25,36 @@ class VerificarPermissoesCommand extends Command
             return self::SUCCESS;
         }
 
+        $registrar = app(PermissionRegistrar::class);
+        $equipaAnterior = $registrar->getPermissionsTeamId();
         $emFalta = [];
 
-        foreach ($ids as $id) {
-            $papel = Role::query()
-                ->where('name', RegistoEmpresaService::PAPEL_ADMINISTRADOR)
-                ->where('guard_name', 'web')
-                ->where('empresa_id', $id)
-                ->first();
+        try {
+            foreach ($ids as $id) {
+                // O Spatie aplica o team scope também a Role::query().
+                // Sem definir a equipa, um comando CLI iniciado com team=null
+                // não encontra os papéis que pertencem às empresas.
+                $registrar->setPermissionsTeamId((int) $id);
+                $registrar->forgetCachedPermissions();
 
-            $tem = $papel ? $papel->permissions()->pluck('name')->all() : [];
-            $faltam = array_values(array_diff(PapeisCore::PERMISSOES, $tem));
+                $papel = Role::query()
+                    ->where('name', RegistoEmpresaService::PAPEL_ADMINISTRADOR)
+                    ->where('guard_name', 'web')
+                    ->where('empresa_id', $id)
+                    ->first();
 
-            if ($faltam !== []) {
-                $emFalta[(int) $id] = $faltam;
+                $tem = $papel ? $papel->permissions()->pluck('name')->all() : [];
+                $faltam = array_values(array_diff(PapeisCore::PERMISSOES, $tem));
+
+                if ($faltam !== []) {
+                    $emFalta[(int) $id] = $faltam;
+                }
             }
+        } finally {
+            // O comando é só de leitura e nunca deve contaminar o contexto
+            // do chamador, sobretudo em testes, workers e comandos encadeados.
+            $registrar->setPermissionsTeamId($equipaAnterior);
+            $registrar->forgetCachedPermissions();
         }
 
         if ($emFalta === []) {
