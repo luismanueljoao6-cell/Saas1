@@ -48,8 +48,11 @@ class SessaoDispositivoService
             return collect();
         }
 
+        $atividadeMinima = now()->subMinutes((int) config('session.lifetime', 120))->timestamp;
+
         return $this->tabela()
             ->where('user_id', $utilizador->id)
+            ->where('last_activity', '>=', $atividadeMinima)
             ->orderByDesc('last_activity')
             ->get(['id', 'ip_address', 'user_agent', 'last_activity'])
             ->map(fn ($sessao) => [
@@ -67,7 +70,11 @@ class SessaoDispositivoService
             return false;
         }
 
-        $sessoes = $this->tabela()->where('user_id', $utilizador->id)->get(['id']);
+        $atividadeMinima = now()->subMinutes((int) config('session.lifetime', 120))->timestamp;
+        $sessoes = $this->tabela()
+            ->where('user_id', $utilizador->id)
+            ->where('last_activity', '>=', $atividadeMinima)
+            ->get(['id']);
 
         foreach ($sessoes as $sessao) {
             $esperado = hash_hmac('sha256', $sessao->id, (string) config('app.key'));
