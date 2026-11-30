@@ -38,6 +38,11 @@ class CabecalhosDeSeguranca
 
         $modoCsp = config('core.seguranca.csp_modo', 'report-only');
 
+        // Um valor inválido nunca deve desligar a política silenciosamente.
+        if (! in_array($modoCsp, ['off', 'report-only', 'enforce'], true)) {
+            $modoCsp = 'report-only';
+        }
+
         if (in_array($modoCsp, ['report-only', 'enforce'], true)) {
             $politica = implode('; ', [
                 "default-src 'self'",
