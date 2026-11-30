@@ -50,6 +50,24 @@ class SafTUltimoDiaDoPeriodoTest extends TestCase
     {
         $empresa = Empresa::create(['nome_comercial' => 'Empresa Ultimo Dia', 'nif' => '400000002']);
         $cliente = Cliente::create(['empresa_id' => $empresa->id, 'nome' => 'Cliente Ultimo Dia', 'nif' => null]);
+
+        // A pré-validação verifica a assinatura com a chave pública arquivada
+        // por empresa/versão; usa uma chave efémera de teste associada ao NIF.
+        $diretorioChaves = sys_get_temp_dir().'/faturacao-chaves-'.uniqid();
+        mkdir($diretorioChaves, 0700, true);
+        file_put_contents(
+            $diretorioChaves.'/'.$empresa->nif.'.pem',
+            (string) file_get_contents(config('faturacao.chave_privada_path')),
+        );
+        config(['faturacao.chaves_dir' => $diretorioChaves]);
+        $this->beforeApplicationDestroyed(function () use ($diretorioChaves) {
+            foreach (glob($diretorioChaves.'/*') ?: [] as $ficheiro) {
+                @unlink($ficheiro);
+            }
+
+            @rmdir($diretorioChaves);
+        });
+
         $faturas = app(FaturaService::class);
 
         foreach (['2026-11-01 08:00:00', '2026-11-30 22:30:00'] as $momento) {
