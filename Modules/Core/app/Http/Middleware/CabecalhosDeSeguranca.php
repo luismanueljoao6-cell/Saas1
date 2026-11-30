@@ -36,33 +36,50 @@ class CabecalhosDeSeguranca
             $cabecalhos['Strict-Transport-Security'] = 'max-age=31536000';
         }
 
-        $modoCsp = config('core.seguranca.csp_modo', 'report-only');
+        // A CSP é uma etapa exclusiva do Core. O middleware de cabeçalhos
+        // é global ao grupo web, mas não devemos antecipar a política dos
+        // módulos que ainda serão auditados em fases próprias.
+        $rota = $request->route();
+        $nomeRota = $rota?->getName();
+        $acaoRota = $rota?->getActionName();
+        $acaoDoCore = is_string($acaoRota)
+            && str_starts_with($acaoRota, 'Modules\\Core\\Http\\Controllers\\');
 
-        // Um valor inválido nunca deve desligar a política silenciosamente.
-        if (! in_array($modoCsp, ['off', 'report-only', 'enforce'], true)) {
-            $modoCsp = 'report-only';
-        }
+        // Algumas rotas Core usam nomes reservados pelo Laravel
+        // (password.* e verification.*), por isso também verificamos o
+        // controller proprietário em vez de depender apenas do prefixo.
+        $aplicarCsp = (is_string($nomeRota) && str_starts_with($nomeRota, 'core.'))
+            || $acaoDoCore;
 
-        if (in_array($modoCsp, ['report-only', 'enforce'], true)) {
-            $politica = implode('; ', [
-                "default-src 'self'",
-                "base-uri 'self'",
-                "form-action 'self'",
-                "frame-ancestors 'self'",
-                "object-src 'none'",
-                "script-src 'self' https://cdn.jsdelivr.net",
-                "style-src 'self' https://fonts.bunny.net",
-                "font-src 'self' https://fonts.bunny.net data:",
-                "img-src 'self' data: blob:",
-                "connect-src 'self'",
-                'report-uri /api/csp-report',
-            ]);
+        if ($aplicarCsp) {
+            $modoCsp = config('core.seguranca.csp_modo', 'report-only');
 
-            $nomeCsp = $modoCsp === 'enforce'
-                ? 'Content-Security-Policy'
-                : 'Content-Security-Policy-Report-Only';
+            // Um valor inválido nunca deve desligar a política silenciosamente.
+            if (! in_array($modoCsp, ['off', 'report-only', 'enforce'], true)) {
+                $modoCsp = 'report-only';
+            }
 
-            $cabecalhos[$nomeCsp] = $politica;
+            if (in_array($modoCsp, ['report-only', 'enforce'], true)) {
+                $politica = implode('; ', [
+                    "default-src 'self'",
+                    "base-uri 'self'",
+                    "form-action 'self'",
+                    "frame-ancestors 'self'",
+                    "object-src 'none'",
+                    "script-src 'self' https://cdn.jsdelivr.net",
+                    "style-src 'self' https://fonts.bunny.net",
+                    "font-src 'self' https://fonts.bunny.net data:",
+                    "img-src 'self' data: blob:",
+                    "connect-src 'self'",
+                    'report-uri /api/csp-report',
+                ]);
+
+                $nomeCsp = $modoCsp === 'enforce'
+                    ? 'Content-Security-Policy'
+                    : 'Content-Security-Policy-Report-Only';
+
+                $cabecalhos[$nomeCsp] = $politica;
+            }
         }
 
         foreach ($cabecalhos as $nome => $valor) {
