@@ -18,6 +18,7 @@ use Modules\Core\Http\Requests\ConfirmarPalavraPasseRequest;
 use Modules\Core\Models\User;
 use Modules\Core\Services\DoisFatoresService;
 use Modules\Core\Services\SessaoDispositivoService;
+use Modules\Core\Services\SessaoDispositivoService;
 
 /**
  * Definições de segurança do PRÓPRIO utilizador autenticado. Nenhuma ação
@@ -153,6 +154,7 @@ class SegurancaContaController extends Controller
         ])->save();
 
         $utilizador->tokens()->delete();
+        $this->sessoes->terminarOutras($utilizador, $request->session()->getId());
 
         Log::info('Palavra-passe alterada pelo próprio utilizador.', [
             'utilizador_id' => $utilizador->id,
@@ -169,6 +171,7 @@ class SegurancaContaController extends Controller
         $utilizador = $this->utilizador($request);
 
         Auth::logoutOtherDevices((string) $request->validated('password'));
+        $this->sessoes->terminarOutras($utilizador, $request->session()->getId());
 
         $utilizador->tokens()->delete();
 
