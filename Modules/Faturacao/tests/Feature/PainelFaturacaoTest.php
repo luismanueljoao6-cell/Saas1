@@ -98,7 +98,7 @@ class PainelFaturacaoTest extends TestCase
             ]]));
         }
 
-        $faturaFinal = Fatura::query()
+        $faturaFinal = Fatura::withoutGlobalScopes()
             ->where('empresa_id', $empresa->id)
             ->orderByDesc('id')
             ->firstOrFail();
