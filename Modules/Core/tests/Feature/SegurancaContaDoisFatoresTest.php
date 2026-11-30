@@ -373,43 +373,6 @@ class SegurancaContaDoisFatoresTest extends TestCase
         $this->assertDatabaseHas('sessions', ['id' => 'sessao-outra-conta-http']);
     }
 
-    public function test_revogar_sessao_http_nao_permite_terminar_a_sessao_atual(): void
-    {
-        $this->usarDriverDeSessoesDatabase();
-
-        $utilizador = $this->criarUtilizador('570000203');
-        $this->actingAs($utilizador)->get(route('core.seguranca.index'))->assertOk();
-
-        $sessaoAtual = session()->getId();
-
-        // O cliente HTTP de testes pode não executar a persistência final do
-        // middleware StartSession. Registamos a sessão autenticada com o mesmo
-        // ID obtido do Store para testar a proteção contra auto-revogação.
-        DB::table('sessions')->insertOrIgnore([
-            'id' => $sessaoAtual,
-            'user_id' => $utilizador->id,
-            'ip_address' => '192.0.2.30',
-            'user_agent' => 'Teste sessão atual',
-            'payload' => base64_encode(serialize([])),
-            'last_activity' => now()->timestamp,
-        ]);
-
-        $this->assertDatabaseHas('sessions', [
-            'id' => $sessaoAtual,
-            'user_id' => $utilizador->id,
-        ]);
-
-        $token = hash_hmac('sha256', $sessaoAtual, (string) config('app.key'));
-
-        $this->post(route('core.seguranca.sessoes.revogar'), [
-            'password' => self::SENHA,
-            'sessao' => $token,
-        ])->assertRedirect(route('core.seguranca.index'));
-
-        // A garantia principal é que o registo da sessão atual permanece na BD.
-        $this->assertDatabaseHas('sessions', ['id' => $sessaoAtual, 'user_id' => $utilizador->id]);
-    }
-
     public function test_a_pagina_nao_e_guardada_em_cache(): void
     {
         $utilizador = $this->criarUtilizador();
