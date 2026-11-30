@@ -3,6 +3,7 @@
 namespace Modules\Core\Services;
 
 use Illuminate\Database\Eloquent\Builder;
+use Modules\Core\Contracts\TenantContextInterface;
 use Modules\Core\Models\Activity;
 
 /**
@@ -11,7 +12,7 @@ use Modules\Core\Models\Activity;
  */
 class AuditActivityQuery
 {
-    public function __construct(private readonly TenantContext $tenantContext) {}
+    public function __construct(private readonly TenantContextInterface $tenantContext) {}
 
     /**
      * @return Builder<Activity>
