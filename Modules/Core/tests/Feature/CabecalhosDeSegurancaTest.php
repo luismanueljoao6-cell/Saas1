@@ -43,6 +43,15 @@ class CabecalhosDeSegurancaTest extends TestCase
         $this->assertFalse($resposta->headers->has('Content-Security-Policy'));
     }
 
+    public function test_modo_csp_invalido_recua_para_report_only(): void
+    {
+        config(['core.seguranca.csp_modo' => 'valor-invalido']);
+
+        $this->get('/login')
+            ->assertOk()
+            ->assertHeader('Content-Security-Policy-Report-Only');
+    }
+
     public function test_csp_pode_ser_desligada_explicitamente(): void
     {
         config(['core.seguranca.csp_modo' => 'off']);
