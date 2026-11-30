@@ -4,9 +4,10 @@ namespace Modules\Core\Tests\Feature;
 
 use DomainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Modules\Core\Exceptions\TenantNaoEncontradoException;
 use Modules\Core\Models\Activity;
 use Modules\Core\Models\Empresa;
-use Modules\Core\Exceptions\TenantNaoEncontradoException;
+use Modules\Core\Models\User;
 use Modules\Core\Services\AuditActivityQuery;
 use Modules\Core\Services\AuditLogger;
 use Modules\Core\Services\TenantManager;
@@ -88,6 +89,25 @@ class AuditoriaMultiempresaTest extends TestCase
         $this->assertSame($empresa->id, $atividade->empresa_id);
         $this->assertSame('empresa', $atividade->escopo);
         $this->assertArrayNotHasKey('nif', $atividade->properties->toArray());
+    }
+
+    public function test_eventos_automaticos_do_utilizador_nao_guardam_email_e_usam_a_empresa(): void
+    {
+        $empresa = $this->empresa('Empresa com utilizador');
+        $utilizador = User::factory()->create([
+            'empresa_id' => $empresa->id,
+        ]);
+
+        $atividade = Activity::query()
+            ->where('subject_type', $utilizador->getMorphClass())
+            ->where('subject_id', $utilizador->getKey())
+            ->latest('id')
+            ->first();
+
+        $this->assertNotNull($atividade);
+        $this->assertSame($empresa->id, $atividade->empresa_id);
+        $this->assertSame('empresa', $atividade->escopo);
+        $this->assertArrayNotHasKey('email', $atividade->properties->toArray());
     }
 
     public function test_consulta_disponibiliza_apenas_eventos_da_empresa_atual(): void
