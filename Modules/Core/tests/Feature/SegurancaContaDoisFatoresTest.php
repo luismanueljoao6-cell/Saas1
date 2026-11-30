@@ -370,13 +370,10 @@ class SegurancaContaDoisFatoresTest extends TestCase
         $this->actingAs($utilizador)->get(route('core.seguranca.index'))->assertOk();
 
         $sessaoAtual = session()->getId();
-        DB::table('sessions')->insert([
+        // O pedido GET anterior já persistiu a sessão atual no driver database.
+        $this->assertDatabaseHas('sessions', [
             'id' => $sessaoAtual,
             'user_id' => $utilizador->id,
-            'ip_address' => '192.0.2.22',
-            'user_agent' => 'Sessão atual',
-            'payload' => '{}',
-            'last_activity' => now()->timestamp,
         ]);
 
         $token = hash_hmac('sha256', $sessaoAtual, (string) config('app.key'));
