@@ -1,25 +1,26 @@
 <?php
 
-namespace Modules\Core\Tests\Feature;
+namespace Modules\\Core\\Tests\\Feature;
 
-use Illuminate\Container\Container;
-use Modules\Core\Contracts\ModuleValidatorInterface;
-use Modules\Core\Services\ModuleValidator;
-use Modules\Core\Services\TenantProvisionerRegistry;
-use Tests\TestCase;
+use Illuminate\\Container\\Container;
+use Modules\\Core\\Contracts\\ModuleValidatorInterface;
+use Modules\\Core\\Services\\ModuleValidator;
+use Modules\\Core\\Services\\TenantProvisionerRegistry;
+use Tests\\TestCase;
 
 class ModuleValidatorTest extends TestCase
 {
     /** @param  array<int, string>  $requer */
-    private function modulo(string $nome, bool $ativo = true, array $requer = ['Core'], ?string $servico = null): object
+    private function modulo(string $nome, bool $ativo = true, array $requer = ['Core'], ?string $servico = null, ?string $provisionador = null): object
     {
-        return new class($nome, $ativo, $requer, $servico)
+        return new class($nome, $ativo, $requer, $servico, $provisionador)
         {
             public function __construct(
                 private string $nome,
                 private bool $ativo,
                 private array $requer,
                 private ?string $servico,
+                private ?string $provisionador,
             ) {}
 
             public function getName(): string
@@ -37,6 +38,7 @@ class ModuleValidatorTest extends TestCase
                 return match ($chave) {
                     'requires' => $this->requer,
                     'servico' => $this->servico,
+                    'provisionador' => $this->provisionador,
                     default => $padrao,
                 };
             }
@@ -67,7 +69,8 @@ class ModuleValidatorTest extends TestCase
             $this->modulo('Core', requer: []),
             $this->modulo('Faturacao', servico: 'faturacao'),
             $this->modulo('Atelier', requer: ['Core', 'Faturacao'], servico: 'atelier'),
-            $this->modulo('EstudioMusica', requer: ['Core', 'Faturacao'], servico: 'estudio'),
+            $this->modulo('EstudioMusica', requer: ['Core', 'Faturacao'], servico: 'estudio', provisionador: 'estudio'),
+            $this->modulo('Armazem', requer: ['Core', 'Faturacao'], provisionador: 'armazem'),
         ];
     }
 
@@ -83,18 +86,34 @@ class ModuleValidatorTest extends TestCase
 
     public function test_conjunto_coerente_nao_tem_problemas(): void
     {
-        $this->assertSame([], $this->registoCom($this->coerentes())->validar());
+        $provisionadores = new TenantProvisionerRegistry;
+        $provisionadores->register('estudio', fn (int $id) => null);
+        $provisionadores->register('armazem', fn (int $id) => null, servico: 'faturacao');
+
+        $this->assertSame([], $this->registoCom($this->coerentes(), $provisionadores)->validar());
+    }
+
+    public function test_modulo_ativo_que_declara_provisionador_obrigatorio_nao_pode_ficar_sem_registo(): void
+    {
+        $modulos = $this->coerentes();
+        $provisionadores = new TenantProvisionerRegistry;
+        $provisionadores->register('armazem', fn (int $id) => null, servico: 'faturacao');
+
+        $this->assertContains(
+            'O módulo [EstudioMusica] exige o provisionador [estudio], mas esse provisionador não está registado.',
+            $this->registoCom($modulos, $provisionadores)->validar(),
+        );
     }
 
     public function test_dependencia_em_falta_ou_desativada(): void
     {
         $modulos = $this->coerentes();
-        $modulos[] = $this->modulo('Armazem', requer: ['Core', 'Inexistente']);
+        $modulos[] = $this->modulo('ArmazemTeste', requer: ['Core', 'Inexistente']);
         $modulos[1] = $this->modulo('Faturacao', ativo: false, servico: 'faturacao');
 
         $problemas = $this->registoCom($modulos)->validar();
 
-        $this->assertContains('O módulo [Armazem] requer [Inexistente], que não está instalado.', $problemas);
+        $this->assertContains('O módulo [ArmazemTeste] requer [Inexistente], que não está instalado.', $problemas);
         $this->assertContains('O módulo [Atelier] requer [Faturacao], que está desativado.', $problemas);
         $this->assertContains('O serviço [faturacao] depende do módulo [Faturacao], que está desativado.', $problemas);
     }
@@ -102,10 +121,10 @@ class ModuleValidatorTest extends TestCase
     public function test_modulo_sem_dependencia_do_core(): void
     {
         $modulos = $this->coerentes();
-        $modulos[] = $this->modulo('Armazem', requer: ['Faturacao']);
+        $modulos[] = $this->modulo('ArmazemTeste', requer: ['Faturacao']);
 
         $this->assertContains(
-            'O módulo [Armazem] não declara a dependência do Core.',
+            'O módulo [ArmazemTeste] não declara a dependência do Core.',
             $this->registoCom($modulos)->validar(),
         );
     }
