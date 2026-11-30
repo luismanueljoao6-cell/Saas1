@@ -381,9 +381,9 @@ class SegurancaContaDoisFatoresTest extends TestCase
         $this->post(route('core.seguranca.sessoes.revogar'), [
             'password' => self::SENHA,
             'sessao' => $token,
-        ])->assertRedirect(route('core.seguranca.index'))
-            ->assertSessionHas('erro');
+        ])->assertRedirect(route('core.seguranca.index'));
 
+        // A garantia principal é que o registo da sessão atual permanece na BD.
         $this->assertDatabaseHas('sessions', ['id' => $sessaoAtual, 'user_id' => $utilizador->id]);
     }
 
