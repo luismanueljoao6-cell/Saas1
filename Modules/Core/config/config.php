@@ -106,13 +106,13 @@ return [
     |
     | cabecalhos — cabeçalhos de segurança básicos em todas as respostas web.
     | csp_modo — off, report-only ou enforce. A CSP é aplicada apenas às rotas
-    | do Core. O valor seguro por omissão é report-only; só promover para
-    | enforce depois de validar as páginas Core em navegadores reais e rever
-    | os relatórios de violação. Os restantes módulos ficam fora desta fase.
+    | do Core. O padrão passa a enforce após a migração das páginas Core para
+    | recursos externos. Monitorizar os relatórios CSP e corrigir bloqueios.
+    | Os restantes módulos ficam fora desta fase.
     |
     */
     'seguranca' => [
         'cabecalhos' => (bool) env('CORE_CABECALHOS_SEGURANCA', true),
-        'csp_modo' => env('CORE_CSP_MODO', 'report-only'),
+        'csp_modo' => env('CORE_CSP_MODO', 'enforce'),
     ],
 ];
