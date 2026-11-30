@@ -1,10 +1,10 @@
 <?php
 
-namespace Modules\\Core\\Http\\Middleware;
+namespace Modules\Core\Http\Middleware;
 
 use Closure;
-use Illuminate\\Http\\Request;
-use Symfony\\Component\\HttpFoundation\\Response;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Cabeçalhos de segurança em todas as respostas do grupo 'web'.
