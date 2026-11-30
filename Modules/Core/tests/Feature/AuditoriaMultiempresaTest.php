@@ -2,7 +2,7 @@
 
 namespace Modules\Core\Tests\Feature;
 
-use DomainException;
+use DomainException;\nuse Illuminate\\Auth\\Access\\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Core\Exceptions\TenantNaoEncontradoException;
 use Modules\Core\Models\Activity;
