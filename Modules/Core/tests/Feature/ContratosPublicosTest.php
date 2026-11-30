@@ -21,6 +21,8 @@ use Modules\Core\Services\ModuleRegistry;
 use Modules\Core\Services\TenantContext;
 use Modules\Core\Services\TenantManager;
 use Modules\Core\Services\TenantProvisionerRegistry;
+use Spatie\Permission\PermissionRegistrar;
+use Modules\Core\Services\TenantProvisionerRegistry;
 use Modules\Core\Support\Servico;
 use Tests\TestCase;
 
@@ -95,6 +97,42 @@ class ContratosPublicosTest extends TestCase
         $acesso = $this->app->make(FeatureAccessInterface::class);
 
         $this->assertFalse($acesso->servicoAtivo(Servico::Faturacao, 7));
+    }
+
+    public function test_provisionador_executa_no_tenant_proprio_e_restaura_contexto_anterior(): void
+    {
+        $tenant = $this->app->make(TenantManager::class);
+        $registrar = $this->app->make(PermissionRegistrar::class);
+        $observado = null;
+
+        $tenant->comEmpresa(10, function () use ($tenant, $registrar, &$observado): void {
+            $registrar->setPermissionsTeamId(10);
+
+            $registry = new TenantProvisionerRegistry;
+            $registry->register('teste', function (int $empresaId) use ($tenant, $registrar, &$observado): void {
+                $observado = [
+                    'empresa_id' => $empresaId,
+                    'tenant_id' => $tenant->id(),
+                    'bypass' => $tenant->emBypass(),
+                    'team_id' => $registrar->getPermissionsTeamId(),
+                ];
+            });
+
+            $registry->provision(20, ['teste']);
+
+            $this->assertSame(10, $tenant->id());
+            $this->assertSame(10, $registrar->getPermissionsTeamId());
+            $this->assertFalse($tenant->emBypass());
+        });
+
+        $this->assertSame([
+            'empresa_id' => 20,
+            'tenant_id' => 20,
+            'bypass' => false,
+            'team_id' => 20,
+        ], $observado);
+        $this->assertNull($tenant->id());
+        $this->assertNull($registrar->getPermissionsTeamId());
     }
 
     public function test_contexto_acompanha_o_tenant_ativo_e_a_limpeza(): void
