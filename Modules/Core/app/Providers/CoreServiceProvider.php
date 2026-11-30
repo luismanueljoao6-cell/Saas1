@@ -16,6 +16,7 @@ use Modules\Core\Console\Commands\ModulosCommand;
 use Modules\Core\Console\Commands\RecoverNotificationOutbox;
 use Modules\Core\Console\Commands\ResolveUnknownNotification;
 use Modules\Core\Console\Commands\RestaurarEmpresaCommand;
+use Modules\Core\Console\Commands\SincronizarPermissoesCommand;
 use Modules\Core\Contracts\AuditLoggerInterface;
 use Modules\Core\Contracts\AuthorizationInterface;
 use Modules\Core\Contracts\FeatureAccessInterface;
@@ -105,6 +106,7 @@ class CoreServiceProvider extends ServiceProvider
             RestaurarEmpresaCommand::class,
             ModulosCommand::class,
             AutorizacaoMatrizCommand::class,
+            SincronizarPermissoesCommand::class,
         ]);
         $this->registerMiddlewareAliases();
         $this->registerMenuItems();
