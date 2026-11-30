@@ -42,6 +42,27 @@ function inicializarMenuCore() {
     });
 }
 
+function inicializarConvitesCore() {
+    const raiz = document.querySelector('[data-core-convite]');
+    if (!raiz) return;
+
+    const botao = raiz.querySelector('[data-core-convite-toggle]');
+    const formulario = raiz.querySelector('[data-core-convite-form]');
+    const rotulo = raiz.querySelector('[data-core-convite-label]');
+    if (!botao || !formulario || !rotulo) return;
+
+    const definirAberto = (aberto) => {
+        formulario.hidden = !aberto;
+        botao.setAttribute('aria-expanded', String(aberto));
+        rotulo.textContent = aberto ? '− Fechar' : '+ Convidar utilizador';
+    };
+
+    definirAberto(raiz.dataset.inicialAberto === 'true');
+    botao.addEventListener('click', () => {
+        definirAberto(formulario.hidden);
+    });
+}
+
 function inicializarSelecaoServicos() {
     const grupo = document.querySelector('[data-core-servicos]');
     if (!grupo) return;
@@ -102,3 +123,4 @@ document.addEventListener('submit', (evento) => {
 
 inicializarMenuCore();
 inicializarSelecaoServicos();
+inicializarConvitesCore();
