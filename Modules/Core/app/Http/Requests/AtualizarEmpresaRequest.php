@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
+use Modules\Core\Support\Acesso;
+use Modules\Core\Support\PapeisCore;
 
 class AtualizarEmpresaRequest extends FormRequest
 {
@@ -19,7 +21,7 @@ class AtualizarEmpresaRequest extends FormRequest
         return $utilizador !== null
             && $empresa !== null
             && (int) $utilizador->empresa_id === (int) $empresa->id
-            && $utilizador->hasRole('Administrador');
+            && Acesso::pode($utilizador, PapeisCore::EMPRESA_GERIR);
     }
 
     public function rules(): array
