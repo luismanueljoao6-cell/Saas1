@@ -12,7 +12,7 @@ PR de trabalho: #89 (`core/04-empresas-provisionamento`).
 | Credenciais de API de um utilizador desativado | Mantinham-se | Revogadas ao desativar (5) |
 | Provisionamento ao ativar serviços | Falha de um provisionador desfazia tudo mas o administrador via um erro 500 | Falha registada com contexto e mensagem clara; serviços inalterados (2) |
 | `core:provisionar-servicos` | Módulo a módulo sem transação: falha no módulo B deixava o que o A criou | Tudo-ou-nada por empresa; continua nas restantes; mostra a causa real (2) |
-| Provisionadores idempotentes | Declarado, sem prova | Testado com os provisionadores reais; o registry avisa no log se uma chave é registada duas vezes (4) |
+| Provisionadores idempotentes | Declarado, sem prova | Testado com os provisionadores reais; o registry rejeita chaves duplicadas com `LogicException`, sem substituir o callback original (4) |
 | Eliminação lógica e restauro da empresa | `SoftDeletes` no model, mas nada eliminava/restaurava e os utilizadores de uma empresa eliminada continuavam a entrar | `CicloDeVidaEmpresaService` (idempotente, linha bloqueada, só mexe em `deleted_at`); comandos `core:empresa-eliminar --confirmar` e `core:empresa-restaurar`; o middleware `tenant` termina a sessão (web) ou responde 403 (API); o login recusa a palavra-passe certa de empresa eliminada (3) |
 | Convites de uma empresa eliminada | A página `/convite/{token}` dava erro 500 (a relação `empresa()` vem a `null`) | 404 com a mensagem única de convite inválido; aceitação recusada; voltam a valer ao restaurar a empresa (5) |
 | Registo de empresa | Transação única (empresa, administrador, papel, serviços, provisionadores) | Sem alterações; registo repetido com o mesmo NIF falha sem deixar nada para trás (teste, 4) |
