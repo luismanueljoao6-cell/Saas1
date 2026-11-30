@@ -51,23 +51,23 @@ class CabecalhosDeSeguranca
             }
 
             if (in_array($modoCsp, ['report-only', 'enforce'], true)) {
-            $politica = implode('; ', [
-                "default-src 'self'",
-                "base-uri 'self'",
-                "form-action 'self'",
-                "frame-ancestors 'self'",
-                "object-src 'none'",
-                "script-src 'self' https://cdn.jsdelivr.net",
-                "style-src 'self' https://fonts.bunny.net",
-                "font-src 'self' https://fonts.bunny.net data:",
-                "img-src 'self' data: blob:",
-                "connect-src 'self'",
-                'report-uri /api/csp-report',
-            ]);
+                $politica = implode('; ', [
+                    "default-src 'self'",
+                    "base-uri 'self'",
+                    "form-action 'self'",
+                    "frame-ancestors 'self'",
+                    "object-src 'none'",
+                    "script-src 'self' https://cdn.jsdelivr.net",
+                    "style-src 'self' https://fonts.bunny.net",
+                    "font-src 'self' https://fonts.bunny.net data:",
+                    "img-src 'self' data: blob:",
+                    "connect-src 'self'",
+                    'report-uri /api/csp-report',
+                ]);
 
-            $nomeCsp = $modoCsp === 'enforce'
-                ? 'Content-Security-Policy'
-                : 'Content-Security-Policy-Report-Only';
+                $nomeCsp = $modoCsp === 'enforce'
+                    ? 'Content-Security-Policy'
+                    : 'Content-Security-Policy-Report-Only';
 
                 $cabecalhos[$nomeCsp] = $politica;
             }

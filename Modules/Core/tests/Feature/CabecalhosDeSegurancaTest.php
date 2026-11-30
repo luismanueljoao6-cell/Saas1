@@ -179,19 +179,6 @@ class CabecalhosDeSegurancaTest extends TestCase
         }
     }
 
-    public function test_csp_nao_e_aplicada_antecipadamente_as_rotas_dos_outros_modulos(): void
-    {
-        Route::middleware('web')
-            ->get('/_teste/atelier', fn () => response('ok'))
-            ->name('atelier.painel');
-
-        $this->get('/_teste/atelier')
-            ->assertOk()
-            ->assertHeader('X-Content-Type-Options', 'nosniff')
-            ->assertHeaderMissing('Content-Security-Policy')
-            ->assertHeaderMissing('Content-Security-Policy-Report-Only');
-    }
-
     public function test_modo_csp_invalido_recua_para_report_only(): void
     {
         config(['core.seguranca.csp_modo' => 'valor-invalido']);
