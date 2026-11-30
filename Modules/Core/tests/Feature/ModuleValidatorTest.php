@@ -1,12 +1,12 @@
 <?php
 
-namespace Modules\\Core\\Tests\\Feature;
+namespace Modules\Core\Tests\Feature;
 
-use Illuminate\\Container\\Container;
-use Modules\\Core\\Contracts\\ModuleValidatorInterface;
-use Modules\\Core\\Services\\ModuleValidator;
-use Modules\\Core\\Services\\TenantProvisionerRegistry;
-use Tests\\TestCase;
+use Illuminate\Container\Container;
+use Modules\Core\Contracts\ModuleValidatorInterface;
+use Modules\Core\Services\ModuleValidator;
+use Modules\Core\Services\TenantProvisionerRegistry;
+use Tests\TestCase;
 
 class ModuleValidatorTest extends TestCase
 {
