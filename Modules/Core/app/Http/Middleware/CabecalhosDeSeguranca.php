@@ -55,6 +55,7 @@ class CabecalhosDeSeguranca
                 "font-src 'self' https://fonts.bunny.net data:",
                 "img-src 'self' data: blob:",
                 "connect-src 'self'",
+                'report-uri /api/csp-report',
             ]);
 
             $nomeCsp = $modoCsp === 'enforce'

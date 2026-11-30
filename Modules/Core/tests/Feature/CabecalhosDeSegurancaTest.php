@@ -3,6 +3,7 @@
 namespace Modules\Core\Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
@@ -40,7 +41,69 @@ class CabecalhosDeSegurancaTest extends TestCase
         $this->assertStringContainsString("script-src 'self' https://cdn.jsdelivr.net", $politica);
         $this->assertStringNotContainsString("'unsafe-inline'", $politica);
         $this->assertStringNotContainsString("'unsafe-eval'", $politica);
+        $this->assertStringContainsString('report-uri /api/csp-report', $politica);
         $this->assertFalse($resposta->headers->has('Content-Security-Policy'));
+    }
+
+    public function test_endpoint_de_relatorios_csp_aceita_e_regista_violacoes_sem_expor_payload_completo(): void
+    {
+        Log::shouldReceive('notice')
+            ->once()
+            ->withArgs(fn ($mensagem, $contexto) => $mensagem === 'Violação de Content Security Policy reportada pelo browser.'
+                && $contexto['violacao']['violated-directive'] === 'script-src'
+                && $contexto['violacao']['blocked-uri'] === 'https://exemplo.test/recurso');
+
+        $this->postJson('/api/csp-report', [
+            'csp-report' => [
+                'violated-directive' => 'script-src',
+                'blocked-uri' => 'https://exemplo.test/recurso?token=nao-registar#fragmento',
+                'document-uri' => 'https://app.test/pagina?informacao=privada',
+                'script-sample' => 'conteudo que nao deve ser registado',
+            ],
+        ])->assertNoContent();
+    }
+
+    public function test_endpoint_csp_aceita_o_content_type_enviado_pelo_navegador(): void
+    {
+        Log::shouldReceive('notice')
+            ->once()
+            ->withArgs(fn ($mensagem, $contexto) => $mensagem === 'Violação de Content Security Policy reportada pelo browser.'
+                && $contexto['violacao']['violated-directive'] === 'style-src'
+                && $contexto['violacao']['blocked-uri'] === 'https://cdn.exemplo.test/estilo.css');
+
+        $corpo = json_encode([
+            'csp-report' => [
+                'violated-directive' => 'style-src',
+                'blocked-uri' => 'https://cdn.exemplo.test/estilo.css?segredo=nao-registar',
+            ],
+        ], JSON_THROW_ON_ERROR);
+
+        $this->call('POST', '/api/csp-report', [], [], [], [
+            'CONTENT_TYPE' => 'application/csp-report',
+        ], $corpo)->assertNoContent();
+    }
+
+    public function test_endpoint_csp_ignora_payloads_invalidos_e_limita_tamanho(): void
+    {
+        $this->postJson('/api/csp-report', ['outro-formato' => []])->assertNoContent();
+
+        $this->call('POST', '/api/csp-report', [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+        ], str_repeat('x', 16_385))->assertStatus(413);
+    }
+
+    public function test_endpoint_csp_nao_regista_json_malformado_ou_estrutura_desconhecida(): void
+    {
+        Log::shouldReceive('notice')->never();
+
+        $this->call('POST', '/api/csp-report', [], [], [], [
+            'CONTENT_TYPE' => 'application/csp-report',
+        ], '{json-invalido')->assertNoContent();
+
+        $this->call('POST', '/api/csp-report', [], [], [], [
+            'CONTENT_TYPE' => 'application/csp-report',
+        ], json_encode(['formato-desconhecido' => []], JSON_THROW_ON_ERROR))
+            ->assertNoContent();
     }
 
     public function test_modo_csp_invalido_recua_para_report_only(): void
