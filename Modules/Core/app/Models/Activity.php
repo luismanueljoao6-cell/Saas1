@@ -70,9 +70,4 @@ class Activity extends SpatieActivity
     {
         return $query->where('escopo', 'empresa')->where('empresa_id', $empresaId);
     }
-
-    public function scopeDaPlataforma(Builder $query): Builder
-    {
-        return $query->where('escopo', 'plataforma')->whereNull('empresa_id');
-    }
 }
