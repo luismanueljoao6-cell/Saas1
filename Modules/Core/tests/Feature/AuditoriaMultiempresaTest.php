@@ -77,6 +77,27 @@ class AuditoriaMultiempresaTest extends TestCase
         app(AuditLogger::class)->record('Tentativa cruzada', [], $empresaB);
     }
 
+    public function test_eventos_automaticos_com_tenants_em_conflito_ficam_legados(): void
+    {
+        $empresaA = $this->empresa('Empresa autora');
+        $empresaB = $this->empresa('Empresa do assunto');
+        $utilizador = User::factory()->create([
+            'empresa_id' => $empresaA->id,
+        ]);
+
+        activity('core')
+            ->performedOn($empresaB)
+            ->causedBy($utilizador)
+            ->log('Evento entre empresas');
+
+        $atividade = Activity::query()
+            ->where('description', 'Evento entre empresas')
+            ->sole();
+
+        $this->assertNull($atividade->empresa_id);
+        $this->assertSame('legado', $atividade->escopo);
+    }
+
     public function test_eventos_automaticos_da_empresa_sao_associados_a_propria_empresa(): void
     {
         $empresa = $this->empresa('Empresa auditada');
