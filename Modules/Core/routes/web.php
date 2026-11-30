@@ -136,19 +136,27 @@ Route::middleware(['auth', 'tenant', 'subscricao.ativa'])->group(function () {
     Route::get('/painel', PainelController::class)->name('core.painel');
 
     Route::get('/empresas/{empresa}/definicoes', [EmpresaController::class, 'editar'])
+        ->middleware('acesso:core.empresa.gerir')
         ->name('core.empresa.editar');
     Route::put('/empresas/{empresa}', [EmpresaController::class, 'atualizar'])
+        ->middleware('acesso:core.empresa.gerir')
         ->name('core.empresa.atualizar');
 
-    Route::middleware('papel:Administrador')->group(function () {
+    Route::middleware('acesso:core.servicos.gerir')->group(function () {
         Route::get('/servicos', [ServicoController::class, 'index'])->name('core.servicos.index');
         Route::put('/servicos', [ServicoController::class, 'atualizar'])->name('core.servicos.atualizar');
     });
 
-    Route::get('/utilizadores', [UtilizadorController::class, 'index'])->name('core.utilizadores.index');
-    Route::post('/utilizadores', [UtilizadorController::class, 'store'])->name('core.utilizadores.store');
+    Route::get('/utilizadores', [UtilizadorController::class, 'index'])
+        ->middleware('acesso:core.utilizadores.ver')
+        ->name('core.utilizadores.index');
+    Route::post('/utilizadores', [UtilizadorController::class, 'store'])
+        ->middleware('acesso:core.utilizadores.convidar')
+        ->name('core.utilizadores.store');
     Route::post('/utilizadores/convites/{convite}/revogar', [UtilizadorController::class, 'revogarConvite'])
+        ->middleware('acesso:core.utilizadores.convidar')
         ->name('core.convites.revogar');
     Route::post('/utilizadores/{utilizador}/alternar-ativo', [UtilizadorController::class, 'alternarAtivo'])
+        ->middleware('acesso:core.utilizadores.gerir')
         ->name('core.utilizadores.alternar-ativo');
 });

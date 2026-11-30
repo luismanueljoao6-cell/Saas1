@@ -39,8 +39,8 @@ class Navegacao
                 'itens' => [
                     ['rota' => 'core.painel', 'rotulo' => 'Dashboard geral', 'icone' => 'painel', 'ativo' => 'core.painel'],
                     ['rota' => 'core.empresa.editar', 'rotulo' => 'Definições da empresa', 'icone' => 'empresa', 'ativo' => 'core.empresa.*', 'params' => [$empresa?->id]],
-                    ['rota' => 'core.utilizadores.index', 'rotulo' => 'Utilizadores e papéis', 'icone' => 'utilizadores', 'ativo' => 'core.utilizadores.*', 'admin' => true],
-                    ['rota' => 'core.servicos.index', 'rotulo' => 'Serviços contratados', 'icone' => 'pacote', 'ativo' => 'core.servicos.*', 'admin' => true],
+                    ['rota' => 'core.utilizadores.index', 'rotulo' => 'Utilizadores e papéis', 'icone' => 'utilizadores', 'ativo' => 'core.utilizadores.*', 'acesso' => PapeisCore::UTILIZADORES_VER],
+                    ['rota' => 'core.servicos.index', 'rotulo' => 'Serviços contratados', 'icone' => 'pacote', 'ativo' => 'core.servicos.*', 'acesso' => PapeisCore::SERVICOS_GERIR],
                 ],
             ],
             [
@@ -100,6 +100,10 @@ class Navegacao
                 $disponivel = Route::has($item['rota']) && ! in_array(null, $params, true);
 
                 if (($item['admin'] ?? false) && ! $administrador) {
+                    continue;
+                }
+
+                if (! empty($item['acesso']) && ! Acesso::pode($utilizador, $item['acesso'])) {
                     continue;
                 }
 
