@@ -64,7 +64,6 @@ class AuditoriaMultiempresaTest extends TestCase
         $this->assertSame(3, $atividade->getProperty('detalhes.quantidade'));
     }
 
-
     public function test_evento_manual_preserva_descricao_log_name_assunto_e_autor(): void
     {
         $empresa = $this->empresa('Empresa com auditoria');
