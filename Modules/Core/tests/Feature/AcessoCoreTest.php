@@ -1,22 +1,22 @@
 <?php
 
-namespace Modules\Core\Tests\Feature;
+namespace Modules\\Core\\Tests\\Feature;
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Notification;
-use Modules\Core\Models\Empresa;
-use Modules\Core\Models\User;
-use Modules\Core\Support\Acesso;
-use Modules\Core\Support\PapeisCore;
-use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
-use Spatie\Permission\PermissionRegistrar;
-use Tests\TestCase;
+use Illuminate\\Foundation\\Testing\\RefreshDatabase;
+use Illuminate\\Support\\Facades\\Mail;
+use Illuminate\\Support\\Facades\\Notification;
+use Modules\\Core\\Models\\Empresa;
+use Modules\\Core\\Models\\User;
+use Modules\\Core\\Support\\Acesso;
+use Modules\\Core\\Support\\PapeisCore;
+use Spatie\\Permission\\Models\\Permission;
+use Spatie\\Permission\\Models\\Role;
+use Spatie\\Permission\\PermissionRegistrar;
+use Tests\\TestCase;
 
 /**
  * Passo 3 do CORE-05: o Core decide por permissão, com o papel Administrador
- * como fallback transitório (ver Support\Acesso).
+ * como fallback transitório (ver Support\\Acesso).
  */
 class AcessoCoreTest extends TestCase
 {
@@ -129,14 +129,22 @@ class AcessoCoreTest extends TestCase
         $this->assertFalse(Acesso::pode(null, PapeisCore::SERVICOS_GERIR));
     }
 
-    public function test_verificar_falha_ate_as_permissoes_serem_sincronizadas(): void
+    public function test_verificar_permissoes_funciona_com_contexto_spatie_inicialmente_limpo(): void
     {
         [$empresa] = $this->utilizador('610000009', 'Administrador');
+        $registrar = app(PermissionRegistrar::class);
+
+        // Simula exatamente o arranque de um comando Artisan independente.
+        $registrar->setPermissionsTeamId(null);
+        $registrar->forgetCachedPermissions();
 
         $this->artisan('core:permissoes-verificar')->assertFailed();
+        $this->assertNull($registrar->getPermissionsTeamId());
 
         PapeisCore::provisionar($empresa->id);
+        $this->assertNull($registrar->getPermissionsTeamId());
 
         $this->artisan('core:permissoes-verificar')->assertSuccessful();
+        $this->assertNull($registrar->getPermissionsTeamId());
     }
 }
