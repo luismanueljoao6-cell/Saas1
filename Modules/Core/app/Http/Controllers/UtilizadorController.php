@@ -184,7 +184,7 @@ class UtilizadorController extends Controller
     {
         $admin = $request->user();
 
-        abort_unless($admin->id !== $utilizador->id, 403);
+        abort_unless($admin->isNot($utilizador), 403);
         abort_unless((int) $admin->empresa_id === (int) $utilizador->empresa_id, 403);
 
         DB::transaction(function () use ($admin, $utilizador) {
