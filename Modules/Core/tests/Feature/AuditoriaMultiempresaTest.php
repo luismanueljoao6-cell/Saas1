@@ -45,6 +45,8 @@ class AuditoriaMultiempresaTest extends TestCase
                 'otp_code' => '123456',
                 'telefone' => '+244900000000',
                 'morada' => 'Morada privada',
+                'email_contacto' => 'valor-de-teste',
+                'telefone_contacto' => 'valor-de-teste',
                 'quantidade' => 3,
             ],
         ]);
@@ -61,6 +63,8 @@ class AuditoriaMultiempresaTest extends TestCase
         $this->assertArrayNotHasKey('otp_code', $atividade->getProperty('detalhes'));
         $this->assertArrayNotHasKey('telefone', $atividade->getProperty('detalhes'));
         $this->assertArrayNotHasKey('morada', $atividade->getProperty('detalhes'));
+        $this->assertArrayNotHasKey('email_contacto', $atividade->getProperty('detalhes'));
+        $this->assertArrayNotHasKey('telefone_contacto', $atividade->getProperty('detalhes'));
         $this->assertSame(3, $atividade->getProperty('detalhes.quantidade'));
     }
 
