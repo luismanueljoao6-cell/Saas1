@@ -8,6 +8,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Atelier\Services\CrmService;
 use Modules\Atelier\Services\Notificacoes\NotificadorClienteService;
@@ -17,15 +18,9 @@ use Modules\Core\Services\TenantManager;
 use Throwable;
 
 /**
- * Único gatilho de CRM verdadeiramente AUTOMÁTICO (requisito D.1: "Mensagens
- * automáticas em datas comemorativas") — corre uma vez por dia. As
- * promoções sazonais e a reativação de inativos são, de propósito,
- * campanhas manuais (ver Admin\CampanhaController) e não entram aqui.
- *
- * Só processa empresas com acesso ativo E com o serviço atelier contratado,
- * só envia a clientes com consentimento de marketing (CrmService) e nunca
- * envia duas vezes ao mesmo cliente no mesmo dia (um retry da fila ou uma
- * segunda execução não duplica a mensagem).
+ * Descobre globalmente apenas IDs de empresas. Toda a leitura e operação
+ * de negócio subsequente decorre dentro de comEmpresa(), incluindo o team
+ * do Spatie Permission.
  */
 class VerificarAniversariosJob implements ShouldQueue
 {
@@ -40,37 +35,60 @@ class VerificarAniversariosJob implements ShouldQueue
         NotificadorClienteService $notificador,
         PortalLinkService $linkService,
     ): void {
-        $tenantManager->semTenant(function () use ($crmService, $notificador, $linkService) {
-            Empresa::query()->chunkById(100, function ($empresas) use ($crmService, $notificador, $linkService) {
-                foreach ($empresas as $empresa) {
-                    if (! $empresa->temAcesso() || ! $empresa->temServico('atelier')) {
-                        continue;
-                    }
+        DB::table('empresas')
+            ->select('id')
+            ->orderBy('id')
+            ->chunkById(200, function ($empresas) use ($tenantManager, $crmService, $notificador, $linkService): void {
+                foreach ($empresas as $registo) {
+                    $empresaId = (int) $registo->id;
 
                     try {
-                        foreach ($crmService->aniversariantesHoje($empresa->id) as $cliente) {
-                            $chave = "atelier:aniversario:{$empresa->id}:{$cliente->id}:".now()->format('Y-m-d');
+                        $tenantManager->comEmpresa($empresaId, function () use (
+                            $empresaId,
+                            $crmService,
+                            $notificador,
+                            $linkService,
+                        ): void {
+                            $empresa = Empresa::query()->find($empresaId);
 
-                            // Cache::add é atómico: só quem o cria no dia envia.
-                            if (! Cache::add($chave, 1, now()->addDays(2))) {
-                                continue;
+                            if (! $empresa || ! $empresa->temAcesso() || ! $empresa->temServico('atelier')) {
+                                return;
                             }
 
-                            $notificador->notificar(
-                                $cliente,
-                                "Feliz Aniversário! — {$empresa->nome_comercial}",
-                                "Hoje é um dia especial! A equipa do {$empresa->nome_comercial} deseja-lhe um feliz aniversário."
-                                    ."\n\nPara deixar de receber estas mensagens: ".$linkService->gerarLinkCancelarMarketing($cliente),
-                            );
-                        }
+                            foreach ($crmService->aniversariantesHoje($empresaId) as $cliente) {
+                                $chave = "atelier:aniversario:{$empresaId}:{$cliente->id}:".now()->format('Y-m-d');
+
+                                // A reserva impede duplicados entre workers concorrentes.
+                                if (! Cache::add($chave, 1, now()->addDays(2))) {
+                                    continue;
+                                }
+
+                                try {
+                                    $notificador->notificar(
+                                        $cliente,
+                                        "Feliz Aniversário! — {$empresa->nome_comercial}",
+                                        "Hoje é um dia especial! A equipa do {$empresa->nome_comercial} deseja-lhe um feliz aniversário."
+                                            ."\n\nPara deixar de receber estas mensagens: ".$linkService->gerarLinkCancelarMarketing($cliente),
+                                    );
+                                } catch (Throwable $e) {
+                                    // A notificação legada não expõe um resultado final
+                                    // por canal; não removemos a reserva para evitar duplicar
+                                    // um envio cujo resultado possa ser desconhecido.
+                                    Log::error('Atelier: falha ao notificar aniversariante', [
+                                        'empresa_id' => $empresaId,
+                                        'cliente_id' => $cliente->id,
+                                        'erro' => $e->getMessage(),
+                                    ]);
+                                }
+                            }
+                        });
                     } catch (Throwable $e) {
                         Log::error('Atelier: falha ao processar aniversários da empresa', [
-                            'empresa_id' => $empresa->id,
+                            'empresa_id' => $empresaId,
                             'erro' => $e->getMessage(),
                         ]);
                     }
                 }
             });
-        });
     }
 }
