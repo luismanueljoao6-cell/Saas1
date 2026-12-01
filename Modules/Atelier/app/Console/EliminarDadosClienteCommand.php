@@ -79,6 +79,13 @@ class EliminarDadosClienteCommand extends Command
                 continue;
             }
 
+            // Os caminhos legados podem ainda estar referenciados por outro
+            // pedido/empresa. Só apagar quando nenhuma linha restante os utiliza.
+            if (DB::table('atelier_pedido_fotos')->where('caminho', $caminho)->exists()) {
+                $this->warn('Foto preservada porque o caminho ainda está associado a outro registo.');
+                continue;
+            }
+
             Storage::disk('local')->delete($caminho);
             Storage::disk('public')->delete($caminho);
         }
