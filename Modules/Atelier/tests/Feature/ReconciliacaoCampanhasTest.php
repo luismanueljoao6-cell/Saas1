@@ -140,6 +140,23 @@ class ReconciliacaoCampanhasTest extends TestCase
         $this->assertSame(CampanhaEnvio::ESTADO_FALHOU, $envioB->fresh()->estado);
     }
 
+    public function test_reconciliador_percorre_campanhas_para_alem_do_primeiro_lote(): void
+    {
+        $admin = $this->registarAtelier('500001101');
+        $ultima = null;
+
+        // Mais do que um lote: as campanhas no fim não podem ficar eternamente
+        // por reconciliar por causa de um limit fixo aplicado sempre ao início.
+        for ($i = 0; $i < 205; $i++) {
+            $ultima = $this->campanhaEmProcessamento($admin);
+        }
+
+        $fechadas = app(CampanhaReconciliador::class)->reconciliarEmProcessamento(200);
+
+        $this->assertSame(205, $fechadas);
+        $this->assertSame('enviada', $ultima->fresh()->estado);
+    }
+
     public function test_o_comando_nao_mexe_numa_campanha_que_um_job_esta_a_enviar(): void
     {
         [$campanha, $envio] = $this->campanhaComUmEnvio('500000971', NotificationOutbox::STATUS_ACCEPTED);
