@@ -40,7 +40,8 @@ class EliminarDadosClienteCommand extends Command
             return self::FAILURE;
         }
 
-        $this->warn('Vão ser eliminados, de forma irreversível: medidas, ficha de CRM/consentimento, fotos dos pedidos e registos de envio de campanhas.');
+        $this->warn('Vão ser eliminados, de forma irreversível: medidas, ficha de CRM/consentimento, fotos dos pedidos, registos de campanhas e notificações.');
+        $this->warn('As notificações automáticas do Atelier ficarão bloqueadas para este cliente até reativação explícita.');
         $this->line('Ficam intactos o cliente, os pedidos, as faturas e os recibos (retenção fiscal).');
 
         if (! $this->option('force') && ! $this->confirm('Continuar?')) {
@@ -62,6 +63,26 @@ class EliminarDadosClienteCommand extends Command
 
         try {
             DB::transaction(function () use ($empresaId, $clienteId, $pedidoIds, $campanhaIds): void {
+                // Serializa a eliminação com qualquer emissão de Outbox deste cliente.
+                $clienteBloqueio = DB::table('clientes')
+                    ->where('empresa_id', $empresaId)
+                    ->where('id', $clienteId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $clienteBloqueio) {
+                    throw new RuntimeException('Cliente deixou de existir nesta empresa.');
+                }
+
+                // O bloqueio é durável e só pode ser removido por ação explícita.
+                DB::table('atelier_notificacoes_bloqueios')->insertOrIgnore([
+                    'empresa_id' => $empresaId,
+                    'cliente_id' => $clienteId,
+                    'motivo' => 'dados_cliente_eliminados',
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
                 $idsNotificacoes = app(DadosNotificacaoCliente::class)->ids(
                     $empresaId,
                     $clienteId,
