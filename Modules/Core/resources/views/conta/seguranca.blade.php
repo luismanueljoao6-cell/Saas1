@@ -117,6 +117,17 @@
             @endif
         </section>
 
+        <section class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+            <h2 class="text-base font-semibold text-slate-900 dark:text-zinc-100">Tokens de API</h2>
+            <p class="mt-1 text-sm text-slate-500 dark:text-zinc-400">
+                Credenciais para apps e integrações. Exigem a verificação em dois passos ativa.
+            </p>
+            <a href="{{ route('core.seguranca.tokens.index') }}"
+               class="mt-4 inline-block rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-slate-700 dark:bg-zinc-100 dark:text-zinc-900">
+                Gerir tokens de API
+            </a>
+        </section>
+
         @include('core::conta._palavra-passe-e-sessoes')
     </div>
 @endsection

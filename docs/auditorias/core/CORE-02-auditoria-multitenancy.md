@@ -26,3 +26,10 @@ foram executados no Codespace (ver o PR). A base de dados é partilhada
 
 - Concorrência entre empresas em MySQL (existe `tests/Support/ProcessosConcorrentes.php`; não foi executado por quem escreveu este documento).
 - Comportamento em Octane: o Octane não está instalado.
+
+## Estado atual (2026-12-01)
+
+- Lacunas 1, 3 e 4 (jobs por empresa com `comEmpresa()`, prefixo de empresa nos uploads do Atelier,
+  revisão dos `withoutGlobalScopes`) estão a ser tratadas na CORE-07 (PR #131, em rascunho, ainda não integrado).
+- Lacuna 2 continua por decidir: medir os avisos de `CORE_TENANT_ESCRITAS_SEM_CONTEXTO` em staging
+  antes de passar a `bloquear`. O valor por omissão continua `avisar`.

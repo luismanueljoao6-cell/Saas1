@@ -52,6 +52,10 @@ public function notificar(string $destino): void
 - O grupo `web` inclui `AuthenticateSession`: mudar a palavra-passe termina as outras sessões.
 - `CORE_CABECALHOS_SEGURANCA=false` desliga os cabeçalhos de segurança (omissão: ligados).
 - Estado, decisões e riscos residuais: `docs/auditorias/core-03-autenticacao.md`.
+- Sessões por dispositivo: `conta/seguranca` lista as sessões da conta (IP, navegador, última atividade) e termina uma de cada vez com a palavra-passe (`core.seguranca.sessoes.revogar`). Exige `SESSION_DRIVER=database`.
+- Reposição administrativa do 2FA: `core.utilizadores.repor-2fa` (permissão `core.utilizadores.gerir`). Pede a palavra-passe do administrador, revoga os tokens de API do alvo e, com sessões em base de dados, as sessões web dele.
+- Rotação da `APP_KEY`: os códigos 2FA aceitam as chaves anteriores indicadas em `APP_PREVIOUS_KEYS`. Perder a chave antiga continua a inutilizar o que já estava cifrado com ela.
+- CSP (`CORE_CSP_MODO`: `off`, `report-only` ou `enforce`; omissão `enforce`): aplica-se **só às rotas do Core** (nomes `core.*`, `password.*`, `verification.*` e controladores do Core). As páginas dos outros módulos ainda têm scripts inline e Alpine e ficam fora. As violações vão para `POST /api/csp-report`. Se algo for bloqueado, define `CORE_CSP_MODO=report-only`.
 
 ## Ciclo de vida da empresa (CORE-04)
 
@@ -69,6 +73,33 @@ provisionadores. `php artisan core:modulos` mostra o estado e falha se houver in
 Um módulo que acompanha o serviço de outro (o Armazém acompanha a Faturação) regista o
 provisionador com a sua chave e indica o serviço no 3.º argumento de `register()` (`servico:`).
 
+## Autorização (CORE-05)
+
+- Spatie Permission com Teams: os **papéis são por empresa** (`empresa_id`) e as permissões são globais. O que o Administrador da empresa A tem nunca vale na B.
+- Permissões do Core (`PapeisCore::PERMISSOES`): `core.empresa.gerir`, `core.servicos.gerir`, `core.utilizadores.ver`, `core.utilizadores.convidar` e `core.utilizadores.gerir`. São dadas ao papel Administrador no registo da empresa (`PapeisCore::provisionar`, aditivo e idempotente).
+- Rotas e menu do Core usam `acesso:<permissão>` (`Support\Acesso`). **Transitório:** `Acesso::pode()` aceita a permissão **ou** o papel Administrador, para não deixar sem acesso as empresas anteriores às permissões. O fallback sai no passo 3b.
+- Comandos: `core:autorizacao-matriz` (inventário das rotas autenticadas e da verificação declarada na rota; `--atualizar-baseline` regenera `tests/Fixtures/autorizacao-baseline.json`, uma catraca que só deixa o número de rotas sem permissão descer), `core:permissoes-sincronizar [--empresa=ID]` (aditivo, para empresas existentes) e `core:permissoes-verificar` (só leitura).
+- Código novo de módulos: preferir `permission:<módulo>.<ação>` ou `can:` a autorizar só pelo nome do papel.
+- Estado e plano: `docs/auditorias/core-05-autorizacao.md`.
+
+## API (CORE-06)
+
+Convenções para módulos em `docs/api.md`. O que o Core já expõe:
+
+| Rota | Para quê |
+|---|---|
+| `GET /api/core/empresa` | Dados básicos da empresa do utilizador (`auth:sanctum`, `tenant`, `throttle:api`). |
+| `GET /api/core/tokens` | Lista os tokens da própria conta (sem o segredo). |
+| `POST /api/core/tokens` | Emite um token: 2FA ativo, palavra-passe atual e código TOTP, 5 pedidos por minuto. O segredo só aparece uma vez. |
+| `DELETE /api/core/tokens` e `/{id}` | Revoga todos os tokens ou um, sempre da própria conta. |
+| `/conta/seguranca/tokens` (web) | A mesma emissão e gestão pela interface, com sessão (`core.seguranca.tokens.*`). **É por aqui que se obtém o primeiro token**: o grupo `api` não tem sessão e `POST /api/core/tokens` exige já um token. |
+
+- As regras de emissão estão num só sítio: `Services\ApiTokenService`. As abilities são as permissões efetivas do utilizador na empresa; o cliente nunca as escolhe.
+- Configuração: `SANCTUM_TOKEN_PREFIX` (omissão `saas1_`), `SANCTUM_EXPIRATION` (expiração global, desligada) e `CORE_API_TOKEN_EXPIRATION_DAYS` (validade dos tokens novos: 30 por omissão, entre 1 e 365).
+- Rotas de negócio da API: `auth:sanctum`, `tenant`, `throttle:api` (60 por minuto por utilizador) e `api.permissao:<permissão>`, que exige a permissão atual **e** a ability explícita no token.
+- Os tokens são revogados ao alterar a palavra-passe, terminar as outras sessões, ativar ou desativar o 2FA, repor o 2FA e desativar o utilizador.
+- Estado e decisões: `docs/auditorias/core-06-api.md`.
+
 ## Ainda por fazer neste módulo
 
 Os contratos públicos de autorização, catálogo de módulos e auditoria foram
@@ -76,3 +107,10 @@ acrescentados após revisão das APIs instaladas (Spatie Permission, Nwidart e
 Spatie Activitylog). O catálogo é deliberadamente somente de leitura; a
 ativação/desativação de módulos exige um fluxo administrativo próprio, com
 validação de dependências e impacto operacional.
+
+Em aberto por fase (detalhe em `docs/auditorias/`):
+
+- **CORE-02:** decidir o modo `bloquear` para escritas sem contexto (`CORE_TENANT_ESCRITAS_SEM_CONTEXTO`); jobs por empresa e uploads do Atelier seguem na CORE-07 (PR #131).
+- **CORE-03:** CSP nas páginas dos outros módulos e validação no browser; 2FA obrigatório por papel ou empresa; o registo e os convites ainda revelam se um e-mail já tem conta.
+- **CORE-05:** passo 3b (retirar o fallback de Administrador em `Acesso`, depois de `core:permissoes-verificar` passar em cada ambiente), Policies do Core, testes da cache do Spatie e migração dos módulos de `papel:` para `permission:`.
+- **CORE-06:** versionar a API (`/api/v1`), DTOs e eventos entre módulos e a primeira rota de negócio com `api.permissao`.
