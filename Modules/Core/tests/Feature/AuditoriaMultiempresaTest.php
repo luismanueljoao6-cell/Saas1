@@ -9,6 +9,7 @@ use Modules\Core\Exceptions\TenantNaoEncontradoException;
 use Modules\Core\Models\Activity;
 use Modules\Core\Models\Empresa;
 use Modules\Core\Models\User;
+use Modules\Core\Models\Scopes\ActivityTenantScope;
 use Modules\Core\Services\AuditActivityQuery;
 use Modules\Core\Services\AuditLogger;
 use Modules\Core\Services\PlatformAuditLogger;
@@ -61,7 +62,7 @@ class AuditoriaMultiempresaTest extends TestCase
             ],
         ]);
 
-        $atividade = Activity::query()->where('description', 'Alteração de configuração')->sole();
+        $atividade = Activity::withoutGlobalScope(ActivityTenantScope::class)->where('description', 'Alteração de configuração')->sole();
 
         $this->assertSame($empresa->id, $atividade->empresa_id);
         $this->assertSame('empresa', $atividade->escopo);
@@ -99,7 +100,7 @@ class AuditoriaMultiempresaTest extends TestCase
             'core.empresas',
         );
 
-        $atividade = Activity::query()
+        $atividade = Activity::withoutGlobalScope(ActivityTenantScope::class)
             ->where('description', 'Atualização de dados da empresa')
             ->sole();
 
@@ -117,11 +118,11 @@ class AuditoriaMultiempresaTest extends TestCase
     {
         app(AuditLogger::class)->record('Evento sem contexto');
 
-        $atividade = Activity::query()->where('description', 'Evento sem contexto')->sole();
+        $atividade = Activity::withoutGlobalScope(ActivityTenantScope::class)->where('description', 'Evento sem contexto')->sole();
 
         $this->assertNull($atividade->empresa_id);
         $this->assertSame('legado', $atividade->escopo);
-        $this->assertSame(0, Activity::query()->where('escopo', 'plataforma')->count());
+        $this->assertSame(0, Activity::withoutGlobalScope(ActivityTenantScope::class)->where('escopo', 'plataforma')->count());
     }
 
     public function test_nao_permite_registar_assunto_de_outra_empresa_no_contexto_atual(): void
@@ -148,7 +149,7 @@ class AuditoriaMultiempresaTest extends TestCase
             ->causedBy($utilizador)
             ->log('Evento entre empresas');
 
-        $atividade = Activity::query()
+        $atividade = Activity::withoutGlobalScope(ActivityTenantScope::class)
             ->where('description', 'Evento entre empresas')
             ->sole();
 
@@ -160,7 +161,7 @@ class AuditoriaMultiempresaTest extends TestCase
     {
         $empresa = $this->empresa('Empresa auditada');
 
-        $atividade = Activity::query()
+        $atividade = Activity::withoutGlobalScope(ActivityTenantScope::class)
             ->where('subject_type', $empresa->getMorphClass())
             ->where('subject_id', $empresa->getKey())
             ->latest('id')
@@ -179,7 +180,7 @@ class AuditoriaMultiempresaTest extends TestCase
             'empresa_id' => $empresa->id,
         ]);
 
-        $atividade = Activity::query()
+        $atividade = Activity::withoutGlobalScope(ActivityTenantScope::class)
             ->where('subject_type', $utilizador->getMorphClass())
             ->where('subject_id', $utilizador->getKey())
             ->latest('id')
@@ -189,6 +190,38 @@ class AuditoriaMultiempresaTest extends TestCase
         $this->assertSame($empresa->id, $atividade->empresa_id);
         $this->assertSame('empresa', $atividade->escopo);
         $this->assertArrayNotHasKey('email', $atividade->properties->toArray());
+    }
+
+
+    public function test_consulta_eloquent_direta_fica_limitada_ao_tenant_atual(): void
+    {
+        $empresaA = $this->empresa('Empresa A');
+        $empresaB = $this->empresa('Empresa B');
+        $tenant = $this->app->make(TenantManager::class);
+        $logger = app(AuditLogger::class);
+
+        $tenant->set((int) $empresaA->id);
+        $logger->record('Evento direto A');
+
+        $tenant->set((int) $empresaB->id);
+        $logger->record('Evento direto B');
+
+        $tenant->set((int) $empresaA->id);
+        $descricoes = Activity::query()->pluck('description')->all();
+
+        $this->assertContains('Evento direto A', $descricoes);
+        $this->assertNotContains('Evento direto B', $descricoes);
+    }
+
+    public function test_consulta_eloquent_direta_nao_expoe_eventos_sem_tenant(): void
+    {
+        $empresa = $this->empresa('Empresa sem contexto');
+        $this->app->make(TenantManager::class)->set((int) $empresa->id);
+        app(AuditLogger::class)->record('Evento privado');
+
+        $this->app->make(TenantManager::class)->clear();
+
+        $this->assertSame(0, Activity::query()->count());
     }
 
     public function test_consulta_disponibiliza_apenas_eventos_da_empresa_atual(): void
