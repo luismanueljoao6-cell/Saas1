@@ -4,6 +4,7 @@ namespace Modules\Core\Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\RateLimiter;
 use Modules\Core\Models\Empresa;
 use Modules\Core\Models\User;
 use Tests\TestCase;
@@ -58,7 +59,11 @@ class ApiCoreTest extends TestCase
     {
         [, $a] = $this->utilizador('630000003');
 
-        $this->assertStringStartsWith('saas1_', $a->createToken('teste')->plainTextToken);
+        $token = $a->createToken('teste')->plainTextToken;
+
+        $segredo = explode('|', $token, 2)[1] ?? '';
+
+        $this->assertStringStartsWith('saas1_', $segredo);
     }
 
     public function test_o_token_expira_ao_fim_da_validade_configurada(): void
@@ -78,6 +83,7 @@ class ApiCoreTest extends TestCase
     {
         [, $a] = $this->utilizador('630000005');
         $token = $a->createToken('teste')->plainTextToken;
+        RateLimiter::clear('u|'.$a->getAuthIdentifier());
 
         for ($i = 0; $i < 60; $i++) {
             $this->withToken($token)->getJson('/api/core/empresa')->assertOk();
@@ -92,6 +98,8 @@ class ApiCoreTest extends TestCase
         [, $b] = $this->utilizador('630000007');
         $tokenA = $a->createToken('dispositivo-a')->plainTextToken;
         $tokenB = $b->createToken('dispositivo-b')->plainTextToken;
+        RateLimiter::clear('u|'.$a->getAuthIdentifier());
+        RateLimiter::clear('u|'.$b->getAuthIdentifier());
 
         for ($i = 0; $i < 60; $i++) {
             $this->withToken($tokenA)->getJson('/api/core/empresa')->assertOk();
