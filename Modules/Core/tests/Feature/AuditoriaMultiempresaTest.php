@@ -44,7 +44,9 @@ class AuditoriaMultiempresaTest extends TestCase
             'empresa_id' => 999,
             'escopo' => 'plataforma',
             'password' => 'nao-registar',
+            'objeto_na_raiz' => (object) ['email' => 'privado@example.test'],
             'detalhes' => [
+                'objeto_interno' => (object) ['telefone' => '+244900000000'],
                 'access_token' => 'nao-registar',
                 'twoFactorSecret' => 'nao-registar',
                 'otp_code' => '123456',
@@ -63,6 +65,8 @@ class AuditoriaMultiempresaTest extends TestCase
         $this->assertArrayNotHasKey('empresa_id', $atividade->properties->toArray());
         $this->assertArrayNotHasKey('escopo', $atividade->properties->toArray());
         $this->assertArrayNotHasKey('password', $atividade->properties->toArray());
+        $this->assertArrayNotHasKey('objeto_na_raiz', $atividade->properties->toArray());
+        $this->assertArrayNotHasKey('objeto_interno', $atividade->getProperty('detalhes'));
         $this->assertArrayNotHasKey('access_token', $atividade->getProperty('detalhes'));
         $this->assertArrayNotHasKey('twoFactorSecret', $atividade->getProperty('detalhes'));
         $this->assertArrayNotHasKey('otp_code', $atividade->getProperty('detalhes'));
