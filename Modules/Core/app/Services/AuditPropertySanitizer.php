@@ -11,8 +11,16 @@ class AuditPropertySanitizer
         'nif',
         'email',
         'telefone',
+        'telemovel',
+        'celular',
+        'mobile',
+        'cellphone',
         'phone',
         'morada',
+        'endereco',
+        'logradouro',
+        'codigopostal',
+        'postalcode',
         'address',
     ];
 
