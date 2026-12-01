@@ -33,9 +33,17 @@ class AuditPropertySanitizer
                 continue;
             }
 
-            $resultado[$chave] = is_array($valor)
-                ? $this->sanitize($valor)
-                : $valor;
+            if (is_array($valor)) {
+                $resultado[$chave] = $this->sanitize($valor);
+
+                continue;
+            }
+
+            // Apenas valores JSON simples são aceites. Objetos, modelos Eloquent,
+            // recursos e outros tipos podem expor dados sensíveis ao serem serializados.
+            if ($valor === null || is_scalar($valor)) {
+                $resultado[$chave] = $valor;
+            }
         }
 
         return $resultado;
