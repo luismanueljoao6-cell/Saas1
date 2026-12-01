@@ -6,6 +6,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Modules\Core\Contracts\TenantContextInterface;
 use Modules\Core\Models\Activity;
+use Modules\Core\Models\Scopes\ActivityTenantScope;
 
 /**
  * Consultas separadas para o histórico de empresa e o histórico global.
@@ -46,7 +47,7 @@ class AuditActivityQuery
         $this->autorizarPlataforma();
         $perPage = max(1, min($perPage, 100));
 
-        return $this->tenantManager->semTenant(fn (): LengthAwarePaginator => Activity::query()
+        return $this->tenantManager->semTenant(fn (): LengthAwarePaginator => Activity::withoutGlobalScope(ActivityTenantScope::class)
             ->where('escopo', 'plataforma')
             ->whereNull('empresa_id')
             ->latest('created_at')
@@ -58,7 +59,7 @@ class AuditActivityQuery
     {
         $this->autorizarPlataforma();
 
-        return $this->tenantManager->semTenant(fn (): ?Activity => Activity::query()
+        return $this->tenantManager->semTenant(fn (): ?Activity => Activity::withoutGlobalScope(ActivityTenantScope::class)
             ->where('escopo', 'plataforma')
             ->whereNull('empresa_id')
             ->whereKey($activityId)
