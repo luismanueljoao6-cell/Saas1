@@ -4,6 +4,7 @@ namespace Modules\Atelier\Providers;
 
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Modules\Atelier\Console\EliminarDadosClienteCommand;
 use Modules\Atelier\Console\ExportarDadosClienteCommand;
@@ -39,6 +40,8 @@ class AtelierServiceProvider extends ServiceProvider
         $this->publishes([
             __DIR__.'/../../config/config.php' => config_path('atelier.php'),
         ], 'atelier-config');
+
+        Gate::define('atelier-gerir-pedidos', fn ($utilizador): bool => $utilizador->hasAnyRole(['Administrador', 'Secretária']));
 
         $this->registarMenu();
         $this->registarCanaisOutbox();
