@@ -1,11 +1,11 @@
 <?php
 
-namespace Modules\\Core\\Models\\Scopes;
+namespace Modules\Core\Models\Scopes;
 
-use Illuminate\\Database\\Eloquent\\Builder;
-use Illuminate\\Database\\Eloquent\\Model;
-use Illuminate\\Database\\Eloquent\\Scope;
-use Modules\\Core\\Contracts\\TenantContextInterface;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Scope;
+use Modules\Core\Contracts\TenantContextInterface;
 
 /**
  * Isola as leituras de auditoria por empresa e falha em segurança sem tenant.
