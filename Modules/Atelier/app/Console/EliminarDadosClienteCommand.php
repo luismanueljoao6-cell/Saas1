@@ -83,6 +83,7 @@ class EliminarDadosClienteCommand extends Command
             // pedido/empresa. Só apagar quando nenhuma linha restante os utiliza.
             if (DB::table('atelier_pedido_fotos')->where('caminho', $caminho)->exists()) {
                 $this->warn('Foto preservada porque o caminho ainda está associado a outro registo.');
+
                 continue;
             }
 
