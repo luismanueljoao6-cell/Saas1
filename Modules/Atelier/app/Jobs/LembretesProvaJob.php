@@ -99,6 +99,7 @@ class LembretesProvaJob implements ShouldQueue
                                         $chave,
                                         [
                                             'purpose' => 'atelier_prova_lembrete',
+                                            'cliente_id' => $cliente->id,
                                             'prova_id' => $prova->id,
                                             'agendamento' => $agendamento,
                                             'subject' => $assunto,
