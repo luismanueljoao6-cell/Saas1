@@ -140,7 +140,7 @@ class ApiCoreTest extends TestCase
             ->assertOk()
             ->assertJsonPath('id', $empresaB->id);
 
-        for ($i = 2; $i < 60; $i++) {
+        for ($i = 1; $i < 60; $i++) {
             $this->getJsonComToken($tokenA)->assertOk();
             $this->getJsonComToken($tokenB)->assertOk();
         }
