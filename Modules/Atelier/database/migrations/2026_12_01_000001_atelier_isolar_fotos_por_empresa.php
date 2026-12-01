@@ -1,9 +1,9 @@
 <?php
 
-use Illuminate\Database\Migrations\Migration;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\\Database\\Migrations\\Migration;
+use Illuminate\\Support\\Facades\\DB;
+use Illuminate\\Support\\Facades\\Log;
+use Illuminate\\Support\\Facades\\Storage;
 
 return new class extends Migration
 {
@@ -47,7 +47,7 @@ return new class extends Migration
                         ! str_starts_with($caminhoAntigo, 'atelier/pedidos/')
                         || $caminhoAntigo === 'atelier/pedidos/'
                         || str_starts_with($caminhoAntigo, '/')
-                        || preg_match('#(^|/)\.\.(/|$)#', $caminhoAntigo) === 1
+                        || preg_match('#(^|/)\\.\\.(/|$)#', $caminhoAntigo) === 1
                     ) {
                         throw new RuntimeException(
                             'A foto '.$foto->id.' tem um caminho fora do namespace histórico permitido.'
@@ -57,17 +57,19 @@ return new class extends Migration
                     $novoCaminho = $prefixoEmpresa.$caminhoAntigo;
 
                     try {
+                        $discoOrigem = $privado->exists($caminhoAntigo)
+                            ? $privado
+                            : ($legado->exists($caminhoAntigo) ? $legado : null);
+
+                        if ($discoOrigem === null) {
+                            throw new RuntimeException(
+                                'O ficheiro da foto '.$foto->id.' não existe em nenhum dos discos esperados.'
+                            );
+                        }
+
+                        $checksumOrigem = $this->checksum($discoOrigem, $caminhoAntigo);
+
                         if (! $privado->exists($novoCaminho)) {
-                            $discoOrigem = $privado->exists($caminhoAntigo)
-                                ? $privado
-                                : ($legado->exists($caminhoAntigo) ? $legado : null);
-
-                            if ($discoOrigem === null) {
-                                throw new RuntimeException(
-                                    'O ficheiro da foto '.$foto->id.' não existe em nenhum dos discos esperados.'
-                                );
-                            }
-
                             $stream = $discoOrigem->readStream($caminhoAntigo);
 
                             if (! is_resource($stream)) {
@@ -85,6 +87,14 @@ return new class extends Migration
                             }
                         }
 
+                        // Também valida destinos deixados por uma execução interrompida:
+                        // um ficheiro parcial nunca pode ser aceite só porque existe.
+                        if ($this->checksum($privado, $novoCaminho) !== $checksumOrigem) {
+                            throw new RuntimeException(
+                                'A cópia privada da foto '.$foto->id.' não corresponde ao ficheiro de origem.'
+                            );
+                        }
+
                         DB::table('atelier_pedido_fotos')
                             ->where('id', $foto->id)
                             ->where('caminho', $caminhoAntigo)
@@ -100,6 +110,28 @@ return new class extends Migration
                     }
                 }
             });
+    }
+
+    /**
+     * Calcula SHA-256 por stream para validar cópias sem carregar fotos grandes
+     * integralmente na memória.
+     */
+    private function checksum($disco, string $caminho): string
+    {
+        $stream = $disco->readStream($caminho);
+
+        if (! is_resource($stream)) {
+            throw new RuntimeException('Não foi possível ler o ficheiro para validação.');
+        }
+
+        try {
+            $contexto = hash_init('sha256');
+            hash_update_stream($contexto, $stream);
+
+            return hash_final($contexto);
+        } finally {
+            fclose($stream);
+        }
     }
 
     public function down(): void
