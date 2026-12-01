@@ -3,15 +3,20 @@
 namespace Modules\Atelier\Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Modules\Atelier\Exceptions\PedidoException;
 use Modules\Atelier\Jobs\LembretesProvaJob;
+use Modules\Atelier\Listeners\SincronizarLembreteProvaOutbox;
 use Modules\Atelier\Models\ClienteCrm;
 use Modules\Atelier\Models\Pedido;
 use Modules\Atelier\Models\Prova;
 use Modules\Atelier\Services\Notificacoes\NotificadorClienteService;
 use Modules\Atelier\Services\PedidoFaturacaoService;
 use Modules\Atelier\Support\NumeroTelefone;
+use Modules\Core\Events\NotificationStateChanged;
 use Modules\Core\Models\Empresa;
+use Modules\Core\Models\NotificationOutbox;
+use Modules\Core\Notifications\NotificationProcessor;
 use Modules\Core\Services\TenantManager;
 use Modules\Faturacao\Models\Cliente;
 use Tests\TestCase;
@@ -72,6 +77,48 @@ class CorrecoesAuditoria2Test extends TestCase
         (new LembretesProvaJob)->handle(app(TenantManager::class), app(NotificadorClienteService::class));
 
         $this->assertNull(Prova::withoutGlobalScopes()->find($prova->id)->lembrete_enviado_em);
+    }
+
+    public function test_lembrete_de_prova_usa_outbox_idempotente_e_so_marca_apos_aceitacao(): void
+    {
+        Notification::fake();
+        config(['atelier.canais_notificacao' => ['mail']]);
+
+        $pedido = $this->criarPedido('400000307');
+        $cliente = $pedido->cliente;
+        $cliente->update(['email' => 'lembrete@example.test']);
+
+        $prova = $pedido->provas()->create([
+            'empresa_id' => $pedido->empresa_id,
+            'tipo' => 'primeira',
+            'data_hora_agendada' => now()->addHours(2),
+        ]);
+
+        $job = new LembretesProvaJob;
+        $job->handle(app(TenantManager::class), app(NotificadorClienteService::class));
+        $job->handle(app(TenantManager::class), app(NotificadorClienteService::class));
+
+        $outbox = NotificationOutbox::withoutGlobalScopes()
+            ->where('empresa_id', $pedido->empresa_id)
+            ->where('channel', 'atelier.mail')
+            ->where('idempotency_key', 'atelier-prova-'.$prova->id.'-lembrete-'.$prova->data_hora_agendada->format('YmdHis'))
+            ->firstOrFail();
+
+        $this->assertSame(NotificationOutbox::STATUS_PENDING, $outbox->status);
+        $this->assertNull($prova->fresh()->lembrete_enviado_em);
+
+        app(NotificationProcessor::class)->process((int) $outbox->id, (int) $pedido->empresa_id);
+
+        $outbox->refresh();
+        $this->assertSame(NotificationOutbox::STATUS_ACCEPTED, $outbox->status);
+
+        app(SincronizarLembreteProvaOutbox::class)->handle(new NotificationStateChanged(
+            (int) $outbox->id,
+            (int) $pedido->empresa_id,
+            NotificationOutbox::STATUS_ACCEPTED,
+        ));
+
+        $this->assertNotNull($prova->fresh()->lembrete_enviado_em);
     }
 
     public function test_numeros_angolanos_sao_normalizados_para_o_formato_internacional(): void
