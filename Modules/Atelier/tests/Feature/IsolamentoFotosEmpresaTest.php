@@ -4,8 +4,10 @@ namespace Modules\Atelier\Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Modules\Atelier\Http\Controllers\Admin\FotoController;
+use Modules\Atelier\Http\Controllers\Admin\PedidoController;
 use Modules\Atelier\Models\Pedido;
 use Modules\Atelier\Models\PedidoFoto;
 use Modules\Core\Models\Empresa;
