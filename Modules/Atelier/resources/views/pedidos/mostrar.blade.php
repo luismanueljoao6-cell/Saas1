@@ -32,13 +32,58 @@
                     <div><dt class="text-xs text-slate-400">Entrega prevista</dt><dd>{{ $pedido->data_prevista_entrega?->format('d/m/Y') ?? '—' }}</dd></div>
                 </dl>
 
+            </div>
+
+            {{-- Fotografias privadas do pedido --}}
+            <div class="rounded-md border border-slate-200 bg-white p-5">
+                <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm font-semibold text-slate-700">Fotografias do pedido</h2>
+                        <p class="text-xs text-slate-500">Imagens de referência visíveis apenas à equipa autorizada desta empresa.</p>
+                    </div>
+                    <span class="text-xs text-slate-500">{{ $pedido->fotos->count() }} fotografia(s)</span>
+                </div>
+
                 @if ($pedido->fotos->isNotEmpty())
-                    <div class="mt-4 flex flex-wrap gap-2">
+                    <div class="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
                         @foreach ($pedido->fotos as $foto)
-                            <img src="{{ $foto->url() }}" class="h-20 w-20 rounded object-cover" alt="{{ $foto->legenda }}">
+                            <a href="{{ $foto->url() }}" target="_blank" rel="noopener"
+                               class="block overflow-hidden rounded-md border border-slate-200">
+                                <img src="{{ $foto->url() }}" loading="lazy"
+                                     class="aspect-square w-full object-cover"
+                                     alt="{{ $foto->legenda ?: 'Fotografia de referência do pedido' }}">
+                            </a>
                         @endforeach
                     </div>
+                @else
+                    <p class="mb-4 rounded-md bg-slate-50 p-3 text-sm text-slate-500">Ainda não foram adicionadas fotografias a este pedido.</p>
                 @endif
+
+                @if ($podeVerFinancas)
+                    <form method="POST" action="{{ route('atelier.pedidos.fotos.adicionar', $pedido) }}"
+                          enctype="multipart/form-data" class="space-y-3 border-t border-slate-100 pt-4">
+                        @csrf
+                        <div>
+                            <label for="fotos-pedido" class="mb-1 block text-xs font-medium text-slate-600">Adicionar fotografias</label>
+                            <input id="fotos-pedido" type="file" name="fotos[]" multiple
+                                   accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                                   required class="w-full rounded-md border border-slate-300 p-2 text-sm">
+                            <p class="mt-1 text-xs text-slate-500">Até 10 imagens por envio; JPG, PNG ou WEBP; máximo de 4 MB por imagem.</p>
+                            @error('fotos')
+                                <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                            @enderror
+                            @error('fotos.*')
+                                <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+                        <div class="flex justify-end">
+                            <button type="submit" class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500">
+                                Adicionar fotografias
+                            </button>
+                        </div>
+                    </form>
+                @endif
+            </div>
             </div>
 
             {{-- Fluxo de estado --}}
