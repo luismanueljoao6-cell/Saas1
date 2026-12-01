@@ -1,9 +1,9 @@
 <?php
 
-use Illuminate\\Database\\Migrations\\Migration;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Log;
-use Illuminate\\Support\\Facades\\Storage;
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 return new class extends Migration
 {
@@ -47,7 +47,7 @@ return new class extends Migration
                         ! str_starts_with($caminhoAntigo, 'atelier/pedidos/')
                         || $caminhoAntigo === 'atelier/pedidos/'
                         || str_starts_with($caminhoAntigo, '/')
-                        || preg_match('#(^|/)\\.\\.(/|$)#', $caminhoAntigo) === 1
+                        || preg_match('#(^|/)\.\.(/|$)#', $caminhoAntigo) === 1
                     ) {
                         throw new RuntimeException(
                             'A foto '.$foto->id.' tem um caminho fora do namespace histórico permitido.'
