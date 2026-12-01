@@ -84,7 +84,6 @@
                     </form>
                 @endif
             </div>
-            </div>
 
             {{-- Fluxo de estado --}}
             <div class="rounded-md border border-slate-200 bg-white p-5">
