@@ -5,6 +5,9 @@ namespace Modules\Atelier\Console;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Modules\Atelier\Services\Notificacoes\DadosNotificacaoCliente;
+use Modules\Core\Models\NotificationOutbox;
+use RuntimeException;
 
 /**
  * Direito de eliminação (Lei n.º 22/11) dos dados que SÓ o módulo Atelier
@@ -57,7 +60,8 @@ class EliminarDadosClienteCommand extends Command
             ->where('empresa_id', $empresaId)
             ->pluck('id');
 
-        DB::transaction(function () use ($empresaId, $clienteId, $pedidoIds, $campanhaIds): void {
+        try {
+            DB::transaction(function () use ($empresaId, $clienteId, $pedidoIds, $campanhaIds): void {
             $idsNotificacoes = app(DadosNotificacaoCliente::class)->ids(
                 $empresaId,
                 $clienteId,
@@ -93,7 +97,12 @@ class EliminarDadosClienteCommand extends Command
                 ->where('empresa_id', $empresaId)
                 ->whereIn('id', $notificacoes->pluck('id'))
                 ->delete();
-        });
+            });
+        } catch (RuntimeException $exception) {
+            $this->error($exception->getMessage());
+
+            return self::FAILURE;
+        }
 
         foreach ($caminhosFotos as $caminho) {
             $caminho = (string) $caminho;
