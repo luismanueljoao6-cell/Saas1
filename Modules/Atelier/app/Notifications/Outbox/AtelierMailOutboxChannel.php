@@ -5,6 +5,7 @@ namespace Modules\Atelier\Notifications\Outbox;
 use InvalidArgumentException;
 use Illuminate\Support\Facades\Notification;
 use Modules\Atelier\Notifications\ClienteAtelierNotification;
+use Modules\Atelier\Notifications\Outbox\ConsentimentoNoEnvio;
 use Modules\Core\Models\NotificationOutbox;
 use Modules\Core\Notifications\Contracts\NotificationChannel;
 use Modules\Core\Notifications\DTO\NotificationSendResult;
@@ -20,6 +21,10 @@ final class AtelierMailOutboxChannel implements NotificationChannel
 
     public function send(NotificationOutbox $notification): NotificationSendResult
     {
+        if (($recusa = app(ConsentimentoNoEnvio::class)->recusaSe($notification)) !== null) {
+            return $recusa;
+        }
+
         $subject = $notification->payload['subject'] ?? null;
         $message = $notification->payload['message'] ?? null;
 
