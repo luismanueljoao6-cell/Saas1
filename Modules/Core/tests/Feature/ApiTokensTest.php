@@ -171,5 +171,4 @@ class ApiTokensTest extends TestCase
         $registrar->setPermissionsTeamId(null);
         $registrar->forgetCachedPermissions();
     }
-
 }
