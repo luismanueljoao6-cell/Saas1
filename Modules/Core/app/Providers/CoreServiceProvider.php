@@ -25,6 +25,7 @@ use Modules\Core\Contracts\LimitesDaEmpresa;
 use Modules\Core\Contracts\ModuleRegistryInterface;
 use Modules\Core\Contracts\ModuleValidatorInterface;
 use Modules\Core\Contracts\NotificationDispatcherInterface;
+use Modules\Core\Contracts\SecretStorageInterface;
 use Modules\Core\Contracts\TenantContextInterface;
 use Modules\Core\Contracts\TenantProvisionerInterface;
 use Modules\Core\Http\Middleware\ExigirAcesso;
@@ -45,6 +46,7 @@ use Modules\Core\Services\FeatureAccess;
 use Modules\Core\Services\MenuRegistry;
 use Modules\Core\Services\ModuleRegistry;
 use Modules\Core\Services\ModuleValidator;
+use Modules\Core\Services\SecretStorage;
 use Modules\Core\Services\SemLimites;
 use Modules\Core\Services\TenantContext;
 use Modules\Core\Services\TenantManager;
@@ -85,6 +87,7 @@ class CoreServiceProvider extends ServiceProvider
 
         // Contratos públicos (CORE-01): os módulos injetam estas interfaces.
         $this->app->bind(AuditLoggerInterface::class, AuditLogger::class);
+        $this->app->bind(SecretStorageInterface::class, SecretStorage::class);
         $this->app->bind(AuthorizationInterface::class, Authorization::class);
         $this->app->singleton(ModuleRegistryInterface::class, ModuleRegistry::class);
         $this->app->bind(ModuleValidatorInterface::class, ModuleValidator::class);
