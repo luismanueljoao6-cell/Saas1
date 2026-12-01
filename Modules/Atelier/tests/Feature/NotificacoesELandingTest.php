@@ -29,7 +29,7 @@ class NotificacoesELandingTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_listener_notifica_o_cliente_mesmo_sem_tenant_definido(): void
+    public function test_listener_regista_notificacao_idempotente_mesmo_sem_tenant_definido(): void
     {
         Notification::fake();
         config(['atelier.canais_notificacao' => ['mail']]);
@@ -60,10 +60,15 @@ class NotificacoesELandingTest extends TestCase
 
         app(EnviarNotificacaoMudancaEstado::class)->handle($evento);
 
-        Notification::assertSentOnDemand(
-            ClienteAtelierNotification::class,
-            fn ($notificacao, $canais, $notifiable) => ($notifiable->routes['mail'] ?? null) === 'maria@example.test'
-        );
+        $outbox = NotificationOutbox::withoutGlobalScopes()
+            ->where('empresa_id', $empresa->id)
+            ->where('channel', 'atelier.mail')
+            ->where('idempotency_key', 'like', 'atelier-pedido-'.$pedido->id.'-estado-primeira_prova-%')
+            ->first();
+
+        $this->assertNotNull($outbox);
+        $this->assertSame('maria@example.test', $outbox->recipient);
+        $this->assertSame('Atualização do seu pedido — Atelier Fila', $outbox->payload['subject']);
     }
 
     public function test_atelier_regista_canais_e_persiste_notificacao_na_outbox_do_core(): void
