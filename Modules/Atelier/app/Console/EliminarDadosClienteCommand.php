@@ -68,14 +68,14 @@ class EliminarDadosClienteCommand extends Command
                     $pedidoIds,
                     $campanhaIds,
                 );
-    
+
                 $notificacoes = NotificationOutbox::withoutGlobalScopes()
                     ->where('empresa_id', $empresaId)
                     ->whereIn('id', $idsNotificacoes)
                     ->orderBy('id')
                     ->lockForUpdate()
                     ->get();
-    
+
                 if ($notificacoes->contains(fn (NotificationOutbox $notificacao): bool =>
                     $notificacao->status === NotificationOutbox::STATUS_PROCESSING || $notificacao->locked_at !== null
                 )) {
@@ -83,7 +83,7 @@ class EliminarDadosClienteCommand extends Command
                         'Existem notificações deste cliente em processamento. Aguarde o worker terminar e repita a operação.'
                     );
                 }
-    
+
                 DB::table('atelier_pedidos')->whereIn('id', $pedidoIds)->update(['medida_id' => null]);
                 DB::table('atelier_pedido_fotos')->whereIn('pedido_id', $pedidoIds)->delete();
                 DB::table('atelier_medidas')->where('empresa_id', $empresaId)->where('cliente_id', $clienteId)->delete();
@@ -92,7 +92,7 @@ class EliminarDadosClienteCommand extends Command
                     ->where('cliente_id', $clienteId)
                     ->whereIn('campanha_id', $campanhaIds)
                     ->delete();
-    
+
                 NotificationOutbox::withoutGlobalScopes()
                     ->where('empresa_id', $empresaId)
                     ->whereIn('id', $notificacoes->pluck('id'))
