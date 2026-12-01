@@ -1,8 +1,8 @@
 <?php
 
+use Modules\Core\Models\Activity;
 use Spatie\Activitylog\Actions\CleanActivityLogAction;
 use Spatie\Activitylog\Actions\LogActivityAction;
-use Spatie\Activitylog\Models\Activity;
 
 return [
 
@@ -12,10 +12,17 @@ return [
     'enabled' => env('ACTIVITYLOG_ENABLED', true),
 
     /*
-     * When the clean command is executed, all recording activities older than
-     * the number of days specified here will be deleted.
+     * Política interna de retenção: 10 anos (3650 dias).
+     *
+     * A Lei n.º 11/15, artigo 40.º, prevê 10 anos para correspondência,
+     * escrituração mercantil e documentos relativos. Este prazo é adotado
+     * como referência conservadora para o histórico de auditoria da plataforma;
+     * não substitui a validação jurídica das obrigações aplicáveis a cada cliente.
+     *
+     * Este valor apenas define o limite usado pelo comando de limpeza do Spatie.
+     * Não agenda nem executa eliminações automaticamente.
      */
-    'clean_after_days' => 365,
+    'clean_after_days' => 3650,
 
     /*
      * If no log name is passed to the activity() helper

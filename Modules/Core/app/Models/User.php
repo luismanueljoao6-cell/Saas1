@@ -115,7 +115,7 @@ class User extends Authenticatable implements MustVerifyEmail
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['name', 'email', 'ativo'])
+            ->logOnly(['name', 'ativo'])
             ->logOnlyDirty()
             ->useLogName('utilizadores');
     }

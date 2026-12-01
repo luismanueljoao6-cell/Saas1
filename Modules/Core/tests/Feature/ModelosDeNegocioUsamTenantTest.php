@@ -7,6 +7,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
 use Modules\Atelier\Models\Perfil;
 use Modules\Atelier\Models\PortfolioItem;
+use Modules\Core\Models\Activity;
 use Modules\Core\Models\EmpresaServico;
 use Modules\Core\Models\User;
 use Modules\Core\Traits\BelongsToTenant;
@@ -27,6 +28,7 @@ class ModelosDeNegocioUsamTenantTest extends TestCase
     /** @var array<class-string, string> */
     private const EXCECOES = [
         User::class => 'O login procura o utilizador antes de haver tenant; o isolamento é feito nos controllers.',
+        Activity::class => 'Modelo central de auditoria com ActivityTenantScope fail-closed; consultas de plataforma/legado removem-no apenas em serviços autorizados.',
         EmpresaServico::class => 'É lida antes de haver tenant (registo, menu); o isolamento faz-se através da Empresa.',
         Perfil::class => 'Lido sem tenant pela landing pública; a área admin filtra por empresa_id do utilizador e exige Administrador.',
         PortfolioItem::class => 'Lido sem tenant pela landing pública; Admin\PortfolioController filtra por empresa_id e verifica posse e papel.',
