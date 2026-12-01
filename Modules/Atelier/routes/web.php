@@ -30,7 +30,7 @@ Route::middleware(['auth', 'tenant', 'subscricao.ativa', 'servico:atelier'])
         Route::get('pedidos/criar', [PedidoController::class, 'criar'])->name('pedidos.criar');
         Route::post('pedidos', [PedidoController::class, 'guardar'])->name('pedidos.guardar');
         Route::post('pedidos/{pedido}/fotos', [PedidoController::class, 'adicionarFotos'])
-            ->middleware('papel:Administrador,Secretária')
+            ->middleware('can:atelier-gerir-pedidos')
             ->name('pedidos.fotos.adicionar');
         Route::get('pedidos/{pedido}', [PedidoController::class, 'mostrar'])->name('pedidos.mostrar');
         Route::put('pedidos/{pedido}', [PedidoController::class, 'atualizar'])->name('pedidos.atualizar');
