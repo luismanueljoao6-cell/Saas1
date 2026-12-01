@@ -4,7 +4,6 @@ namespace Modules\Atelier\Notifications\Outbox;
 
 use InvalidArgumentException;
 use Illuminate\Support\Facades\Notification;
-use Modules\Atelier\Exceptions\NotificacaoResultadoIndeterminadoException;
 use Modules\Atelier\Notifications\ClienteAtelierNotification;
 use Modules\Core\Models\NotificationOutbox;
 use Modules\Core\Notifications\Contracts\NotificationChannel;
