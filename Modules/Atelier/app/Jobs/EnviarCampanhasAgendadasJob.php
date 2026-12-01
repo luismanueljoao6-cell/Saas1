@@ -29,9 +29,10 @@ class EnviarCampanhasAgendadasJob implements ShouldQueue
             ->select(['empresa_id', 'id'])
             ->where('estado', 'agendada')
             ->where('agendada_para', '<=', now())
-            ->orderBy('empresa_id')
+            // O estado pode mudar enquanto os jobs despachados são processados.
+            // chunkById evita saltar campanhas quando o conjunto diminui.
             ->orderBy('id')
-            ->chunk(500, function ($campanhas) use ($tenantManager): void {
+            ->chunkById(500, function ($campanhas) use ($tenantManager): void {
                 foreach ($campanhas as $registo) {
                     $tenantManager->comEmpresa((int) $registo->empresa_id, function () use ($registo): void {
                         $campanha = Campanha::query()
@@ -45,6 +46,6 @@ class EnviarCampanhasAgendadasJob implements ShouldQueue
                         }
                     });
                 }
-            });
+            }, 'id');
     }
 }
