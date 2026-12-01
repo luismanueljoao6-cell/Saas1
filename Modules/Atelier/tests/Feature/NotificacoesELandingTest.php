@@ -183,6 +183,7 @@ class NotificacoesELandingTest extends TestCase
         );
 
         $chave = 'atelier-aniversario-'.$empresa->id.'-'.$cliente->id.'-'.now()->format('Ymd');
+        $chave .= '-mail';
         $this->assertSame(
             1,
             NotificationOutbox::withoutGlobalScopes()
