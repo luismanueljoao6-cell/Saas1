@@ -9,8 +9,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Exige simultaneamente a permissão atual do utilizador e a ability do token.
- * Assim, remover uma permissão no Spatie bloqueia-a imediatamente, mesmo que
- * o token tenha sido emitido antes dessa alteração.
+ * Tokens de sessão/transientes e tokens sem a ability explícita são recusados.
  */
 class ExigirPermissaoApi
 {
@@ -22,9 +21,11 @@ class ExigirPermissaoApi
 
         $token = $utilizador->currentAccessToken();
 
-        if ($token instanceof PersonalAccessToken) {
-            abort_unless($token->can($permissao), Response::HTTP_FORBIDDEN);
-        }
+        abort_unless(
+            $token instanceof PersonalAccessToken
+                && in_array($permissao, $token->abilities ?? [], true),
+            Response::HTTP_FORBIDDEN,
+        );
 
         return $next($request);
     }
