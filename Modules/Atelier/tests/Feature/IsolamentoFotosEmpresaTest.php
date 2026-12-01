@@ -87,6 +87,65 @@ class IsolamentoFotosEmpresaTest extends TestCase
         app(FotoController::class)->mostrar($this->requestComAdministrador(), (int) $foto->id);
     }
 
+    public function test_migracao_copia_foto_legada_com_checksum_e_preserva_original(): void
+    {
+        Storage::fake('local');
+        Storage::fake('public');
+
+        $empresa = Empresa::create(['nome_comercial' => 'Atelier Migracao A', 'nif' => '400009905']);
+        $pedido = $this->criarPedido($empresa);
+        $caminhoAntigo = 'atelier/pedidos/migracao-a.jpg';
+        $conteudo = 'conteudo de fotografia de teste';
+        PedidoFoto::create([
+            'pedido_id' => $pedido->id,
+            'caminho' => $caminhoAntigo,
+        ]);
+        Storage::disk('public')->put($caminhoAntigo, $conteudo);
+
+        $migracao = require base_path('Modules/Atelier/database/migrations/2026_12_01_000001_atelier_isolar_fotos_por_empresa.php');
+        $migracao->up();
+
+        $novoCaminho = 'atelier/empresas/'.$empresa->id.'/pedidos/'.$caminhoAntigo;
+
+        $this->assertSame($novoCaminho, PedidoFoto::query()->where('pedido_id', $pedido->id)->value('caminho'));
+        Storage::disk('local')->assertExists($novoCaminho);
+        Storage::disk('public')->assertExists($caminhoAntigo);
+        $this->assertSame($conteudo, Storage::disk('local')->get($novoCaminho));
+        $this->assertSame(
+            hash('sha256', $conteudo),
+            hash('sha256', Storage::disk('local')->get($novoCaminho)),
+        );
+    }
+
+    public function test_migracao_recusa_destino_existente_com_checksum_diferente_e_preserva_caminho_antigo(): void
+    {
+        Storage::fake('local');
+        Storage::fake('public');
+
+        $empresa = Empresa::create(['nome_comercial' => 'Atelier Migracao B', 'nif' => '400009906']);
+        $pedido = $this->criarPedido($empresa);
+        $caminhoAntigo = 'atelier/pedidos/migracao-b.jpg';
+        PedidoFoto::create([
+            'pedido_id' => $pedido->id,
+            'caminho' => $caminhoAntigo,
+        ]);
+        Storage::disk('public')->put($caminhoAntigo, 'conteudo original');
+        $novoCaminho = 'atelier/empresas/'.$empresa->id.'/pedidos/'.$caminhoAntigo;
+        Storage::disk('local')->put($novoCaminho, 'conteudo incompleto');
+
+        $migracao = require base_path('Modules/Atelier/database/migrations/2026_12_01_000001_atelier_isolar_fotos_por_empresa.php');
+
+        try {
+            $migracao->up();
+            $this->fail('A migração devia rejeitar um destino com checksum diferente.');
+        } catch (\\RuntimeException $exception) {
+            $this->assertStringContainsString('não corresponde', $exception->getMessage());
+        }
+
+        $this->assertSame($caminhoAntigo, PedidoFoto::query()->where('pedido_id', $pedido->id)->value('caminho'));
+        Storage::disk('public')->assertExists($caminhoAntigo);
+    }
+
     private function criarPedido(Empresa $empresa): Pedido
     {
         app(TenantManager::class)->set($empresa->id);
