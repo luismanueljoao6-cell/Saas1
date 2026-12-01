@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Log;
 use Modules\Atelier\Models\Campanha;
 use Modules\Atelier\Models\CampanhaEnvio;
 use Modules\Core\Models\NotificationOutbox;
+use Modules\Core\Services\TenantManager;
 use Throwable;
 
 /**
@@ -54,7 +55,7 @@ class CampanhaReconciliador
         $empresaId = (int) $campanha->empresa_id;
         $campanhaId = (int) $campanha->id;
 
-        app(\Modules\Core\Services\TenantManager::class)->comEmpresa(
+        app(TenantManager::class)->comEmpresa(
             $empresaId,
             function () use ($campanha, $empresaId, $campanhaId, $abandonarOrfaos): void {
                 $atual = Campanha::query()
@@ -108,7 +109,7 @@ class CampanhaReconciliador
             }
 
             try {
-                app(\Modules\Core\Services\TenantManager::class)->comEmpresa(
+                app(TenantManager::class)->comEmpresa(
                     $empresaId,
                     function () use ($campanhaId, $empresaId, &$fechadas): void {
                         $campanha = Campanha::query()

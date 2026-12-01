@@ -5,17 +5,19 @@ namespace Modules\Atelier\Tests\Feature;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Modules\Atelier\Events\PedidoMudouEstado;
+use Modules\Atelier\Jobs\VerificarAniversariosJob;
 use Modules\Atelier\Listeners\EnviarNotificacaoMudancaEstado;
 use Modules\Atelier\Listeners\SincronizarEstadoCampanhaOutbox;
-use Modules\Atelier\Jobs\VerificarAniversariosJob;
 use Modules\Atelier\Models\Campanha;
-use Modules\Atelier\Models\ClienteCrm;
 use Modules\Atelier\Models\CampanhaEnvio;
+use Modules\Atelier\Models\ClienteCrm;
 use Modules\Atelier\Models\Pedido;
 use Modules\Atelier\Models\PedidoOrcamento;
 use Modules\Atelier\Models\Perfil;
 use Modules\Atelier\Notifications\ClienteAtelierNotification;
+use Modules\Atelier\Services\CrmService;
 use Modules\Atelier\Services\Notificacoes\NotificadorClienteService;
+use Modules\Atelier\Services\PortalLinkService;
 use Modules\Core\Events\NotificationStateChanged;
 use Modules\Core\Models\Empresa;
 use Modules\Core\Models\NotificationOutbox;
@@ -169,15 +171,15 @@ class NotificacoesELandingTest extends TestCase
         $job = new VerificarAniversariosJob;
         $job->handle(
             app(TenantManager::class),
-            app(\Modules\Atelier\Services\CrmService::class),
+            app(CrmService::class),
             app(NotificadorClienteService::class),
-            app(\Modules\Atelier\Services\PortalLinkService::class),
+            app(PortalLinkService::class),
         );
         $job->handle(
             app(TenantManager::class),
-            app(\Modules\Atelier\Services\CrmService::class),
+            app(CrmService::class),
             app(NotificadorClienteService::class),
-            app(\Modules\Atelier\Services\PortalLinkService::class),
+            app(PortalLinkService::class),
         );
 
         $chave = 'atelier-aniversario-'.$empresa->id.'-'.$cliente->id.'-'.now()->format('Ymd');

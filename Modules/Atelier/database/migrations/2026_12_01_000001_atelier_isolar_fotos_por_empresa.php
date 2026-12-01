@@ -97,7 +97,7 @@ return new class extends Migration
                             ->where('id', $foto->id)
                             ->where('caminho', $caminhoAntigo)
                             ->update(['caminho' => $novoCaminho, 'updated_at' => now()]);
-                    } catch (\Throwable $e) {
+                    } catch (Throwable $e) {
                         Log::warning('Atelier: falha ao isolar foto por empresa; caminho antigo preservado', [
                             'foto_id' => $foto->id,
                             'empresa_id' => $foto->empresa_id,

@@ -2,8 +2,8 @@
 
 namespace Modules\Atelier\Notifications\Outbox;
 
-use InvalidArgumentException;
 use Illuminate\Support\Facades\Notification;
+use InvalidArgumentException;
 use Modules\Atelier\Notifications\ClienteAtelierNotification;
 use Modules\Core\Models\NotificationOutbox;
 use Modules\Core\Notifications\Contracts\NotificationChannel;
