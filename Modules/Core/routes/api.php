@@ -1,16 +1,16 @@
 <?php
 
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\Log;
-use Illuminate\\Support\\Facades\\Route;
-use Modules\\Core\\Http\\Controllers\\Api\\TokenApiController;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Route;
+use Modules\Core\Http\Controllers\Api\TokenApiController;
 
 /*
 |--------------------------------------------------------------------------
 | API do módulo Core
 |--------------------------------------------------------------------------
-| Requer laravel/sanctum instalado e configurado. A emissão de tokens exige
-| uma sessão Sanctum autenticada, palavra-passe atual e TOTP válido.
+| A emissão de tokens exige uma sessão Sanctum autenticada, palavra-passe
+| atual e TOTP válido. O endpoint não é um login público nem aceita abilities.
 */
 Route::middleware(['auth:sanctum', 'tenant', 'throttle:api'])->group(function () {
     Route::get('/core/empresa', function (Request $request) {
@@ -31,9 +31,8 @@ Route::middleware(['auth:sanctum', 'tenant', 'throttle:api'])->group(function ()
 });
 
 /*
- * Relatórios CSP são enviados pelos navegadores sem autenticação. A rota
- * aceita apenas o formato legado report-uri, limita o tamanho e regista
- * campos selecionados (nunca o payload completo nem URLs com query string).
+ * Relatórios CSP enviados sem autenticação: limitar tamanho e guardar apenas
+ * campos selecionados, nunca o payload completo nem URLs com query string.
  */
 Route::post('/csp-report', function (Request $request) {
     if (strlen($request->getContent()) > 16_384) {
