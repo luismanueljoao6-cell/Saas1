@@ -177,12 +177,14 @@ class DadosNotificacaoClienteTest extends TestCase
             'cliente_id' => $clienteA->id,
         ]);
 
-        app(NotificadorClienteService::class)->enfileirarViaOutbox(
-            $clienteA,
-            'whatsapp',
-            'Notificações reativadas explicitamente',
-            'teste-reativacao-explicita',
-        );
+        app(TenantManager::class)->comEmpresa((int) $adminA->empresa_id, function () use ($clienteA): void {
+            app(NotificadorClienteService::class)->enfileirarViaOutbox(
+                $clienteA,
+                'whatsapp',
+                'Notificações reativadas explicitamente',
+                'teste-reativacao-explicita',
+            );
+        });
     }
 
     public function test_exportacao_inclui_destinatario_payload_e_historico_de_tentativas(): void
