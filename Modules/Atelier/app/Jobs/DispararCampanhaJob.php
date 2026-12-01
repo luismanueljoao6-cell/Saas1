@@ -274,8 +274,8 @@ class DispararCampanhaJob implements ShouldQueue
                 continue;
             }
 
-            // Um envio telefónico só pode ganhar uma nova chave idempotente
-            // depois de a tentativa anterior terminar definitivamente.
+            // Um envio só pode ganhar uma nova chave idempotente depois
+            // de a tentativa anterior terminar definitivamente.
             if ($envio->notification_outbox_id !== null) {
                 $outboxAnterior = $envio->notificationOutbox;
 
@@ -303,19 +303,24 @@ class DispararCampanhaJob implements ShouldQueue
                 ."\n\nPara deixares de receber estas mensagens: ".$linkService->gerarLinkCancelarMarketing($cliente);
 
             try {
-                if (in_array($campanha->canal, ['whatsapp', 'sms'], true)) {
+                if (in_array($campanha->canal, ['mail', 'whatsapp', 'sms'], true)) {
                     // A Outbox e a ligação do envio a ela gravam-se na MESMA transação.
                     // O job de processamento só arranca no commit (afterCommit), por isso
                     // o evento de estado nunca chega antes de o envio apontar para a
                     // Outbox — era assim que uma campanha podia ficar presa em
                     // 'em_processamento'.
-                    DB::transaction(function () use ($notificador, $cliente, $campanha, $mensagem, $envio): void {
+                    DB::transaction(function () use ($notificador, $cliente, $campanha, $mensagem, $assunto, $envio): void {
                         $outbox = $notificador->enfileirarViaOutbox(
                             $cliente,
                             $campanha->canal,
                             $mensagem,
                             'atelier-campanha-'.$campanha->id.'-cliente-'.$cliente->id.'-tentativa-'.$envio->tentativa,
-                            ['finalidade' => 'marketing', 'cliente_id' => $cliente->id, 'campanha_id' => $campanha->id],
+                            [
+                                'finalidade' => 'marketing',
+                                'cliente_id' => $cliente->id,
+                                'campanha_id' => $campanha->id,
+                                'subject' => $assunto,
+                            ],
                         );
 
                         $envio->update([
@@ -326,10 +331,6 @@ class DispararCampanhaJob implements ShouldQueue
                             'erro' => null,
                         ]);
                     });
-                } else {
-                    // O e-mail permanece síncrono até existir adaptador próprio na Outbox.
-                    $notificador->notificarViaCanalUnico($cliente, $campanha->canal, $assunto, $mensagem);
-                    $envio->update(['estado' => CampanhaEnvio::ESTADO_ENVIADO, 'enviado_em' => now(), 'erro' => null]);
                 }
             } catch (Throwable $e) {
                 $envio->update(['estado' => CampanhaEnvio::ESTADO_FALHOU, 'erro' => $e->getMessage()]);
