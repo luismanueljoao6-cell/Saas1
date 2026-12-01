@@ -51,15 +51,31 @@ class CampanhaReconciliador
      */
     public function reconciliar(Campanha $campanha, bool $abandonarOrfaos = false): void
     {
-        $this->alinharComAOutbox($campanha);
+        $empresaId = (int) $campanha->empresa_id;
+        $campanhaId = (int) $campanha->id;
 
-        if ($abandonarOrfaos) {
-            $this->abandonarEnviosOrfaos($campanha);
-        }
+        app(\\Modules\\Core\\Services\\TenantManager::class)->comEmpresa(
+            $empresaId,
+            function () use ($campanha, $empresaId, $campanhaId, $abandonarOrfaos): void {
+                $atual = Campanha::query()
+                    ->where('empresa_id', $empresaId)
+                    ->find($campanhaId);
 
-        $this->fecharSeTerminou($campanha);
+                if (! $atual) {
+                    return;
+                }
 
-        $campanha->refresh();
+                $this->alinharComAOutbox($atual);
+
+                if ($abandonarOrfaos) {
+                    $this->abandonarEnviosOrfaos($atual);
+                }
+
+                $this->fecharSeTerminou($atual);
+                $atual->refresh();
+                $campanha->setRawAttributes($atual->getAttributes(), true);
+            },
+        );
     }
 
     /**
@@ -133,7 +149,7 @@ class CampanhaReconciliador
             ->whereIn('estado', [CampanhaEnvio::ESTADO_PENDENTE, CampanhaEnvio::ESTADO_ACEITE, CampanhaEnvio::ESTADO_INCERTO])
             ->chunkById(200, function ($envios) use ($campanha): void {
                 // A consulta é sempre limitada à empresa da campanha.
-                $outboxes = NotificationOutbox::withoutGlobalScopes()
+                $outboxes = NotificationOutbox::query()
                     ->where('empresa_id', $campanha->empresa_id)
                     ->whereIn('id', $envios->pluck('notification_outbox_id'))
                     ->get()
@@ -208,7 +224,7 @@ class CampanhaReconciliador
     protected function fecharSeTerminou(Campanha $campanha): void
     {
         DB::transaction(function () use ($campanha): void {
-            $bloqueada = Campanha::withoutGlobalScopes()
+            $bloqueada = Campanha::query()
                 ->whereKey($campanha->id)
                 ->where('empresa_id', $campanha->empresa_id)
                 ->lockForUpdate()
