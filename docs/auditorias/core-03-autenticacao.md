@@ -104,3 +104,23 @@ Sanctum 4, Spatie Permission 8 com Teams, Activitylog 5; sem Fortify).
   Passa a existir ainda um limite de 15 falhas em 15 minutos **por utilizador**, somando todos os IPs.
 - Custo assumido: sob ataque, o próprio utilizador espera até 15 minutos. Só chega ao
   desafio quem já sabe a palavra-passe, e os códigos de recuperação não escapam ao limite.
+
+## Atualização (2026-12-01)
+
+Depois desta auditoria foram integrados na `main`:
+
+- #110 — rotação da `APP_KEY` nos códigos 2FA (`APP_PREVIOUS_KEYS`).
+- #111 — reposição administrativa do 2FA (`core.utilizadores.repor-2fa`).
+- #113 — sessões por dispositivo: listar e terminar uma a uma, com a palavra-passe.
+- #114, #115, #116, #119, #120, #121 e #122 — CSP: Report-Only, recolha de relatórios, tema sem script
+  inline, isolamento às rotas do Core e `enforce` por omissão nessas rotas.
+
+Ficam resolvidos riscos descritos acima: reposição do 2FA por administrador, lista de sessões por
+dispositivo e CSP nas rotas do Core.
+
+Continua em aberto:
+
+- CSP nas páginas dos outros módulos (scripts inline e Alpine) e validação no browser.
+- 2FA obrigatório por papel ou por empresa (CORE-05).
+- Registo e convites revelam se um e-mail já tem conta.
+- Envio síncrono do e-mail de convite.

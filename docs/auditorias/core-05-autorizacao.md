@@ -1,6 +1,6 @@
 # CORE-05 — Permissões e autorização
 
-Estado: **em curso** (passos 1 e 2 concluídos). A matriz completa, gerada do código, está em
+Estado: **em curso** (passos 1 a 3 concluídos; 3b, 4, 5 e 6 por fazer). A matriz completa, gerada do código, está em
 [`core-05-matriz-autorizacao.md`](core-05-matriz-autorizacao.md).
 
 ## O que foi verificado na `main`
@@ -53,7 +53,7 @@ cada rota declara, sem assumir.
 
 ## Plano proposto (por fazer)
 
-3. Rotas e menu do Core passam de nomes de papel para permissões.
+3. Rotas e menu do Core passam de nomes de papel para permissões (feito no passo 3, com fallback transitório).
 4. Policies para os recursos do Core (empresa, utilizadores, convites).
 5. Testes: permissões não atravessam empresas (Teams), cache do Spatie, `AuthorizationInterface`.
 6. Cada módulo migra de `papel:` para `permission:` no seu próprio PR (Faturação, Atelier, Estúdio).
@@ -84,3 +84,10 @@ Efeito visível: o super admin deixa de ver "Serviços" e "Utilizadores" no menu
 **Passo 3b (por fazer):** correr `core:permissoes-sincronizar` e `core:permissoes-verificar` em cada
 ambiente; quando passar, retirar `|| hasRole(Administrador)` de `Acesso` e alinhar os testes que criam o
 Administrador à mão (`Role::firstOrCreate` + `assignRole`) para usarem `PapeisCore::provisionar`.
+
+## Atualização (2026-12-01)
+
+- #123 (integrado): a verificação de permissões passou a usar a equipa Spatie da empresa.
+- Por fazer: passo 3b (retirar o fallback de Administrador em `Acesso`, só depois de
+  `core:permissoes-verificar` passar em cada ambiente), Policies do Core, testes da cache do
+  Spatie e migração dos módulos de `papel:` para `permission:`.
