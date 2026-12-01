@@ -62,6 +62,22 @@ class EliminarDadosClienteCommand extends Command
         });
 
         foreach ($caminhosFotos as $caminho) {
+            $caminho = (string) $caminho;
+            $prefixoEmpresa = 'atelier/empresas/'.$empresaId.'/pedidos/';
+            $caminhoLegado = str_starts_with($caminho, 'atelier/pedidos/');
+
+            // A eliminação nunca pode transformar um valor da BD num caminho
+            // arbitrário do disco nem tocar no prefixo de outra empresa.
+            if (
+                $caminho === ''
+                || str_starts_with($caminho, '/')
+                || preg_match('#(^|/)\\.\\.(/|$)#', $caminho) === 1
+                || (! str_starts_with($caminho, $prefixoEmpresa) && ! $caminhoLegado)
+            ) {
+                $this->warn('Caminho de foto ignorado por não pertencer ao espaço privado do Atelier.');
+                continue;
+            }
+
             Storage::disk('local')->delete($caminho);
             Storage::disk('public')->delete($caminho);
         }
