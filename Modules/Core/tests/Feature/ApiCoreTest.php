@@ -19,13 +19,18 @@ class ApiCoreTest extends TestCase
     protected function tearDown(): void
     {
         foreach ($this->idsComLimiteApi as $utilizadorId) {
-            // O middleware throttle:api transforma a chave nomeada em md5("api".$chave).
-            RateLimiter::clear(md5('apiu|'.$utilizadorId));
+            $this->limparLimiteApi($utilizadorId);
         }
 
         Carbon::setTestNow();
 
         parent::tearDown();
+    }
+
+    private function limparLimiteApi(int|string $utilizadorId): void
+    {
+        // O middleware throttle:api transforma a chave nomeada em md5("api".$chave).
+        RateLimiter::clear(md5('apiu|'.$utilizadorId));
     }
 
     /** @return array{0: Empresa, 1: User} */
@@ -93,7 +98,7 @@ class ApiCoreTest extends TestCase
     {
         [, $a] = $this->utilizador('630000005');
         $token = $a->createToken('teste')->plainTextToken;
-        
+
 
         for ($i = 0; $i < 60; $i++) {
             $this->withToken($token)->getJson('/api/core/empresa')->assertOk();
@@ -108,8 +113,8 @@ class ApiCoreTest extends TestCase
         [, $b] = $this->utilizador('630000007');
         $tokenA = $a->createToken('dispositivo-a')->plainTextToken;
         $tokenB = $b->createToken('dispositivo-b')->plainTextToken;
-        
-        
+
+
 
         for ($i = 0; $i < 60; $i++) {
             $this->withToken($tokenA)->getJson('/api/core/empresa')->assertOk();
