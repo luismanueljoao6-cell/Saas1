@@ -334,7 +334,7 @@ Novo: \`ApiCoreTest\` (401 em JSON, isolamento, prefixo, expiração, limite). E
 Nenhum. A única rota autenticada passa a ter limite.
 
 ## Riscos residuais
-Sem endpoint de emissão de tokens (decisão de produto pendente, ver o documento). Tokens já emitidos, se existirem, passam a expirar 30 dias depois da criação.
+Sem endpoint de emissão de tokens (decisão de produto pendente, ver o documento). A expiração global permanece desativada por omissão para preservar tokens existentes; a validade dos novos tokens será definida no fluxo futuro de emissão, com política de migração explícita.
 EOF
   if gh pr view "$RAMO" --json url >/dev/null 2>&1; then
     ok "já existe um PR para $RAMO; não será criado outro"
