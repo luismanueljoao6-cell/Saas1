@@ -95,10 +95,25 @@ return new class extends Migration
                             );
                         }
 
-                        DB::table('atelier_pedido_fotos')
+                        $atualizados = DB::table('atelier_pedido_fotos')
                             ->where('id', $foto->id)
                             ->where('caminho', $caminhoAntigo)
                             ->update(['caminho' => $novoCaminho, 'updated_at' => now()]);
+
+                        // Uma execução concorrente pode ter atualizado a mesma foto.
+                        // Só aceitar zero linhas afetadas se a BD já apontar para o
+                        // destino exato que acabámos de validar por checksum.
+                        if ($atualizados !== 1) {
+                            $caminhoAtual = DB::table('atelier_pedido_fotos')
+                                ->where('id', $foto->id)
+                                ->value('caminho');
+
+                            if ($caminhoAtual !== $novoCaminho) {
+                                throw new RuntimeException(
+                                    'O caminho da foto '.$foto->id.' não foi atualizado para o destino validado.'
+                                );
+                            }
+                        }
                     } catch (Throwable $e) {
                         Log::error('Atelier: falha ao isolar foto por empresa; migração interrompida e caminho antigo preservado', [
                             'foto_id' => $foto->id,
