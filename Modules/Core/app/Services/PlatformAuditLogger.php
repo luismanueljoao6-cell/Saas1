@@ -9,6 +9,7 @@ use Modules\Core\Models\Activity;
 use Modules\Core\Models\Empresa;
 use Modules\Core\Models\User;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use WeakMap;
 
 /**
  * Escrita exclusiva de eventos globais da plataforma.
@@ -18,6 +19,28 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
  */
 class PlatformAuditLogger
 {
+    /** @var WeakMap<Activity, bool>|null */
+    private static ?WeakMap $eventosAutorizados = null;
+
+    /** Verificação de capacidade interna usada pelo modelo Activity. */
+    public static function podeRegistar(Activity $activity): bool
+    {
+        return self::$eventosAutorizados !== null && isset(self::$eventosAutorizados[$activity]);
+    }
+
+    private static function autorizar(Activity $activity): void
+    {
+        self::$eventosAutorizados ??= new WeakMap;
+        self::$eventosAutorizados[$activity] = true;
+    }
+
+    private static function revogar(Activity $activity): void
+    {
+        if (self::$eventosAutorizados !== null && isset(self::$eventosAutorizados[$activity])) {
+            unset(self::$eventosAutorizados[$activity]);
+        }
+    }
+
     public function __construct(
         private readonly TenantManager $tenantManager,
         private readonly AuditPropertySanitizer $sanitizer,
@@ -83,7 +106,15 @@ class PlatformAuditLogger
                 $activity->causer()->associate($autor);
             }
 
-            $activity->save();
+            // A capacidade é associada à instância exata; semTenant() sozinho
+            // nunca concede autorização para criar eventos globais.
+            self::autorizar($activity);
+
+            try {
+                $activity->save();
+            } finally {
+                self::revogar($activity);
+            }
 
             return $activity;
         });
