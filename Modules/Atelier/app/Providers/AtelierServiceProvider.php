@@ -48,11 +48,11 @@ class AtelierServiceProvider extends ServiceProvider
     }
 
     /**
-     * Regista os canais de telefone do Atelier no pipeline persistente do Core.
+     * Regista os canais de notificação do Atelier no pipeline persistente do Core.
      * O registo é preguiçoso: o canal só é construído quando a Outbox o usa,
      * para que um erro de configuração não impeça a aplicação de arrancar.
-     * O envio legado continua disponível até cada fluxo adotar explicitamente
-     * uma chave de idempotência e os estados assíncronos da Outbox.
+     * Os fluxos transacionais e de marketing usam chaves de idempotência e os
+     * estados assíncronos da Outbox.
      */
     protected function registarCanaisOutbox(): void
     {
