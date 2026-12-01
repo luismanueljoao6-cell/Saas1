@@ -4,7 +4,7 @@ namespace Modules\Core\Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\RateLimiter;
 use Modules\Core\Models\Empresa;
 use Modules\Core\Models\User;
 use Tests\TestCase;
@@ -13,15 +13,29 @@ class ApiCoreTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** @var list<int|string> */
+    private array $idsComLimiteApi = [];
+
     protected function tearDown(): void
     {
-        // Limpa o store efetivamente usado pelo RateLimiter no ambiente de testes,
-        // mesmo quando o RefreshDatabase reutiliza IDs de utilizador.
-        Cache::flush();
+        foreach ($this->idsComLimiteApi as $utilizadorId) {
+            $this->limparChave('u|'.$utilizadorId);
+        }
+
+        // Limpa também a chave de fallback por IP, caso algum teste anterior
+        // tenha executado o limitador antes da autenticação.
+        $this->limparChave('ip|127.0.0.1');
 
         Carbon::setTestNow();
 
         parent::tearDown();
+    }
+
+    private function limparChave(string $chave): void
+    {
+        // Compatível com o hashing padrão do middleware e com configuração sem hash.
+        RateLimiter::clear(md5('api'.$chave));
+        RateLimiter::clear('api:'.$chave);
     }
 
     /** @return array{0: Empresa, 1: User} */
@@ -39,6 +53,8 @@ class ApiCoreTest extends TestCase
             'password' => 'Senha-Forte-123!',
             'ativo' => true,
         ]);
+
+        $this->idsComLimiteApi[] = $utilizador->getAuthIdentifier();
 
         return [$empresa, $utilizador];
     }
