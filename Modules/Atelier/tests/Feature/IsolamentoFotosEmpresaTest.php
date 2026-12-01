@@ -231,7 +231,7 @@ class IsolamentoFotosEmpresaTest extends TestCase
         );
         $request->setUserResolver(fn () => $this->utilizadorAdministrador());
 
-        $this->expectException(\\Illuminate\\Database\\Eloquent\\ModelNotFoundException::class);
+        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
         app(PedidoController::class)->adicionarFotos($request, (int) $pedidoA->id);
     }
 
