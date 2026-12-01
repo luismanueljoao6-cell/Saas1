@@ -6,6 +6,7 @@ use DomainException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Core\Contracts\TenantContextInterface;
+use Modules\Core\Services\PlatformAuditLogger;
 use Modules\Core\Services\TenantManager;
 use Spatie\Activitylog\Models\Activity as SpatieActivity;
 
@@ -26,7 +27,9 @@ class Activity extends SpatieActivity
             // O escopo de plataforma só pode ser atribuído dentro do bypass
             // explícito do Core; ausência de tenant, por si só, nunca o concede.
             if ($activity->getAttribute('escopo') === 'plataforma') {
-                if (! $manager->emBypass() || $tenant->id() !== null) {
+                if (! PlatformAuditLogger::podeRegistar($activity)
+                    || ! $manager->emBypass()
+                    || $tenant->id() !== null) {
                     throw new DomainException('Eventos de plataforma exigem contexto administrativo explícito.');
                 }
 
