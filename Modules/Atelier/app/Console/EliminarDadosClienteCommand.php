@@ -75,6 +75,7 @@ class EliminarDadosClienteCommand extends Command
                 || (! str_starts_with($caminho, $prefixoEmpresa) && ! $caminhoLegado)
             ) {
                 $this->warn('Caminho de foto ignorado por não pertencer ao espaço privado do Atelier.');
+
                 continue;
             }
 
