@@ -2,6 +2,7 @@
 
 namespace Modules\Atelier\Services\Notificacoes;
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Modules\Atelier\Exceptions\NotificacaoException;
@@ -89,13 +90,35 @@ class NotificadorClienteService
             throw new \RuntimeException('O cliente não está associado a uma empresa.');
         }
 
-        return app(NotificationDispatcher::class)->dispatch(
-            channel: 'atelier.'.$canal,
-            recipient: $destino,
-            payload: array_merge($contexto, ['message' => $mensagem]),
-            idempotencyKey: $chaveIdempotencia,
-            empresaId: (int) $cliente->empresa_id,
-        );
+        return DB::transaction(function () use ($cliente, $canal, $destino, $contexto, $mensagem, $chaveIdempotencia): NotificationOutbox {
+            // O lock serializa a emissão com a eliminação/reativação do cliente.
+            $clienteAtual = DB::table('clientes')
+                ->where('empresa_id', (int) $cliente->empresa_id)
+                ->where('id', (int) $cliente->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            if (! $clienteAtual) {
+                throw new \\RuntimeException('Cliente não encontrado na empresa da notificação.');
+            }
+
+            $bloqueado = DB::table('atelier_notificacoes_bloqueios')
+                ->where('empresa_id', (int) $cliente->empresa_id)
+                ->where('cliente_id', (int) $cliente->getKey())
+                ->exists();
+
+            if ($bloqueado) {
+                throw new \\RuntimeException('Notificações do Atelier bloqueadas após eliminação de dados. É necessária reativação explícita.');
+            }
+
+            return app(NotificationDispatcher::class)->dispatch(
+                channel: 'atelier.'.$canal,
+                recipient: $destino,
+                payload: array_merge($contexto, ['message' => $mensagem]),
+                idempotencyKey: $chaveIdempotencia,
+                empresaId: (int) $cliente->empresa_id,
+            );
+        });
     }
 
     /**
