@@ -42,7 +42,7 @@ class IsolamentoMultiempresaTest extends TestCase
      * @var array<class-string, string>
      */
     private const MODELS_SEM_ESCOPO = [
-        Activity::class => 'Modelo central de auditoria: o acesso é filtrado por AuditActivityQuery e escopo/empresa_id; TenantScope global impediria consultas administrativas controladas e preservação do histórico legado.',
+        Activity::class => 'Modelo central de auditoria com ActivityTenantScope fail-closed; consultas globais removem-no apenas em serviços autorizados e com filtros explícitos.',
         Perfil::class => 'Landing pública lê sem tenant; todas as consultas filtram por empresa_id (LandingController, PerfilController).',
         PortfolioItem::class => 'Landing pública lê sem tenant; o PortfolioController filtra por empresa e valida a posse no destruir.',
         EmpresaServico::class => 'Só acedido através de Empresa::servicos(), já filtrado pela empresa.',
