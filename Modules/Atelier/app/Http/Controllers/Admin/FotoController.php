@@ -4,6 +4,7 @@ namespace Modules\Atelier\Http\Controllers\Admin;
 
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Modules\Atelier\Models\Pedido;
 use Modules\Atelier\Models\PedidoFoto;
@@ -35,6 +36,19 @@ class FotoController extends Controller
         // Nunca servir um caminho que aponte para o prefixo de outra empresa
         // ou para uma localização arbitrária do disco.
         abort_unless($caminhoNovoDaEmpresa || $caminhoLegado, 404);
+
+        // Caminhos legados não incluem empresa no nome. Se o mesmo caminho
+        // estiver associado a pedidos de empresas diferentes, não é possível
+        // provar a propriedade física do ficheiro: falhar fechado e não servir.
+        if ($caminhoLegado) {
+            $partilhadoEntreEmpresas = DB::table('atelier_pedido_fotos as fotos')
+                ->join('atelier_pedidos as pedidos', 'pedidos.id', '=', 'fotos.pedido_id')
+                ->where('fotos.caminho', $foto->caminho)
+                ->where('pedidos.empresa_id', '!=', $pedido->empresa_id)
+                ->exists();
+
+            abort_unless(! $partilhadoEntreEmpresas, 404);
+        }
 
         if (Storage::disk(PedidoFoto::DISCO)->exists($foto->caminho)) {
             $disco = PedidoFoto::DISCO;
