@@ -18,7 +18,7 @@ O Core fornece autenticação, contexto multiempresa e limites transversais. Cad
 
 ## Tokens Sanctum
 
-- Validade padrão: 30 dias (`SANCTUM_EXPIRATION`, em minutos).
+- A expiração global fica desativada por omissão para não invalidar tokens já emitidos (`SANCTUM_EXPIRATION` pode ser configurada após uma política de migração).
 - Prefixo padrão: `saas1_` (`SANCTUM_TOKEN_PREFIX`).
 - A emissão de tokens deve ser feita por fluxo autenticado e protegido por 2FA; não criar endpoint público de emissão sem desenho de produto e testes próprios.
 
