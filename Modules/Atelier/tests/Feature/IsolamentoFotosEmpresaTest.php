@@ -182,6 +182,70 @@ class IsolamentoFotosEmpresaTest extends TestCase
         $migracao->up();
     }
 
+    public function test_administrador_pode_adicionar_fotos_a_um_pedido_existente(): void
+    {
+        Storage::fake('local');
+
+        $empresa = Empresa::create(['nome_comercial' => 'Atelier Upload Fotos', 'nif' => '400009909']);
+        $pedido = $this->criarPedido($empresa);
+        app(TenantManager::class)->set($empresa->id);
+
+        $request = Request::create(
+            '/atelier/pedidos/'.$pedido->id.'/fotos',
+            'POST',
+            [],
+            [],
+            ['fotos' => [UploadedFile::fake()->image('referencia.jpg', 640, 480)]],
+        );
+        $request->setUserResolver(fn () => $this->utilizadorAdministrador());
+
+        $resposta = app(PedidoController::class)->adicionarFotos($request, (int) $pedido->id);
+
+        $this->assertSame(302, $resposta->getStatusCode());
+        $this->assertSame(1, $pedido->fotos()->count());
+
+        $foto = $pedido->fotos()->firstOrFail();
+        $this->assertStringStartsWith('atelier/empresas/'.$empresa->id.'/pedidos/', $foto->caminho);
+        Storage::disk(PedidoFoto::DISCO)->assertExists($foto->caminho);
+    }
+
+    public function test_nao_e_possivel_adicionar_fotos_a_pedido_de_outra_empresa(): void
+    {
+        Storage::fake('local');
+
+        $empresaA = Empresa::create(['nome_comercial' => 'Atelier Upload A', 'nif' => '400009910']);
+        $pedidoA = $this->criarPedido($empresaA);
+
+        $empresaB = Empresa::create(['nome_comercial' => 'Atelier Upload B', 'nif' => '400009911']);
+        $this->criarPedido($empresaB);
+        app(TenantManager::class)->set($empresaB->id);
+
+        $request = Request::create(
+            '/atelier/pedidos/'.$pedidoA->id.'/fotos',
+            'POST',
+            [],
+            [],
+            ['fotos' => [UploadedFile::fake()->image('outra-empresa.jpg')]],
+        );
+        $request->setUserResolver(fn () => $this->utilizadorAdministrador());
+
+        $this->expectException(\\Illuminate\\Database\\Eloquent\\ModelNotFoundException::class);
+        app(PedidoController::class)->adicionarFotos($request, (int) $pedidoA->id);
+    }
+
+    private function utilizadorAdministrador(): object
+    {
+        return new class
+        {
+            public int $id = 999;
+
+            public function hasAnyRole(array $papeis): bool
+            {
+                return in_array('Administrador', $papeis, true);
+            }
+        };
+    }
+
     private function criarPedido(Empresa $empresa): Pedido
     {
         app(TenantManager::class)->set($empresa->id);
