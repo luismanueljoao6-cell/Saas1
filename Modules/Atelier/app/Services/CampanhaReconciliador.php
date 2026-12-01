@@ -90,55 +90,56 @@ class CampanhaReconciliador
 
         // Descoberta global mínima: apenas os IDs necessários para entrar
         // no contexto da empresa antes de carregar modelos ou relações.
-        $campanhas = DB::table('atelier_campanhas')
+        DB::table('atelier_campanhas')
             ->select(['id', 'empresa_id'])
             ->where('estado', 'em_processamento')
             ->orderBy('id')
-            ->limit($limite)
-            ->get();
+            // O argumento define o tamanho do lote, não um limite total.
+            // Percorrer por cursor evita deixar sempre as campanhas > N sem revisão.
+            ->chunkById($limite, function ($campanhas) use (&$fechadas): void {
+                foreach ($campanhas as $registo) {
+                    $campanhaId = (int) $registo->id;
+                    $empresaId = (int) $registo->empresa_id;
 
-        foreach ($campanhas as $registo) {
-            $campanhaId = (int) $registo->id;
-            $empresaId = (int) $registo->empresa_id;
+                    // Mesmo lock do DispararCampanhaJob: nunca reconciliar a meio de um envio.
+                    $lock = Cache::lock('atelier:campanha:'.$campanhaId, 960);
 
-            // Mesmo lock do DispararCampanhaJob: nunca reconciliar a meio de um envio.
-            $lock = Cache::lock('atelier:campanha:'.$campanhaId, 960);
+                    if (! $lock->get()) {
+                        continue;
+                    }
 
-            if (! $lock->get()) {
-                continue;
-            }
+                    try {
+                        app(TenantManager::class)->comEmpresa(
+                            $empresaId,
+                            function () use ($campanhaId, $empresaId, &$fechadas): void {
+                                $campanha = Campanha::query()
+                                    ->where('empresa_id', $empresaId)
+                                    ->where('estado', 'em_processamento')
+                                    ->find($campanhaId);
 
-            try {
-                app(TenantManager::class)->comEmpresa(
-                    $empresaId,
-                    function () use ($campanhaId, $empresaId, &$fechadas): void {
-                        $campanha = Campanha::query()
-                            ->where('empresa_id', $empresaId)
-                            ->where('estado', 'em_processamento')
-                            ->find($campanhaId);
+                                if (! $campanha) {
+                                    return;
+                                }
 
-                        if (! $campanha) {
-                            return;
-                        }
+                                $this->reconciliar($campanha, abandonarOrfaos: true);
 
-                        $this->reconciliar($campanha, abandonarOrfaos: true);
-
-                        if ($campanha->estado !== 'em_processamento') {
-                            $fechadas++;
-                        }
-                    },
-                );
-            } catch (Throwable $e) {
-                // Uma campanha problemática (ou um deadlock) não pode impedir as restantes.
-                Log::warning('Atelier: falha ao reconciliar uma campanha', [
-                    'campanha_id' => $campanhaId,
-                    'empresa_id' => $empresaId,
-                    'erro' => $e->getMessage(),
-                ]);
-            } finally {
-                $lock->release();
-            }
-        }
+                                if ($campanha->estado !== 'em_processamento') {
+                                    $fechadas++;
+                                }
+                            },
+                        );
+                    } catch (Throwable $e) {
+                        // Uma campanha problemática (ou um deadlock) não pode impedir as restantes.
+                        Log::warning('Atelier: falha ao reconciliar uma campanha', [
+                            'campanha_id' => $campanhaId,
+                            'empresa_id' => $empresaId,
+                            'erro' => $e->getMessage(),
+                        ]);
+                    } finally {
+                        $lock->release();
+                    }
+                }
+            }, 'id');
 
         return $fechadas;
     }
