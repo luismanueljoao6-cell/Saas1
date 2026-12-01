@@ -91,6 +91,10 @@ class DoisFatoresService
                 'two_factor_recovery_codes' => array_map(fn (string $c) => $this->hashCodigo($c), $codigos),
             ])->save();
 
+            // Tokens anteriores foram emitidos antes da confirmação do 2FA.
+            // Revogá-los impede que continuem a contornar a nova proteção.
+            $atual->tokens()->delete();
+
             $user->refresh();
 
             return $codigos;
@@ -207,12 +211,19 @@ class DoisFatoresService
 
     public function desativar(User $user): void
     {
-        $user->forceFill([
-            'two_factor_secret' => null,
-            'two_factor_recovery_codes' => null,
-            'two_factor_confirmed_at' => null,
-            'two_factor_ultimo_passo' => null,
-        ])->save();
+        DB::transaction(function () use ($user): void {
+            $atual = User::query()->lockForUpdate()->findOrFail($user->id);
+
+            $atual->forceFill([
+                'two_factor_secret' => null,
+                'two_factor_recovery_codes' => null,
+                'two_factor_confirmed_at' => null,
+                'two_factor_ultimo_passo' => null,
+            ])->save();
+
+            // A remoção do 2FA invalida todas as credenciais API existentes.
+            $atual->tokens()->delete();
+        });
     }
 
     public function codigosRestantes(User $user): int

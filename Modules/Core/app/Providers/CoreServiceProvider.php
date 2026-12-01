@@ -29,6 +29,7 @@ use Modules\Core\Contracts\TenantContextInterface;
 use Modules\Core\Contracts\TenantProvisionerInterface;
 use Modules\Core\Http\Middleware\ExigirAcesso;
 use Modules\Core\Http\Middleware\ExigirPapel;
+use Modules\Core\Http\Middleware\ExigirPermissaoApi;
 use Modules\Core\Http\Middleware\ExigirServico;
 use Modules\Core\Http\Middleware\ExigirServicoDaEmpresa;
 use Modules\Core\Http\Middleware\IdentificarTenant;
@@ -168,6 +169,7 @@ class CoreServiceProvider extends ServiceProvider
         $router->aliasMiddleware('papel.nao', NegarPapeis::class);
         $router->aliasMiddleware('servico', ExigirServico::class);
         $router->aliasMiddleware('servico.empresa', ExigirServicoDaEmpresa::class);
+        $router->aliasMiddleware('api.permissao', ExigirPermissaoApi::class);
     }
 
     protected function registerMenuItems(): void
