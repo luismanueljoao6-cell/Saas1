@@ -180,6 +180,44 @@ class ReconciliacaoCampanhasTest extends TestCase
         $this->assertSame('enviada', $campanha->fresh()->estado);
     }
 
+    public function test_campanha_por_email_cria_outbox_idempotente_e_liga_envio_antes_do_worker(): void
+    {
+        $admin = $this->registarAtelier('500001001');
+        $empresaId = (int) $admin->empresa_id;
+        $cliente = $this->criarCliente($empresaId, 'Cliente mail outbox', '923456789');
+        $cliente->update(['email' => 'campanha-outbox@example.test']);
+
+        $campanha = Campanha::create([
+            'empresa_id' => $empresaId,
+            'nome' => 'Campanha por email',
+            'canal' => 'mail',
+            'segmento' => 'todos',
+            'assunto' => 'Novidades do atelier',
+            'mensagem' => 'Mensagem de campanha',
+            'estado' => 'rascunho',
+            'criada_por_id' => $admin->id,
+        ]);
+
+        app()->call([new DispararCampanhaJob($campanha->id), 'handle']);
+
+        $envio = CampanhaEnvio::query()
+            ->where('campanha_id', $campanha->id)
+            ->where('cliente_id', $cliente->id)
+            ->firstOrFail();
+
+        $outbox = NotificationOutbox::withoutGlobalScopes()
+            ->where('empresa_id', $empresaId)
+            ->whereKey($envio->notification_outbox_id)
+            ->firstOrFail();
+
+        $this->assertSame('atelier.mail', $outbox->channel);
+        $this->assertSame(NotificationOutbox::STATUS_PENDING, $outbox->status);
+        $this->assertSame(CampanhaEnvio::ESTADO_PENDENTE, $envio->estado);
+        $this->assertSame('marketing', $outbox->payload['finalidade']);
+        $this->assertSame((int) $cliente->id, (int) $outbox->payload['cliente_id']);
+        $this->assertSame('Novidades do atelier', $outbox->payload['subject']);
+    }
+
     /**
      * Regressão da causa raiz: com a fila síncrona (ou um worker muito rápido) o
      * job da Outbox corria ANTES de o envio ficar ligado à Outbox, a listener não
