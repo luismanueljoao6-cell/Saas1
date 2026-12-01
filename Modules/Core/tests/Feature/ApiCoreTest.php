@@ -98,17 +98,16 @@ class ApiCoreTest extends TestCase
         $this->assertStringStartsWith('saas1_', $segredo);
     }
 
-    public function test_o_token_expira_ao_fim_da_validade_configurada(): void
+    public function test_a_configuracao_nao_invalida_tokens_existentes_por_idade(): void
     {
+        $this->assertNull(config('sanctum.expiration'));
+
         [, $a] = $this->utilizador('630000004');
-        $token = $a->createToken('teste')->plainTextToken;
+        $token = $a->createToken('legado')->plainTextToken;
 
-        Carbon::setTestNow(now()->addDays(29));
-        $this->withToken($token)->getJson('/api/core/empresa')->assertOk();
+        Carbon::setTestNow(now()->addDays(31));
 
-        Carbon::setTestNow(now()->addDays(2));
-        $this->app['auth']->forgetGuards();
-        $this->withToken($token)->getJson('/api/core/empresa')->assertUnauthorized();
+        $this->getJsonComToken($token)->assertOk();
     }
 
     public function test_a_api_autenticada_tem_limite_de_pedidos_por_minuto(): void
