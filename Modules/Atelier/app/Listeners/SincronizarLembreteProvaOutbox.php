@@ -25,7 +25,7 @@ class SincronizarLembreteProvaOutbox
             $outbox = NotificationOutbox::query()
                 ->whereKey($event->notificationId)
                 ->where('empresa_id', $event->empresaId)
-                ->where('channel', 'atelier.mail')
+                ->whereIn('channel', ['atelier.mail', 'atelier.whatsapp', 'atelier.sms'])
                 ->first();
 
             if (! $outbox || ($outbox->payload['purpose'] ?? null) !== 'atelier_prova_lembrete') {
