@@ -53,12 +53,46 @@ class EliminarDadosClienteCommand extends Command
 
         $caminhosFotos = DB::table('atelier_pedido_fotos')->whereIn('pedido_id', $pedidoIds)->pluck('caminho');
 
-        DB::transaction(function () use ($empresaId, $clienteId, $pedidoIds) {
+        $campanhaIds = DB::table('atelier_campanhas')
+            ->where('empresa_id', $empresaId)
+            ->pluck('id');
+
+        DB::transaction(function () use ($empresaId, $clienteId, $pedidoIds, $campanhaIds): void {
+            $idsNotificacoes = app(DadosNotificacaoCliente::class)->ids(
+                $empresaId,
+                $clienteId,
+                $pedidoIds,
+                $campanhaIds,
+            );
+
+            $notificacoes = NotificationOutbox::withoutGlobalScopes()
+                ->where('empresa_id', $empresaId)
+                ->whereIn('id', $idsNotificacoes)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            if ($notificacoes->contains(fn (NotificationOutbox $notificacao): bool =>
+                $notificacao->status === NotificationOutbox::STATUS_PROCESSING || $notificacao->locked_at !== null
+            )) {
+                throw new RuntimeException(
+                    'Existem notificações deste cliente em processamento. Aguarde o worker terminar e repita a operação.'
+                );
+            }
+
             DB::table('atelier_pedidos')->whereIn('id', $pedidoIds)->update(['medida_id' => null]);
             DB::table('atelier_pedido_fotos')->whereIn('pedido_id', $pedidoIds)->delete();
             DB::table('atelier_medidas')->where('empresa_id', $empresaId)->where('cliente_id', $clienteId)->delete();
             DB::table('atelier_clientes_crm')->where('empresa_id', $empresaId)->where('cliente_id', $clienteId)->delete();
-            DB::table('atelier_campanha_envios')->where('cliente_id', $clienteId)->whereIn('campanha_id', DB::table('atelier_campanhas')->where('empresa_id', $empresaId)->select('id'))->delete();
+            DB::table('atelier_campanha_envios')
+                ->where('cliente_id', $clienteId)
+                ->whereIn('campanha_id', $campanhaIds)
+                ->delete();
+
+            NotificationOutbox::withoutGlobalScopes()
+                ->where('empresa_id', $empresaId)
+                ->whereIn('id', $notificacoes->pluck('id'))
+                ->delete();
         });
 
         foreach ($caminhosFotos as $caminho) {
