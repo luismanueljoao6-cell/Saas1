@@ -36,9 +36,10 @@ class LembretesProvaJob implements ShouldQueue
             ->whereIn('estado', ['agendada', 'confirmada', 'reagendada'])
             ->whereNull('lembrete_enviado_em')
             ->whereBetween('data_hora_agendada', [$agora, $limite])
-            ->orderBy('empresa_id')
+            // chunkById mantém o cursor estável mesmo quando outro worker
+            // marca lembretes como enviados e remove linhas deste conjunto.
             ->orderBy('id')
-            ->chunk(500, function ($registos) use ($tenantManager, $notificador): void {
+            ->chunkById(500, function ($registos) use ($tenantManager, $notificador): void {
                 foreach ($registos as $registo) {
                     $empresaId = (int) $registo->empresa_id;
                     $provaId = (int) $registo->id;
@@ -117,6 +118,6 @@ class LembretesProvaJob implements ShouldQueue
                         ]);
                     }
                 }
-            });
+            }, 'id');
     }
 }
