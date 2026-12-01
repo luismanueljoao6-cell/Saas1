@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Atelier\Services\Notificacoes\DadosNotificacaoCliente;
+use Modules\Atelier\Services\Notificacoes\NotificadorClienteService;
 use Modules\Core\Models\NotificationAttempt;
 use Modules\Core\Models\NotificationOutbox;
 use Modules\Core\Models\User;
@@ -144,6 +145,44 @@ class DadosNotificacaoClienteTest extends TestCase
         $this->assertNull(NotificationOutbox::withoutGlobalScopes()->find($outboxA->id));
         $this->assertNull(NotificationAttempt::withoutGlobalScopes()->find($tentativa->id));
         $this->assertNotNull(NotificationOutbox::withoutGlobalScopes()->find($outboxB->id));
+        $this->assertDatabaseHas('atelier_notificacoes_bloqueios', [
+            'empresa_id' => $adminA->empresa_id,
+            'cliente_id' => $clienteA->id,
+            'motivo' => 'dados_cliente_eliminados',
+        ]);
+
+        try {
+            app(NotificadorClienteService::class)->enfileirarViaOutbox(
+                $clienteA,
+                'whatsapp',
+                'Não deve ser enviado',
+                'teste-bloqueio-pos-eliminacao',
+            );
+            $bloqueioAplicado = false;
+        } catch (\\RuntimeException $exception) {
+            $bloqueioAplicado = str_contains($exception->getMessage(), 'bloqueadas após eliminação');
+        }
+
+        $this->assertTrue($bloqueioAplicado, 'O cliente não pode receber novas notificações após a eliminação.');
+
+        $reativacao = Artisan::call('atelier:reativar-notificacoes-cliente', [
+            'empresa' => $adminA->empresa_id,
+            'cliente' => $clienteA->id,
+            '--force' => true,
+        ]);
+
+        $this->assertSame(0, $reativacao, Artisan::output());
+        $this->assertDatabaseMissing('atelier_notificacoes_bloqueios', [
+            'empresa_id' => $adminA->empresa_id,
+            'cliente_id' => $clienteA->id,
+        ]);
+
+        app(NotificadorClienteService::class)->enfileirarViaOutbox(
+            $clienteA,
+            'whatsapp',
+            'Notificações reativadas explicitamente',
+            'teste-reativacao-explicita',
+        );
     }
 
     public function test_exportacao_inclui_destinatario_payload_e_historico_de_tentativas(): void
