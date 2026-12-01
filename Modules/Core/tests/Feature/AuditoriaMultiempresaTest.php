@@ -30,6 +30,11 @@ class AuditoriaMultiempresaTest extends TestCase
         ]);
     }
 
+    public function test_prazo_de_retencao_da_auditoria_e_de_dez_anos(): void
+    {
+        $this->assertSame(3650, config('activitylog.clean_after_days'));
+    }
+
     public function test_evento_manual_fica_associado_ao_tenant_e_ignora_empresa_enviada_nas_propriedades(): void
     {
         $empresa = $this->empresa('Empresa A');
