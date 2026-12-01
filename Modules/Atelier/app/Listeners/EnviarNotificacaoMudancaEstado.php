@@ -57,7 +57,7 @@ class EnviarNotificacaoMudancaEstado implements ShouldQueue
                         $pedido->cliente,
                         $canal,
                         $mensagem,
-                        $chave,
+                        $chave.'-'.$canal,
                         ['subject' => $assunto],
                     );
                 } catch (Throwable $e) {
