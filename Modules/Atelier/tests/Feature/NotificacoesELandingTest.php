@@ -77,6 +77,7 @@ class NotificacoesELandingTest extends TestCase
         ]);
 
         $registry = app(NotificationChannelRegistry::class);
+        $this->assertTrue($registry->has('atelier.mail'));
         $this->assertTrue($registry->has('atelier.whatsapp'));
         $this->assertTrue($registry->has('atelier.sms'));
 
