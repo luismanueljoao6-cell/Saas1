@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use DomainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Armazem\Models\Armazem;
+use Modules\Armazem\Models\ArmazemInventario;
 use Modules\Armazem\Services\ArmazemService;
 use Modules\Core\Models\Empresa;
 use Modules\Core\Services\TenantManager;
@@ -124,6 +125,7 @@ class ArmazemServiceTest extends TestCase
 
         app(ArmazemService::class)->criar($empresaB, 'B1', 'Armazém indevido');
     }
+
     public function test_nao_permite_inativar_armazem_com_inventario_aguardando_aprovacao(): void
     {
         $empresa = $this->criarEmpresa('630100008');
@@ -150,5 +152,4 @@ class ArmazemServiceTest extends TestCase
 
         $this->assertTrue($armazem->fresh()->ativo);
     }
-
 }
