@@ -67,13 +67,22 @@ class NotificadorClienteService
         string $chaveIdempotencia,
         array $contexto = [],
     ): NotificationOutbox {
-        if (! in_array($canal, ['whatsapp', 'sms'], true)) {
+        if (! in_array($canal, ['mail', 'whatsapp', 'sms'], true)) {
             throw NotificacaoException::naoConfigurado($canal);
         }
 
-        $destino = NumeroTelefone::internacional($cliente->telefone);
-        if ($destino === null) {
-            throw NotificacaoException::contactoEmFalta($canal);
+        if ($canal === 'mail') {
+            $destino = trim((string) $cliente->email);
+
+            if ($destino === '' || filter_var($destino, FILTER_VALIDATE_EMAIL) === false) {
+                throw NotificacaoException::contactoEmFalta($canal);
+            }
+        } else {
+            $destino = NumeroTelefone::internacional($cliente->telefone);
+
+            if ($destino === null) {
+                throw NotificacaoException::contactoEmFalta($canal);
+            }
         }
 
         if (! $cliente->empresa_id) {
