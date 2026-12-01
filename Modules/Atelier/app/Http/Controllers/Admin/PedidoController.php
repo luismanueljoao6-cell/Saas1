@@ -165,7 +165,7 @@ class PedidoController extends Controller
                     );
 
                     if (! $caminho) {
-                        throw new \\RuntimeException('Não foi possível guardar uma das fotografias.');
+                        throw new \RuntimeException('Não foi possível guardar uma das fotografias.');
                     }
 
                     $caminhosGravados[] = $caminho;
