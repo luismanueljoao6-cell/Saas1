@@ -275,7 +275,7 @@ Sem estes dois processos a faturação da plataforma **não funciona**:
 | Processo | Para quê | Comando |
 |---|---|---|
 | **Worker de filas** | Confirmar pagamentos (webhook), exportar SAF-T, enviar e-mails em fila | `php artisan queue:work --tries=3 --max-time=3600` |
-| **Agendador** | Job diário de subscrições (expirar, suspender, gerar renovações) | cron: `* * * * * cd /caminho && php artisan schedule:run >> /dev/null 2>&1` |
+| **Agendador** | Tarefas de subscrições, lembretes e campanhas do Atelier, aniversários e sincronização fiscal AGT | cron: `* * * * * cd /caminho && php artisan schedule:run >> /dev/null 2>&1` |
 
 Em desenvolvimento: `php artisan queue:work` e `php artisan schedule:work` em terminais separados.
 Em produção, mantém o worker vivo com Supervisor ou systemd e reinicia-o em cada deploy (`php artisan queue:restart`).
