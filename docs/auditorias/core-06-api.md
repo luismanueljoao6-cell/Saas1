@@ -6,7 +6,7 @@
 - A rota de relatório CSP é pública por desenho, limita o corpo recebido e aplica `throttle:30,1`.
 - O webhook da ProxyPay usa validação de assinatura no módulo Subscrições.
 - O bootstrap força respostas JSON em `/api/*`.
-- O Sanctum está instalado como dependência, mas não existia `config/sanctum.php`; por isso não havia validade global finita nem prefixo configurado para tokens.
+- O Sanctum está instalado como dependência, mas não existia `config/sanctum.php`; por isso não havia prefixo configurado nem política explícita de expiração global.
 - A rota autenticada não declarava um limitador próprio e não existia teste dedicado à API.
 
 ## Alterações deste passo
