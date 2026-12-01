@@ -4,7 +4,6 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
-use Throwable;
 
 return new class extends Migration
 {
@@ -98,7 +97,7 @@ return new class extends Migration
                             ->where('id', $foto->id)
                             ->where('caminho', $caminhoAntigo)
                             ->update(['caminho' => $novoCaminho, 'updated_at' => now()]);
-                    } catch (Throwable $e) {
+                    } catch (\Throwable $e) {
                         Log::warning('Atelier: falha ao isolar foto por empresa; caminho antigo preservado', [
                             'foto_id' => $foto->id,
                             'empresa_id' => $foto->empresa_id,
