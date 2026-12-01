@@ -50,19 +50,11 @@ class EliminarDadosClienteCommand extends Command
             return self::FAILURE;
         }
 
-        $pedidoIds = DB::table('atelier_pedidos')
-            ->where('empresa_id', $empresaId)
-            ->where('cliente_id', $clienteId)
-            ->pluck('id');
-
-        $caminhosFotos = DB::table('atelier_pedido_fotos')->whereIn('pedido_id', $pedidoIds)->pluck('caminho');
-
-        $campanhaIds = DB::table('atelier_campanhas')
-            ->where('empresa_id', $empresaId)
-            ->pluck('id');
+        $pedidoIds = collect();
+        $caminhosFotos = collect();
 
         try {
-            DB::transaction(function () use ($empresaId, $clienteId, $pedidoIds, $campanhaIds): void {
+            DB::transaction(function () use ($empresaId, $clienteId, &$pedidoIds, &$caminhosFotos): void {
                 // Serializa a eliminação com qualquer emissão de Outbox deste cliente.
                 $clienteBloqueio = DB::table('clientes')
                     ->where('empresa_id', $empresaId)
@@ -73,6 +65,22 @@ class EliminarDadosClienteCommand extends Command
                 if (! $clienteBloqueio) {
                     throw new RuntimeException('Cliente deixou de existir nesta empresa.');
                 }
+
+                // Ler os registos só depois de bloquear o cliente. Assim, a
+                // eliminação não trabalha com IDs/fotos recolhidos antes da
+                // serialização com os emissores da Outbox.
+                $pedidoIds = DB::table('atelier_pedidos')
+                    ->where('empresa_id', $empresaId)
+                    ->where('cliente_id', $clienteId)
+                    ->pluck('id');
+
+                $caminhosFotos = DB::table('atelier_pedido_fotos')
+                    ->whereIn('pedido_id', $pedidoIds)
+                    ->pluck('caminho');
+
+                $campanhaIds = DB::table('atelier_campanhas')
+                    ->where('empresa_id', $empresaId)
+                    ->pluck('id');
 
                 // O bloqueio é durável e só pode ser removido por ação explícita.
                 DB::table('atelier_notificacoes_bloqueios')->insertOrIgnore([
