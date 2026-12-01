@@ -160,7 +160,7 @@ class IsolamentoFotosEmpresaTest extends TestCase
 
         $migracao = require base_path('Modules/Atelier/database/migrations/2026_12_01_000001_atelier_isolar_fotos_por_empresa.php');
 
-        $this->expectException(\\RuntimeException::class);
+        $this->expectException(\RuntimeException::class);
         $migracao->up();
     }
 
@@ -178,7 +178,7 @@ class IsolamentoFotosEmpresaTest extends TestCase
 
         $migracao = require base_path('Modules/Atelier/database/migrations/2026_12_01_000001_atelier_isolar_fotos_por_empresa.php');
 
-        $this->expectException(\\RuntimeException::class);
+        $this->expectException(\RuntimeException::class);
         $migracao->up();
     }
 
