@@ -18,7 +18,7 @@ class ApiServiceProvider extends ServiceProvider
         // Assim, cada utilizador tem o seu próprio limite; pedidos sem
         // identidade autenticada usam o IP como fallback.
         RateLimiter::for('api', function (Request $request) {
-            $utilizador = $request->user('sanctum');
+            $utilizador = $request->user();
 
             return Limit::perMinute(60)->by(
                 $utilizador
