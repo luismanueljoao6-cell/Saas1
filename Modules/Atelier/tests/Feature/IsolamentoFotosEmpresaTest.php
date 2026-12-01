@@ -1,0 +1,129 @@
+<?php
+
+namespace Modules\\Atelier\\Tests\\Feature;
+
+use Illuminate\\Foundation\\Testing\\RefreshDatabase;
+use Illuminate\\Http\\Request;
+use Illuminate\\Support\\Facades\\Storage;
+use Modules\\Atelier\\Http\\Controllers\\Admin\\FotoController;
+use Modules\\Atelier\\Models\\Pedido;
+use Modules\\Atelier\\Models\\PedidoFoto;
+use Modules\\Core\\Models\\Empresa;
+use Modules\\Core\\Services\\TenantManager;
+use Modules\\Faturacao\\Models\\Cliente;
+use Symfony\\Component\\HttpKernel\\Exception\\NotFoundHttpException;
+use Tests\\TestCase;
+
+class IsolamentoFotosEmpresaTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_foto_legada_partilhada_entre_empresas_nao_e_servida(): void
+    {
+        Storage::fake('local');
+        Storage::fake('public');
+
+        $empresaA = Empresa::create(['nome_comercial' => 'Atelier Foto A', 'nif' => '400009901']);
+        $pedidoA = $this->criarPedido($empresaA);
+        $fotoA = PedidoFoto::create([
+            'pedido_id' => $pedidoA->id,
+            'caminho' => 'atelier/pedidos/partilhada.jpg',
+        ]);
+
+        $empresaB = Empresa::create(['nome_comercial' => 'Atelier Foto B', 'nif' => '400009902']);
+        $pedidoB = $this->criarPedido($empresaB);
+        PedidoFoto::create([
+            'pedido_id' => $pedidoB->id,
+            'caminho' => 'atelier/pedidos/partilhada.jpg',
+        ]);
+
+        Storage::disk('public')->put('atelier/pedidos/partilhada.jpg', 'conteudo privado');
+
+        app(TenantManager::class)->set($empresaA->id);
+
+        $this->expectException(NotFoundHttpException::class);
+        app(FotoController::class)->mostrar($this->requestComAdministrador(), (int) $fotoA->id);
+    }
+
+    public function test_foto_legada_exclusiva_da_empresa_continua_acessivel(): void
+    {
+        Storage::fake('local');
+        Storage::fake('public');
+
+        $empresa = Empresa::create(['nome_comercial' => 'Atelier Foto Legada', 'nif' => '400009903']);
+        $pedido = $this->criarPedido($empresa);
+        $foto = PedidoFoto::create([
+            'pedido_id' => $pedido->id,
+            'caminho' => 'atelier/pedidos/exclusiva.jpg',
+        ]);
+        Storage::disk('public')->put('atelier/pedidos/exclusiva.jpg', 'foto de teste');
+
+        app(TenantManager::class)->set($empresa->id);
+
+        $resposta = app(FotoController::class)->mostrar($this->requestComAdministrador(), (int) $foto->id);
+
+        $this->assertSame(200, $resposta->getStatusCode());
+        $this->assertSame('private, max-age=3600', $resposta->headers->get('Cache-Control'));
+    }
+
+    public function test_caminho_com_traversal_e_rejeitado_mesmo_com_prefixo_da_empresa(): void
+    {
+        Storage::fake('local');
+        Storage::fake('public');
+
+        $empresa = Empresa::create(['nome_comercial' => 'Atelier Foto Traversal', 'nif' => '400009904']);
+        $pedido = $this->criarPedido($empresa);
+        $caminho = 'atelier/empresas/'.$empresa->id.'/pedidos/../../outro/segredo.jpg';
+        $foto = PedidoFoto::create([
+            'pedido_id' => $pedido->id,
+            'caminho' => $caminho,
+        ]);
+        Storage::disk('local')->put($caminho, 'nao servir');
+
+        app(TenantManager::class)->set($empresa->id);
+
+        $this->expectException(NotFoundHttpException::class);
+        app(FotoController::class)->mostrar($this->requestComAdministrador(), (int) $foto->id);
+    }
+
+    private function criarPedido(Empresa $empresa): Pedido
+    {
+        app(TenantManager::class)->set($empresa->id);
+
+        $cliente = Cliente::create([
+            'empresa_id' => $empresa->id,
+            'nome' => 'Cliente de teste',
+        ]);
+
+        return Pedido::create([
+            'cliente_id' => $cliente->id,
+            'tipo_servico' => 'confecao_medida',
+            'descricao' => 'Pedido para teste de isolamento de fotos',
+            'valor_orcamento' => 10000,
+            'taxa_iva_aplicada' => 14,
+        ]);
+    }
+
+    private function requestComAdministrador(): Request
+    {
+        $utilizador = new class
+        {
+            public int $id = 999;
+
+            public function hasAnyRole(array $papeis): bool
+            {
+                return in_array('Administrador', $papeis, true);
+            }
+
+            public function hasRole(string $papel): bool
+            {
+                return false;
+            }
+        };
+
+        $request = Request::create('/atelier/pedidos/fotos/teste', 'GET');
+        $request->setUserResolver(fn () => $utilizador);
+
+        return $request;
+    }
+}
