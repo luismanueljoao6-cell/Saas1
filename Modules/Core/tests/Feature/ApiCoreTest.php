@@ -4,7 +4,7 @@ namespace Modules\Core\Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Cache;
 use Modules\Core\Models\Empresa;
 use Modules\Core\Models\User;
 use Tests\TestCase;
@@ -13,24 +13,15 @@ class ApiCoreTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** @var list<int|string> */
-    private array $idsComLimiteApi = [];
-
     protected function tearDown(): void
     {
-        foreach ($this->idsComLimiteApi as $utilizadorId) {
-            $this->limparLimiteApi($utilizadorId);
-        }
+        // O phpunit.xml usa o store array; limpa o estado partilhado do middleware
+        // entre métodos, mesmo quando o RefreshDatabase reutiliza IDs de utilizador.
+        Cache::store('array')->flush();
 
         Carbon::setTestNow();
 
         parent::tearDown();
-    }
-
-    private function limparLimiteApi(int|string $utilizadorId): void
-    {
-        // O middleware throttle:api transforma a chave nomeada em md5("api".$chave).
-        RateLimiter::clear(md5('apiu|'.$utilizadorId));
     }
 
     /** @return array{0: Empresa, 1: User} */
@@ -48,8 +39,6 @@ class ApiCoreTest extends TestCase
             'password' => 'Senha-Forte-123!',
             'ativo' => true,
         ]);
-
-        $this->idsComLimiteApi[] = $utilizador->getAuthIdentifier();
 
         return [$empresa, $utilizador];
     }
