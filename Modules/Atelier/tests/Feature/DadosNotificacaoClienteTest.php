@@ -1,0 +1,173 @@
+<?php
+
+namespace Modules\Atelier\Tests\Feature;
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Artisan;
+use Modules\Atelier\Services\Notificacoes\DadosNotificacaoCliente;
+use Modules\Core\Models\NotificationAttempt;
+use Modules\Core\Models\NotificationOutbox;
+use Modules\Core\Models\User;
+use Modules\Core\Services\RegistoEmpresaService;
+use Modules\Core\Services\TenantManager;
+use Modules\Faturacao\Models\Cliente;
+use Tests\TestCase;
+
+class DadosNotificacaoClienteTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_identifica_notificacoes_do_cliente_por_cliente_id_e_empresa(): void
+    {
+        $admin = $this->registarAtelier('500008101');
+        $cliente = $this->cliente((int) $admin->empresa_id);
+        $outbox = $this->outbox((int) $admin->empresa_id, [
+            'purpose' => 'atelier_prova_lembrete',
+            'cliente_id' => $cliente->id,
+            'prova_id' => 987,
+        ]);
+
+        $ids = app(DadosNotificacaoCliente::class)->ids(
+            (int) $admin->empresa_id,
+            (int) $cliente->id,
+            collect(),
+            collect(),
+        );
+
+        $this->assertSame([$outbox->id], $ids);
+    }
+
+    public function test_nao_identifica_notificacao_de_outra_empresa_mesmo_com_cliente_id_no_payload(): void
+    {
+        $adminA = $this->registarAtelier('500008111');
+        $adminB = $this->registarAtelier('500008112');
+        $cliente = $this->cliente((int) $adminA->empresa_id);
+
+        $propria = $this->outbox((int) $adminA->empresa_id, ['cliente_id' => $cliente->id]);
+        $alheia = $this->outbox((int) $adminB->empresa_id, ['cliente_id' => $cliente->id]);
+
+        $ids = app(DadosNotificacaoCliente::class)->ids(
+            (int) $adminA->empresa_id,
+            (int) $cliente->id,
+            collect(),
+            collect(),
+        );
+
+        $this->assertSame([$propria->id], $ids);
+        $this->assertNotContains($alheia->id, $ids);
+    }
+
+    public function test_eliminacao_aborta_sem_apagar_quando_a_notificacao_esta_em_processamento(): void
+    {
+        $admin = $this->registarAtelier('500008121');
+        $cliente = $this->cliente((int) $admin->empresa_id);
+        $outbox = $this->outbox((int) $admin->empresa_id, ['cliente_id' => $cliente->id], NotificationOutbox::STATUS_PROCESSING);
+
+        $codigo = Artisan::call('atelier:eliminar-dados-cliente', [
+            'empresa' => $admin->empresa_id,
+            'cliente' => $cliente->id,
+            '--force' => true,
+        ]);
+
+        $this->assertSame(1, $codigo);
+        $this->assertNotNull(NotificationOutbox::withoutGlobalScopes()->find($outbox->id));
+    }
+
+    public function test_eliminacao_remove_outbox_e_tentativas_sem_afetar_outra_empresa(): void
+    {
+        $adminA = $this->registarAtelier('500008131');
+        $adminB = $this->registarAtelier('500008132');
+        $clienteA = $this->cliente((int) $adminA->empresa_id);
+        $clienteB = $this->cliente((int) $adminB->empresa_id);
+
+        $outboxA = $this->outbox((int) $adminA->empresa_id, ['cliente_id' => $clienteA->id]);
+        $outboxB = $this->outbox((int) $adminB->empresa_id, ['cliente_id' => $clienteB->id]);
+
+        $tentativa = NotificationAttempt::withoutGlobalScopes()->create([
+            'empresa_id' => $adminA->empresa_id,
+            'notification_outbox_id' => $outboxA->id,
+            'attempt_number' => 1,
+            'status' => 'accepted',
+            'started_at' => now(),
+            'finished_at' => now(),
+        ]);
+
+        $codigo = Artisan::call('atelier:eliminar-dados-cliente', [
+            'empresa' => $adminA->empresa_id,
+            'cliente' => $clienteA->id,
+            '--force' => true,
+        ]);
+
+        $this->assertSame(0, $codigo, Artisan::output());
+        $this->assertNull(NotificationOutbox::withoutGlobalScopes()->find($outboxA->id));
+        $this->assertNull(NotificationAttempt::withoutGlobalScopes()->find($tentativa->id));
+        $this->assertNotNull(NotificationOutbox::withoutGlobalScopes()->find($outboxB->id));
+    }
+
+    public function test_exportacao_inclui_destinatario_payload_e_historico_de_tentativas(): void
+    {
+        $admin = $this->registarAtelier('500008141');
+        $cliente = $this->cliente((int) $admin->empresa_id);
+        $outbox = $this->outbox((int) $admin->empresa_id, [
+            'cliente_id' => $cliente->id,
+            'message' => 'Mensagem privada de teste',
+        ]);
+        NotificationAttempt::withoutGlobalScopes()->create([
+            'empresa_id' => $admin->empresa_id,
+            'notification_outbox_id' => $outbox->id,
+            'attempt_number' => 1,
+            'status' => 'accepted',
+            'started_at' => now(),
+            'finished_at' => now(),
+        ]);
+
+        $codigo = Artisan::call('atelier:exportar-dados-cliente', [
+            'empresa' => $admin->empresa_id,
+            'cliente' => $cliente->id,
+        ]);
+
+        $dados = json_decode(Artisan::output(), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame(0, $codigo);
+        $this->assertCount(1, $dados['notificacoes']);
+        $this->assertSame('244923456781', $dados['notificacoes'][0]['destinatario']);
+        $this->assertSame('Mensagem privada de teste', $dados['notificacoes'][0]['conteudo']['message']);
+        $this->assertCount(1, $dados['notificacoes'][0]['tentativas_historico']);
+    }
+
+    private function registarAtelier(string $nif): User
+    {
+        $admin = app(RegistoEmpresaService::class)->registar(
+            ['nome_comercial' => 'Atelier '.$nif, 'nif' => $nif],
+            ['name' => 'Admin '.$nif, 'email' => "admin{$nif}@example.test", 'password' => 'Senha-segura-123'],
+            ['atelier'],
+        );
+
+        app(TenantManager::class)->clear();
+
+        return $admin;
+    }
+
+    private function cliente(int $empresaId): Cliente
+    {
+        return Cliente::create([
+            'empresa_id' => $empresaId,
+            'nome' => 'Cliente teste',
+            'telefone' => '923456781',
+        ]);
+    }
+
+    private function outbox(int $empresaId, array $payload, string $status = NotificationOutbox::STATUS_PENDING): NotificationOutbox
+    {
+        return NotificationOutbox::withoutGlobalScopes()->create([
+            'empresa_id' => $empresaId,
+            'idempotency_key' => 'teste-dados-cliente-'.Str::uuid(),
+            'channel' => 'atelier.whatsapp',
+            'recipient' => '244923456781',
+            'payload' => array_merge(['message' => 'Mensagem teste'], $payload),
+            'status' => $status,
+            'max_attempts' => 5,
+            'available_at' => now(),
+        ]);
+    }
+}
