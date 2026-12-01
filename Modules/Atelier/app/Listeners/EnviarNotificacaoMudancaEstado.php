@@ -3,15 +3,17 @@
 namespace Modules\Atelier\Listeners;
 
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Support\Facades\Log;
 use Modules\Atelier\Events\PedidoMudouEstado;
 use Modules\Atelier\Models\Pedido;
 use Modules\Atelier\Services\Notificacoes\NotificadorClienteService;
 use Modules\Core\Services\TenantManager;
+use Throwable;
 
 /**
  * Notifica o cliente após a alteração do pedido. O evento transporta apenas
- * IDs e o estado que originou a notificação; o worker volta a carregar os
- * dados dentro do tenant correto.
+ * IDs e um identificador estável; o worker volta a carregar os dados dentro
+ * do tenant correto e regista cada canal na Outbox idempotente.
  */
 class EnviarNotificacaoMudancaEstado implements ShouldQueue
 {
@@ -40,11 +42,34 @@ class EnviarNotificacaoMudancaEstado implements ShouldQueue
                 return;
             }
 
-            $this->notificador->notificar(
-                $pedido->cliente,
-                "Atualização do seu pedido — {$pedido->empresa->nome_comercial}",
-                $mensagem,
-            );
+            $assunto = "Atualização do seu pedido — {$pedido->empresa->nome_comercial}";
+            $chave = 'atelier-pedido-'.$pedido->id.'-estado-'.$event->estadoNovo.'-'.$event->eventId;
+
+            foreach ((array) config('atelier.canais_notificacao') as $canal) {
+                $canal = trim((string) $canal);
+
+                if (! in_array($canal, ['mail', 'whatsapp', 'sms'], true)) {
+                    continue;
+                }
+
+                try {
+                    $this->notificador->enfileirarViaOutbox(
+                        $pedido->cliente,
+                        $canal,
+                        $mensagem,
+                        $chave,
+                        ['subject' => $assunto],
+                    );
+                } catch (Throwable $e) {
+                    Log::warning('Atelier: não foi possível registar a atualização do pedido na Outbox', [
+                        'empresa_id' => $event->empresaId,
+                        'pedido_id' => $event->pedidoId,
+                        'event_id' => $event->eventId,
+                        'canal' => $canal,
+                        'erro' => $e->getMessage(),
+                    ]);
+                }
+            }
         });
     }
 
