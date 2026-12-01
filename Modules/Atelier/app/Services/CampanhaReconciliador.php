@@ -71,30 +71,51 @@ class CampanhaReconciliador
     {
         $fechadas = 0;
 
-        $campanhas = Campanha::withoutGlobalScopes()
+        // Descoberta global mínima: apenas os IDs necessários para entrar
+        // no contexto da empresa antes de carregar modelos ou relações.
+        $campanhas = DB::table('atelier_campanhas')
+            ->select(['id', 'empresa_id'])
             ->where('estado', 'em_processamento')
             ->orderBy('id')
             ->limit($limite)
             ->get();
 
-        foreach ($campanhas as $campanha) {
+        foreach ($campanhas as $registo) {
+            $campanhaId = (int) $registo->id;
+            $empresaId = (int) $registo->empresa_id;
+
             // Mesmo lock do DispararCampanhaJob: nunca reconciliar a meio de um envio.
-            $lock = Cache::lock('atelier:campanha:'.$campanha->id, 960);
+            $lock = Cache::lock('atelier:campanha:'.$campanhaId, 960);
 
             if (! $lock->get()) {
                 continue;
             }
 
             try {
-                $this->reconciliar($campanha, abandonarOrfaos: true);
+                app(\\Modules\\Core\\Services\\TenantManager::class)->comEmpresa(
+                    $empresaId,
+                    function () use ($campanhaId, $empresaId, &$fechadas): void {
+                        $campanha = Campanha::query()
+                            ->where('empresa_id', $empresaId)
+                            ->where('estado', 'em_processamento')
+                            ->find($campanhaId);
 
-                if ($campanha->estado !== 'em_processamento') {
-                    $fechadas++;
-                }
+                        if (! $campanha) {
+                            return;
+                        }
+
+                        $this->reconciliar($campanha, abandonarOrfaos: true);
+
+                        if ($campanha->estado !== 'em_processamento') {
+                            $fechadas++;
+                        }
+                    },
+                );
             } catch (Throwable $e) {
                 // Uma campanha problemática (ou um deadlock) não pode impedir as restantes.
                 Log::warning('Atelier: falha ao reconciliar uma campanha', [
-                    'campanha_id' => $campanha->id,
+                    'campanha_id' => $campanhaId,
+                    'empresa_id' => $empresaId,
                     'erro' => $e->getMessage(),
                 ]);
             } finally {
