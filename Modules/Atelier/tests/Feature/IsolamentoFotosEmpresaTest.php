@@ -2,6 +2,7 @@
 
 namespace Modules\Atelier\Tests\Feature;
 
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -197,7 +198,7 @@ class IsolamentoFotosEmpresaTest extends TestCase
             'POST',
             [],
             [],
-            ['fotos' => [UploadedFile::fake()->image('referencia.jpg', 640, 480)]],
+            ['fotos' => [UploadedFile::fake()->createWithContent('referencia.jpg', base64_decode('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAX/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIQAxAAAAH/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAEBAAEFAqf/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAEDAQE/AX//xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAECAQE/AX//xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAEBAAY/Al//xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAEBAwE/AX//xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAECAwE/AX//xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAEBAgE/AX//xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAEBAQE/AX//2Q=='))]],
         );
         $request->setUserResolver(fn () => $this->utilizadorAdministrador());
 
@@ -227,11 +228,11 @@ class IsolamentoFotosEmpresaTest extends TestCase
             'POST',
             [],
             [],
-            ['fotos' => [UploadedFile::fake()->image('outra-empresa.jpg')]],
+            ['fotos' => [UploadedFile::fake()->createWithContent('outra-empresa.jpg', base64_decode('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAX/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIQAxAAAAH/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAEBAAEFAqf/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAEDAQE/AX//xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAECAQE/AX//xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAEBAAY/Al//xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAEBAwE/AX//xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAECAwE/AX//xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAEBAgE/AX//xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAEBAQE/AX//2Q=='))]],
         );
         $request->setUserResolver(fn () => $this->utilizadorAdministrador());
 
-        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
+        $this->expectException(ModelNotFoundException::class);
         app(PedidoController::class)->adicionarFotos($request, (int) $pedidoA->id);
     }
 
