@@ -7,15 +7,14 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\DB;
 use Modules\Atelier\Models\Campanha;
 use Modules\Core\Services\TenantManager;
 
 /**
- * Faz o polling de campanhas com agendada_para vencida — o mesmo motivo já
- * documentado em config/config.php para os lembretes de prova: um Job
- * despachado com ->delay() não sobrevive a um restart da fila, polling
- * agendado sim. Corre de hora a hora; o trabalho de envio em si fica em
- * DispararCampanhaJob.
+ * Descobre apenas os pares empresa/campanha globalmente e volta a entrar
+ * no contexto de cada empresa antes de ler ou despachar trabalho de negócio.
+ * O envio propriamente dito fica em DispararCampanhaJob.
  */
 class EnviarCampanhasAgendadasJob implements ShouldQueue
 {
@@ -26,15 +25,26 @@ class EnviarCampanhasAgendadasJob implements ShouldQueue
 
     public function handle(TenantManager $tenantManager): void
     {
-        $tenantManager->semTenant(function () {
-            Campanha::query()
-                ->where('estado', 'agendada')
-                ->where('agendada_para', '<=', now())
-                ->chunkById(100, function ($campanhas) {
-                    foreach ($campanhas as $campanha) {
-                        DispararCampanhaJob::dispatch($campanha->id);
-                    }
-                });
-        });
+        DB::table('atelier_campanhas')
+            ->select(['empresa_id', 'id'])
+            ->where('estado', 'agendada')
+            ->where('agendada_para', '<=', now())
+            ->orderBy('empresa_id')
+            ->orderBy('id')
+            ->chunk(500, function ($campanhas) use ($tenantManager): void {
+                foreach ($campanhas as $registo) {
+                    $tenantManager->comEmpresa((int) $registo->empresa_id, function () use ($registo): void {
+                        $campanha = Campanha::query()
+                            ->where('empresa_id', (int) $registo->empresa_id)
+                            ->where('estado', 'agendada')
+                            ->where('agendada_para', '<=', now())
+                            ->find((int) $registo->id);
+
+                        if ($campanha !== null) {
+                            DispararCampanhaJob::dispatch((int) $campanha->id);
+                        }
+                    });
+                }
+            });
     }
 }
