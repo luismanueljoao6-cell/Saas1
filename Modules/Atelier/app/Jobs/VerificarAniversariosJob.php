@@ -77,7 +77,7 @@ class VerificarAniversariosJob implements ShouldQueue
                                             $cliente,
                                             $canal,
                                             $mensagem,
-                                            $chave,
+                                            $chave.'-'.$canal,
                                             [
                                                 'finalidade' => 'marketing',
                                                 'cliente_id' => $cliente->id,
