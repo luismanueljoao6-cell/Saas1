@@ -6,8 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 use Modules\Core\Traits\BelongsToTenant;
 
 /**
- * Versão de um segredo de uma empresa. Usa sempre o SecretStorage: o valor
- * nunca sai em toArray()/JSON (está em $hidden) e fica cifrado na base de dados.
+ * Linha de um segredo de empresa. Só deve ser usada por SecretStorage: o
+ * valor é um segredo e nunca sai em toArray()/toJson() ($hidden).
  */
 class EmpresaSegredo extends Model
 {
@@ -15,7 +15,16 @@ class EmpresaSegredo extends Model
 
     protected $table = 'empresa_segredos';
 
-    protected $fillable = ['empresa_id', 'nome', 'versao', 'valor', 'substituido_em'];
+    protected $fillable = [
+        'empresa_id',
+        'nome',
+        'versao',
+        'valor',
+        'impressao',
+        'ativo',
+        'criado_por',
+        'revogado_em',
+    ];
 
     protected $hidden = ['valor'];
 
@@ -24,7 +33,8 @@ class EmpresaSegredo extends Model
         return [
             'versao' => 'integer',
             'valor' => 'encrypted',
-            'substituido_em' => 'datetime',
+            'ativo' => 'boolean',
+            'revogado_em' => 'datetime',
         ];
     }
 }
