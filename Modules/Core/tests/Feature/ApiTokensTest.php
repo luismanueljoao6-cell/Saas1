@@ -1,15 +1,14 @@
 <?php
 
-namespace Modules\\Core\\Tests\\Feature;
+namespace Modules\Core\Tests\Feature;
 
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Illuminate\\Support\\Facades\\Hash;
-use Modules\\Core\\Models\\Empresa;
-use Modules\\Core\\Models\\User;
-use Modules\\Core\\Services\\DoisFatoresService;
-use Modules\\Core\\Support\\PapeisCore;
-use Spatie\\Permission\\PermissionRegistrar;
-use Tests\\TestCase;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Modules\Core\Models\Empresa;
+use Modules\Core\Models\User;
+use Modules\Core\Services\DoisFatoresService;
+use Modules\Core\Support\PapeisCore;
+use Spatie\Permission\PermissionRegistrar;
+use Tests\TestCase;
 
 class ApiTokensTest extends TestCase
 {
@@ -37,6 +36,16 @@ class ApiTokensTest extends TestCase
         $user->refresh();
     }
 
+    private function codigoSeguinte(User $user): string
+    {
+        $service = app(DoisFatoresService::class);
+
+        return $service->codigo(
+            $user->two_factor_secret,
+            $service->passoDe(now()->timestamp) + 1,
+        );
+    }
+
     private function tokenDaConta(User $user): string
     {
         return $user->createToken('sessao-teste')->plainTextToken;
@@ -60,25 +69,24 @@ class ApiTokensTest extends TestCase
             ->assertJsonValidationErrors('codigo');
     }
 
-    public function test_emissao_so_entrega_abilities_efetivas_e_token_expira(): void
+    public function test_emissao_so_entrega_permissoes_efetivas_e_define_expiracao(): void
     {
         $user = $this->utilizador('640000002', 'api-token-2@example.test');
         $this->ativarDoisFatores($user);
 
+        PapeisCore::provisionar((int) $user->empresa_id);
         $registrar = app(PermissionRegistrar::class);
         $registrar->setPermissionsTeamId($user->empresa_id);
         $user->unsetRelation('roles')->unsetRelation('permissions');
         $user->assignRole('Administrador');
         $user->unsetRelation('roles')->unsetRelation('permissions');
 
-        $service = app(DoisFatoresService::class);
-        $codigo = $service->codigo($user->two_factor_secret, $service->passoDe(now()->timestamp));
-
         $resposta = $this->withToken($this->tokenDaConta($user))
             ->postJson('/api/core/tokens', [
                 'name' => 'Aplicação móvel',
                 'password' => 'Senha-Forte-123!',
-                'codigo' => $codigo,
+                'codigo' => $this->codigoSeguinte($user),
+                'abilities' => ['*', 'admin'],
             ])
             ->assertCreated()
             ->assertJsonPath('tipo', 'Bearer')
@@ -89,8 +97,11 @@ class ApiTokensTest extends TestCase
         $this->assertTrue($token->expires_at->isFuture());
         $this->assertContains(PapeisCore::UTILIZADORES_VER, $token->abilities);
         $this->assertNotContains('*', $token->abilities);
+        $this->assertNotContains('admin', $token->abilities);
         $this->assertNotEmpty($resposta->json('token'));
+
         $registrar->setPermissionsTeamId(null);
+        $registrar->forgetCachedPermissions();
     }
 
     public function test_listagem_e_revogacao_so_afetam_tokens_da_propria_conta(): void
@@ -101,7 +112,7 @@ class ApiTokensTest extends TestCase
         $tokenB = $b->createToken('B')->accessToken;
 
         $this->withToken($this->tokenDaConta($a))->getJson('/api/core/tokens')
-            ->assertOk()->assertJsonCount(1, 'data');
+            ->assertOk()->assertJsonCount(2, 'data');
 
         $this->withToken($this->tokenDaConta($a))->deleteJson('/api/core/tokens/'.$tokenB->id)
             ->assertNotFound();
@@ -122,5 +133,18 @@ class ApiTokensTest extends TestCase
             ->assertOk()->assertJsonPath('revogados', 3);
 
         $this->assertSame(0, $user->tokens()->count());
+    }
+
+    public function test_desativar_2fa_revoga_todos_os_tokens(): void
+    {
+        $user = $this->utilizador('640000006', 'api-token-6@example.test');
+        $user->createToken('dispositivo');
+        $this->ativarDoisFatores($user);
+        $user->createToken('novo-dispositivo');
+
+        app(DoisFatoresService::class)->desativar($user);
+
+        $this->assertSame(0, $user->tokens()->count());
+        $this->assertFalse($user->fresh()->temDoisFatoresAtivos());
     }
 }
