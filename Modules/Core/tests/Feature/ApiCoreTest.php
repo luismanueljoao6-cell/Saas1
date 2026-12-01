@@ -118,6 +118,10 @@ class ApiCoreTest extends TestCase
         $tokenA = $a->createToken('dispositivo-a')->plainTextToken;
         $tokenB = $b->createToken('dispositivo-b')->plainTextToken;
 
+        // IP exclusivo deste teste, partilhado pelos dois utilizadores, evita
+        // colisões com contadores de outros testes que reutilizam o IP local.
+        $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.23']);
+
         for ($i = 0; $i < 60; $i++) {
             $this->withToken($tokenA)->getJson('/api/core/empresa')->assertOk();
             $this->withToken($tokenB)->getJson('/api/core/empresa')->assertOk();
