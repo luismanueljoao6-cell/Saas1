@@ -28,6 +28,10 @@ class VerificarAniversariosJob implements ShouldQueue
     use Queueable;
     use SerializesModels;
 
+    public int $tries = 3;
+
+    public int $timeout = 900;
+
     public function handle(
         TenantManager $tenantManager,
         CrmService $crmService,
