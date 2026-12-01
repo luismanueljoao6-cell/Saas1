@@ -32,7 +32,7 @@ class SincronizarEstadoCampanhaOutbox
                 $outbox = NotificationOutbox::query()
                     ->whereKey($event->notificationId)
                     ->where('empresa_id', $event->empresaId)
-                    ->whereIn('channel', ['atelier.whatsapp', 'atelier.sms'])
+                    ->whereIn('channel', ['atelier.mail', 'atelier.whatsapp', 'atelier.sms'])
                     ->first();
 
                 if (! $outbox || $outbox->status !== $event->status) {
