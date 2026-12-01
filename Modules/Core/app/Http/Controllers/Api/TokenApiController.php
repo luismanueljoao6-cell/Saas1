@@ -5,15 +5,13 @@ namespace Modules\Core\Http\Controllers\Api;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\ValidationException;
 use Modules\Core\Models\User;
-use Modules\Core\Services\DoisFatoresService;
+use Modules\Core\Services\ApiTokenService;
 use Symfony\Component\HttpFoundation\Response;
 
 class TokenApiController extends Controller
 {
-    public function __construct(private readonly DoisFatoresService $doisFatores) {}
+    public function __construct(private readonly ApiTokenService $tokens) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -42,46 +40,19 @@ class TokenApiController extends Controller
             'codigo' => ['required', 'string', 'regex:/^\d{6}$/'],
         ]);
 
-        $utilizador = $this->utilizador($request);
-
-        if (! $utilizador->temDoisFatoresAtivos()) {
-            throw ValidationException::withMessages([
-                'codigo' => 'Ativa a verificação em dois passos antes de emitir tokens API.',
-            ]);
-        }
-
-        if (! Hash::check($dados['password'], $utilizador->password)) {
-            throw ValidationException::withMessages([
-                'password' => 'A palavra-passe indicada não está correta.',
-            ]);
-        }
-
-        if (! $this->doisFatores->validarCodigo($utilizador, $dados['codigo'])) {
-            throw ValidationException::withMessages([
-                'codigo' => 'O código de dois fatores é inválido ou já foi utilizado.',
-            ]);
-        }
-
-        // O middleware tenant já definiu o contexto Spatie da empresa.
-        // Nunca aceitar abilities fornecidas pelo cliente.
-        $permissoes = $utilizador->getAllPermissions()
-            ->pluck('name')
-            ->filter(fn ($nome) => is_string($nome) && $nome !== '')
-            ->unique()
-            ->sort()
-            ->values()
-            ->all();
-
-        $dias = max(1, min(365, (int) config('core.api_tokens.expiration_days', 30)));
-        $expiraEm = now()->addDays($dias);
-        $token = $utilizador->createToken($dados['name'], $permissoes, $expiraEm);
+        $emitido = $this->tokens->emitir(
+            $this->utilizador($request),
+            $dados['name'],
+            $dados['password'],
+            $dados['codigo'],
+        );
 
         return response()->json([
-            'token' => $token->plainTextToken,
+            'token' => $emitido['token']->plainTextToken,
             'tipo' => 'Bearer',
             'nome' => $dados['name'],
-            'permissoes' => $permissoes,
-            'expira_em' => $expiraEm->toISOString(),
+            'permissoes' => $emitido['permissoes'],
+            'expira_em' => $emitido['expira_em']->toISOString(),
             'aviso' => 'Guarda este token agora. Não voltará a ser apresentado.',
         ], Response::HTTP_CREATED)->header('Cache-Control', 'no-store, private');
     }

@@ -12,6 +12,7 @@ use Modules\Core\Http\Controllers\EmpresaController;
 use Modules\Core\Http\Controllers\PainelController;
 use Modules\Core\Http\Controllers\SegurancaContaController;
 use Modules\Core\Http\Controllers\ServicoController;
+use Modules\Core\Http\Controllers\TokensContaController;
 use Modules\Core\Http\Controllers\UtilizadorController;
 
 /*
@@ -115,6 +116,20 @@ Route::middleware(['auth', 'tenant'])
         Route::post('/sessoes/revogar', [SegurancaContaController::class, 'terminarSessao'])
             ->middleware('throttle:10,1')
             ->name('sessoes.revogar');
+
+        // Tokens de API da própria conta. A API (`/api/core/tokens`) exige já um token
+        // e o grupo `api` não tem sessão: este é o caminho para obter o primeiro.
+        Route::get('/tokens', [TokensContaController::class, 'index'])->name('tokens.index');
+        Route::post('/tokens', [TokensContaController::class, 'store'])
+            ->middleware('throttle:5,1')
+            ->name('tokens.store');
+        Route::delete('/tokens', [TokensContaController::class, 'destroyAll'])
+            ->middleware('throttle:5,1')
+            ->name('tokens.destroy-all');
+        Route::delete('/tokens/{token}', [TokensContaController::class, 'destroy'])
+            ->whereNumber('token')
+            ->middleware('throttle:10,1')
+            ->name('tokens.destroy');
     });
 
 /*
