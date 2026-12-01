@@ -92,7 +92,7 @@ class CampanhaReconciliador
             }
 
             try {
-                app(\\Modules\\Core\\Services\\TenantManager::class)->comEmpresa(
+                app(\Modules\Core\Services\TenantManager::class)->comEmpresa(
                     $empresaId,
                     function () use ($campanhaId, $empresaId, &$fechadas): void {
                         $campanha = Campanha::query()
