@@ -138,7 +138,7 @@ class IsolamentoFotosEmpresaTest extends TestCase
         try {
             $migracao->up();
             $this->fail('A migração devia rejeitar um destino com checksum diferente.');
-        } catch (\\RuntimeException $exception) {
+        } catch (\RuntimeException $exception) {
             $this->assertStringContainsString('não corresponde', $exception->getMessage());
         }
 
