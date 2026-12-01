@@ -3,6 +3,7 @@
 namespace Modules\Core\Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use Modules\Core\Models\Empresa;
 use Modules\Core\Models\User;
 use Modules\Core\Services\DoisFatoresService;
@@ -147,4 +148,28 @@ class ApiTokensTest extends TestCase
         $this->assertSame(0, $user->tokens()->count());
         $this->assertFalse($user->fresh()->temDoisFatoresAtivos());
     }
+
+    public function test_ability_api_exige_a_permissao_atual_do_utilizador_e_a_do_token(): void
+    {
+        $user = $this->utilizador('640000007', 'api-token-7@example.test');
+        PapeisCore::provisionar((int) $user->empresa_id);
+
+        $registrar = app(PermissionRegistrar::class);
+        $registrar->setPermissionsTeamId($user->empresa_id);
+        $user->assignRole('Administrador');
+        $user->unsetRelation('roles')->unsetRelation('permissions');
+
+        Route::middleware(['auth:sanctum', 'tenant', 'api.permissao:core.utilizadores.ver'])
+            ->get('/api/teste-permissao-core', fn () => response()->json(['ok' => true]));
+
+        $tokenComPermissao = $user->createToken('com-permissao', [PapeisCore::UTILIZADORES_VER])->plainTextToken;
+        $this->withToken($tokenComPermissao)->getJson('/api/teste-permissao-core')->assertOk();
+
+        $tokenSemPermissao = $user->createToken('sem-permissao', [])->plainTextToken;
+        $this->withToken($tokenSemPermissao)->getJson('/api/teste-permissao-core')->assertForbidden();
+
+        $registrar->setPermissionsTeamId(null);
+        $registrar->forgetCachedPermissions();
+    }
+
 }
