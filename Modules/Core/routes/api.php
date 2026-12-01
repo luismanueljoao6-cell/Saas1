@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Route;
 | módulo). Serve principalmente para uma futura app móvel ou SPA separada
 | consultar a empresa do utilizador autenticado.
 */
-Route::middleware(['auth:sanctum', 'tenant'])->group(function () {
+Route::middleware(['auth:sanctum', 'tenant', 'throttle:api'])->group(function () {
     Route::get('/core/empresa', function (Request $request) {
         return $request->user()->empresa()->select([
             'id', 'nome_comercial', 'nif', 'estado_subscricao', 'subscricao_expira_em',

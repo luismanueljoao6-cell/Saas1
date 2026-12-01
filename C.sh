@@ -3,8 +3,8 @@
 # CORE-06 passo 1 — base da API: Sanctum configurado, limite de pedidos e testes
 #
 # Correr na RAIZ do repositório, no terminal do Codespace:
-#   bash core06-passo1-api-base.sh              -> branch nova, código, testes, commit local
-#   PUBLICAR=1 bash core06-passo1-api-base.sh   -> o mesmo + push + PR em rascunho
+#   bash C.sh              -> branch nova, código, testes, commit local
+#   PUBLICAR=1 bash C.sh   -> o mesmo + push + PR em rascunho
 #
 # Parte de origin/main. Não apaga nada, não toca na API existente além de a
 # limitar, e é idempotente. NÃO cria endpoint de emissão de tokens (decisão de
@@ -50,12 +50,25 @@ t() {
 # -----------------------------------------------------------------------------
 info "1/6  Pré-condições"
 cd "$(git rev-parse --show-toplevel)" || falhar "Não estás dentro de um repositório git."
-if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
-  falhar "Há alterações por commitar. Faz commit ou 'git stash' antes de continuar (nada foi alterado)."
+if [ -n "$(git status --porcelain)" ]; then
+  falhar "Há alterações rastreadas ou ficheiros não rastreados. Faz commit, guarda-os ou remove-os antes de continuar (nada foi alterado)."
 fi
 git fetch --all --prune --quiet
-if git show-ref --verify --quiet "refs/heads/$RAMO"; then git switch "$RAMO"
-else git switch -c "$RAMO" --no-track origin/main; fi
+git show-ref --verify --quiet refs/remotes/origin/main || falhar "origin/main não está disponível após git fetch."
+if git show-ref --verify --quiet "refs/heads/$RAMO"; then
+  git switch "$RAMO"
+elif git show-ref --verify --quiet "refs/remotes/origin/$RAMO"; then
+  git switch --track -c "$RAMO" "origin/$RAMO"
+else
+  git switch -c "$RAMO" --no-track origin/main
+fi
+if git merge-base --is-ancestor HEAD origin/main; then
+  git merge --ff-only origin/main || falhar "Não foi possível atualizar a branch por fast-forward."
+elif git merge-base --is-ancestor origin/main HEAD; then
+  ok "a branch já contém origin/main (pode ter commits próprios)"
+else
+  falhar "A branch $RAMO divergiu de origin/main. Não será feito reset nem merge automático."
+fi
 ok "em $RAMO @ $(git rev-parse --short HEAD)"
 composer install --no-interaction --prefer-dist --no-progress
 [ -f .env ] || { cp .env.example .env && php artisan key:generate --ansi; }
@@ -108,8 +121,8 @@ if grep -q "ApiServiceProvider" "$PRV"; then ok "já registado: $PRV"; else
 fi
 if grep -q "throttle:api" "$ROT"; then ok "já limitado: $ROT"; else
   t "$ROT" "Route::middleware(['auth:sanctum', 'tenant'])->group(function () {" \
-           "Route::middleware(['throttle:api', 'auth:sanctum', 'tenant'])->group(function () {"
-  ok "alterado: $ROT"
+           "Route::middleware(['auth:sanctum', 'tenant', 'throttle:api'])->group(function () {"
+  ok "alterado: $ROT (autenticação antes do limitador, para limitar por utilizador)"
 fi
 
 # -----------------------------------------------------------------------------
@@ -198,6 +211,22 @@ class ApiCoreTest extends TestCase
         }
 
         $this->withToken($token)->getJson('/api/core/empresa')->assertStatus(429);
+    }
+
+    public function test_o_limite_e_independente_por_utilizador_mesmo_quando_partilham_o_ip(): void
+    {
+        [, $a] = $this->utilizador('630000006');
+        [, $b] = $this->utilizador('630000007');
+        $tokenA = $a->createToken('dispositivo-a')->plainTextToken;
+        $tokenB = $b->createToken('dispositivo-b')->plainTextToken;
+
+        for ($i = 0; $i < 60; $i++) {
+            $this->withToken($tokenA)->getJson('/api/core/empresa')->assertOk();
+            $this->withToken($tokenB)->getJson('/api/core/empresa')->assertOk();
+        }
+
+        $this->withToken($tokenA)->getJson('/api/core/empresa')->assertStatus(429);
+        $this->withToken($tokenB)->getJson('/api/core/empresa')->assertStatus(429);
     }
 }
 PHP
@@ -305,10 +334,14 @@ Novo: \`ApiCoreTest\` (401 em JSON, isolamento, prefixo, expiração, limite). E
 Nenhum. A única rota autenticada passa a ter limite.
 
 ## Riscos residuais
-Sem endpoint de emissão de tokens (decisão de produto pendente, ver o documento). Tokens já emitidos, se existirem, passam a expirar 30 dias depois da criação.
+Sem endpoint de emissão de tokens (decisão de produto pendente, ver o documento). A expiração global permanece desativada por omissão para preservar tokens existentes; a validade dos novos tokens será definida no fluxo futuro de emissão, com política de migração explícita.
 EOF
-  gh pr create --draft --base main --head "$RAMO" \
-    --title "[CORE-06] Base da API: Sanctum com validade, limite de pedidos e testes (passo 1)" --body-file /tmp/core06p1_pr.md
+  if gh pr view "$RAMO" --json url >/dev/null 2>&1; then
+    ok "já existe um PR para $RAMO; não será criado outro"
+  else
+    gh pr create --draft --base main --head "$RAMO" \
+      --title "[CORE-06] Base da API: Sanctum com validade, limite de pedidos e testes (passo 1)" --body-file /tmp/core06p1_pr.md
+  fi
 fi
 
 info "Concluído. Resultados em storage/logs/core06p1-*.txt"
