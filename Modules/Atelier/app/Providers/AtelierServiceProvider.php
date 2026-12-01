@@ -9,6 +9,7 @@ use Illuminate\Support\ServiceProvider;
 use Modules\Atelier\Console\EliminarDadosClienteCommand;
 use Modules\Atelier\Console\ExportarDadosClienteCommand;
 use Modules\Atelier\Console\ReconciliarCampanhasCommand;
+use Modules\Atelier\Console\ReativarNotificacoesClienteCommand;
 use Modules\Atelier\Events\PedidoMudouEstado;
 use Modules\Atelier\Jobs\EnviarCampanhasAgendadasJob;
 use Modules\Atelier\Jobs\LembretesProvaJob;
@@ -91,6 +92,7 @@ class AtelierServiceProvider extends ServiceProvider
                 ExportarDadosClienteCommand::class,
                 EliminarDadosClienteCommand::class,
                 ReconciliarCampanhasCommand::class,
+                ReativarNotificacoesClienteCommand::class,
             ]);
         }
     }
