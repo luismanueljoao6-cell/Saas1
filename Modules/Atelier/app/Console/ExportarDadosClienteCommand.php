@@ -4,6 +4,9 @@ namespace Modules\Atelier\Console;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Modules\Atelier\Services\Notificacoes\DadosNotificacaoCliente;
+use Modules\Core\Models\NotificationAttempt;
+use Modules\Core\Models\NotificationOutbox;
 
 /**
  * Direito de acesso (Lei n.º 22/11): reúne, em JSON, os dados que o módulo
@@ -49,6 +52,13 @@ class ExportarDadosClienteCommand extends Command
             $campanhaIds,
         );
 
+        $tentativasPorNotificacao = NotificationAttempt::withoutGlobalScopes()
+            ->where('empresa_id', $empresaId)
+            ->whereIn('notification_outbox_id', $idsNotificacoes)
+            ->orderBy('attempt_number')
+            ->get()
+            ->groupBy('notification_outbox_id');
+
         $notificacoes = NotificationOutbox::withoutGlobalScopes()
             ->where('empresa_id', $empresaId)
             ->whereIn('id', $idsNotificacoes)
@@ -72,7 +82,7 @@ class ExportarDadosClienteCommand extends Command
                 'entregue_em' => $notificacao->delivered_at?->toIso8601String(),
                 'lido_em' => $notificacao->read_at?->toIso8601String(),
                 'falhou_em' => $notificacao->failed_at?->toIso8601String(),
-                'tentativas_historico' => $notificacao->attemptsHistory->map(fn ($tentativa): array => [
+                'tentativas_historico' => ($tentativasPorNotificacao->get($notificacao->id) ?? collect())->map(fn ($tentativa): array => [
                     'numero' => $tentativa->attempt_number,
                     'estado' => $tentativa->status,
                     'fornecedor' => $tentativa->provider,
