@@ -54,6 +54,9 @@ class AuditoriaMultiempresaTest extends TestCase
                 'morada' => 'Morada privada',
                 'email_contacto' => 'valor-de-teste',
                 'telefone_contacto' => 'valor-de-teste',
+                'telemovel' => '+244900000001',
+                'endereco_fiscal' => 'Rua de teste',
+                'codigo_postal' => '0000-000',
                 'quantidade' => 3,
             ],
         ]);
@@ -74,6 +77,9 @@ class AuditoriaMultiempresaTest extends TestCase
         $this->assertArrayNotHasKey('morada', $atividade->getProperty('detalhes'));
         $this->assertArrayNotHasKey('email_contacto', $atividade->getProperty('detalhes'));
         $this->assertArrayNotHasKey('telefone_contacto', $atividade->getProperty('detalhes'));
+        $this->assertArrayNotHasKey('telemovel', $atividade->getProperty('detalhes'));
+        $this->assertArrayNotHasKey('endereco_fiscal', $atividade->getProperty('detalhes'));
+        $this->assertArrayNotHasKey('codigo_postal', $atividade->getProperty('detalhes'));
         $this->assertSame(3, $atividade->getProperty('detalhes.quantidade'));
     }
 
