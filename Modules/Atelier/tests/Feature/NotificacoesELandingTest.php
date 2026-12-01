@@ -7,7 +7,9 @@ use Illuminate\Support\Facades\Notification;
 use Modules\Atelier\Events\PedidoMudouEstado;
 use Modules\Atelier\Listeners\EnviarNotificacaoMudancaEstado;
 use Modules\Atelier\Listeners\SincronizarEstadoCampanhaOutbox;
+use Modules\Atelier\Jobs\VerificarAniversariosJob;
 use Modules\Atelier\Models\Campanha;
+use Modules\Atelier\Models\ClienteCrm;
 use Modules\Atelier\Models\CampanhaEnvio;
 use Modules\Atelier\Models\Pedido;
 use Modules\Atelier\Models\PedidoOrcamento;
@@ -125,6 +127,62 @@ class NotificacoesELandingTest extends TestCase
         } catch (RuntimeException $exception) {
             $this->assertStringContainsString('dados diferentes', $exception->getMessage());
         }
+    }
+
+    public function test_aniversarios_usam_outbox_com_chave_idempotente_e_consentimento(): void
+    {
+        config(['atelier.canais_notificacao' => ['mail']]);
+
+        $empresa = Empresa::create(['nome_comercial' => 'Atelier Aniversário', 'nif' => '400000111']);
+        $empresa->aderirServicos(['atelier']);
+        app(TenantManager::class)->set($empresa->id);
+
+        $cliente = Cliente::create([
+            'empresa_id' => $empresa->id,
+            'nome' => 'Cliente Aniversário',
+            'email' => 'aniversario@example.test',
+        ]);
+
+        ClienteCrm::create([
+            'empresa_id' => $empresa->id,
+            'cliente_id' => $cliente->id,
+            'data_nascimento' => now()->toDateString(),
+            'aceita_marketing' => true,
+            'consentimento_em' => now(),
+            'consentimento_origem' => 'teste',
+        ]);
+
+        $job = new VerificarAniversariosJob;
+        $job->handle(
+            app(TenantManager::class),
+            app(\\Modules\\Atelier\\Services\\CrmService::class),
+            app(NotificadorClienteService::class),
+            app(\\Modules\\Atelier\\Services\\PortalLinkService::class),
+        );
+        $job->handle(
+            app(TenantManager::class),
+            app(\\Modules\\Atelier\\Services\\CrmService::class),
+            app(NotificadorClienteService::class),
+            app(\\Modules\\Atelier\\Services\\PortalLinkService::class),
+        );
+
+        $chave = 'atelier-aniversario-'.$empresa->id.'-'.$cliente->id.'-'.now()->format('Ymd');
+        $this->assertSame(
+            1,
+            NotificationOutbox::withoutGlobalScopes()
+                ->where('empresa_id', $empresa->id)
+                ->where('channel', 'atelier.mail')
+                ->where('idempotency_key', $chave)
+                ->count(),
+        );
+
+        $outbox = NotificationOutbox::withoutGlobalScopes()
+            ->where('empresa_id', $empresa->id)
+            ->where('idempotency_key', $chave)
+            ->firstOrFail();
+
+        $this->assertSame('marketing', $outbox->payload['finalidade']);
+        $this->assertSame((int) $cliente->id, (int) $outbox->payload['cliente_id']);
     }
 
     public function test_envio_de_campanha_por_email_e_executado_no_proprio_job(): void
