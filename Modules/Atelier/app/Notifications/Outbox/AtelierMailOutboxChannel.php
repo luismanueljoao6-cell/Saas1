@@ -5,7 +5,6 @@ namespace Modules\Atelier\Notifications\Outbox;
 use InvalidArgumentException;
 use Illuminate\Support\Facades\Notification;
 use Modules\Atelier\Notifications\ClienteAtelierNotification;
-use Modules\Atelier\Notifications\Outbox\ConsentimentoNoEnvio;
 use Modules\Core\Models\NotificationOutbox;
 use Modules\Core\Notifications\Contracts\NotificationChannel;
 use Modules\Core\Notifications\DTO\NotificationSendResult;
