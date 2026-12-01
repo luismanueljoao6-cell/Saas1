@@ -59,6 +59,7 @@ class NotificacoesELandingTest extends TestCase
         $tenant->clear();
 
         app(EnviarNotificacaoMudancaEstado::class)->handle($evento);
+        app(EnviarNotificacaoMudancaEstado::class)->handle($evento);
 
         $outbox = NotificationOutbox::withoutGlobalScopes()
             ->where('empresa_id', $empresa->id)
@@ -67,6 +68,14 @@ class NotificacoesELandingTest extends TestCase
             ->first();
 
         $this->assertNotNull($outbox);
+        $this->assertSame(
+            1,
+            NotificationOutbox::withoutGlobalScopes()
+                ->where('empresa_id', $empresa->id)
+                ->where('channel', 'atelier.mail')
+                ->where('idempotency_key', 'like', 'atelier-pedido-'.$pedido->id.'-estado-primeira_prova-%')
+                ->count(),
+        );
         $this->assertSame('maria@example.test', $outbox->recipient);
         $this->assertSame('Atualização do seu pedido — Atelier Fila', $outbox->payload['subject']);
     }
