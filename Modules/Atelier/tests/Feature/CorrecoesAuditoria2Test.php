@@ -4,6 +4,7 @@ namespace Modules\Atelier\Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Modules\Atelier\Exceptions\PedidoException;
 use Modules\Atelier\Jobs\LembretesProvaJob;
 use Modules\Atelier\Listeners\SincronizarLembreteProvaOutbox;
@@ -81,6 +82,7 @@ class CorrecoesAuditoria2Test extends TestCase
 
     public function test_lembrete_de_prova_usa_outbox_idempotente_e_so_marca_apos_aceitacao(): void
     {
+        Queue::fake();
         Notification::fake();
         config(['atelier.canais_notificacao' => ['mail']]);
 
