@@ -1,9 +1,9 @@
 <?php
 
-use Illuminate\\Cookie\\Middleware\\EncryptCookies;
-use Illuminate\\Foundation\\Http\\Middleware\\ValidateCsrfToken;
-use Laravel\\Sanctum\\Http\\Middleware\\AuthenticateSession;
-use Laravel\\Sanctum\\Sanctum;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Laravel\Sanctum\Http\Middleware\AuthenticateSession;
+use Laravel\Sanctum\Sanctum;
 
 return [
     'stateful' => explode(',', env('SANCTUM_STATEFUL_DOMAINS', sprintf(
