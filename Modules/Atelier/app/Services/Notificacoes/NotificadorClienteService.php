@@ -34,6 +34,15 @@ class NotificadorClienteService
         ?string $linkAcao = null,
         ?string $textoAcao = null,
     ): void {
+        if ($this->notificacoesBloqueadas($cliente)) {
+            Log::warning('Atelier: notificações automáticas bloqueadas para cliente após eliminação de dados.', [
+                'empresa_id' => $cliente->empresa_id,
+                'cliente_id' => $cliente->id,
+            ]);
+
+            return;
+        }
+
         foreach ((array) config('atelier.canais_notificacao') as $canal) {
             $canal = trim($canal);
 
@@ -99,7 +108,7 @@ class NotificadorClienteService
                 ->first();
 
             if (! $clienteAtual) {
-                throw new \\RuntimeException('Cliente não encontrado na empresa da notificação.');
+                throw new \RuntimeException('Cliente não encontrado na empresa da notificação.');
             }
 
             $bloqueado = DB::table('atelier_notificacoes_bloqueios')
@@ -108,7 +117,7 @@ class NotificadorClienteService
                 ->exists();
 
             if ($bloqueado) {
-                throw new \\RuntimeException('Notificações do Atelier bloqueadas após eliminação de dados. É necessária reativação explícita.');
+                throw new \RuntimeException('Notificações do Atelier bloqueadas após eliminação de dados. É necessária reativação explícita.');
             }
 
             return app(NotificationDispatcher::class)->dispatch(
@@ -132,12 +141,28 @@ class NotificadorClienteService
      */
     public function notificarViaCanalUnico(Cliente $cliente, string $canal, string $assunto, string $mensagem): void
     {
+        if ($this->notificacoesBloqueadas($cliente)) {
+            throw new \RuntimeException('Notificações do Atelier bloqueadas após eliminação de dados. É necessária reativação explícita.');
+        }
+
         match ($canal) {
             'mail' => $this->enviarMailOuFalhar($cliente, $assunto, $mensagem),
             'whatsapp' => $this->enviarOuFalhar(app(WhatsAppCanal::class), $cliente, $mensagem),
             'sms' => $this->enviarOuFalhar(app(SmsCanal::class), $cliente, $mensagem),
             default => throw NotificacaoException::naoConfigurado($canal),
         };
+    }
+
+    private function notificacoesBloqueadas(Cliente $cliente): bool
+    {
+        if (! $cliente->empresa_id || ! $cliente->getKey()) {
+            return true;
+        }
+
+        return DB::table('atelier_notificacoes_bloqueios')
+            ->where('empresa_id', (int) $cliente->empresa_id)
+            ->where('cliente_id', (int) $cliente->getKey())
+            ->exists();
     }
 
     protected function enviarMailOuFalhar(Cliente $cliente, string $assunto, string $mensagem): void
