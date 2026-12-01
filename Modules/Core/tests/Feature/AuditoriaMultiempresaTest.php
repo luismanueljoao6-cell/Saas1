@@ -281,6 +281,14 @@ class AuditoriaMultiempresaTest extends TestCase
         app(AuditActivityQuery::class)->paginatePlataforma();
     }
 
+    public function test_execucao_em_consola_sem_superadministrador_nao_autoriza_evento_global(): void
+    {
+        auth()->logout();
+
+        $this->expectException(AccessDeniedHttpException::class);
+        app(PlatformAuditLogger::class)->record('Tentativa global sem autenticação');
+    }
+
     public function test_utilizador_comum_nao_pode_criar_evento_de_plataforma(): void
     {
         $this->actingAs(User::factory()->create());
