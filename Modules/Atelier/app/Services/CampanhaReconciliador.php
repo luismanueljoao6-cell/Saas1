@@ -54,7 +54,7 @@ class CampanhaReconciliador
         $empresaId = (int) $campanha->empresa_id;
         $campanhaId = (int) $campanha->id;
 
-        app(\\Modules\\Core\\Services\\TenantManager::class)->comEmpresa(
+        app(\Modules\Core\Services\TenantManager::class)->comEmpresa(
             $empresaId,
             function () use ($campanha, $empresaId, $campanhaId, $abandonarOrfaos): void {
                 $atual = Campanha::query()
