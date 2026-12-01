@@ -25,6 +25,7 @@ use Modules\Core\Contracts\LimitesDaEmpresa;
 use Modules\Core\Contracts\ModuleRegistryInterface;
 use Modules\Core\Contracts\ModuleValidatorInterface;
 use Modules\Core\Contracts\NotificationDispatcherInterface;
+use Modules\Core\Contracts\SecretStorageInterface;
 use Modules\Core\Contracts\TenantContextInterface;
 use Modules\Core\Contracts\TenantProvisionerInterface;
 use Modules\Core\Http\Middleware\ExigirAcesso;
@@ -45,6 +46,7 @@ use Modules\Core\Services\FeatureAccess;
 use Modules\Core\Services\MenuRegistry;
 use Modules\Core\Services\ModuleRegistry;
 use Modules\Core\Services\ModuleValidator;
+use Modules\Core\Services\SecretStorage;
 use Modules\Core\Services\SemLimites;
 use Modules\Core\Services\TenantContext;
 use Modules\Core\Services\TenantManager;
@@ -90,6 +92,8 @@ class CoreServiceProvider extends ServiceProvider
         $this->app->bind(ModuleValidatorInterface::class, ModuleValidator::class);
         $this->app->bind(TenantContextInterface::class, TenantContext::class);
         $this->app->bind(FeatureAccessInterface::class, FeatureAccess::class);
+        // Não singleton: depende do contexto da empresa, que é por pedido/job.
+        $this->app->bind(SecretStorageInterface::class, SecretStorage::class);
         // Não singleton: o dispatcher guarda o TenantManager (scoped) e não pode
         // reter o tenant de um pedido/job anterior em workers persistentes.
         $this->app->bind(NotificationDispatcherInterface::class, NotificationDispatcher::class);
