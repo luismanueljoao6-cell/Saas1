@@ -78,7 +78,7 @@ class CampanhaReenvio extends Model
     public function fechar(string $estado, ?string $motivo = null): bool
     {
         return $this->newQuery()
-            ->withoutGlobalScopes()
+            ->where('empresa_id', (int) $this->empresa_id)
             ->whereKey($this->getKey())
             ->where('aberto', true)
             ->update([
