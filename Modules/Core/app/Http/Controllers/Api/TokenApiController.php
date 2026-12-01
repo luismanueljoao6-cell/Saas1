@@ -1,15 +1,15 @@
 <?php
 
-namespace Modules\\Core\\Http\\Controllers\\Api;
+namespace Modules\Core\Http\Controllers\Api;
 
-use IlluminateHttpJsonResponse;
-use IlluminateHttpRequest;
-use IlluminateRouting\\Controller;
-use IlluminateSupportFacades\\Hash;
-use Illuminate\\Validation\\ValidationException;
-use Modules\\Core\\Models\\User;
-use Modules\\Core\\Services\\DoisFatoresService;
-use Symfony\\Component\\HttpFoundation\\Response;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
+use Modules\Core\Models\User;
+use Modules\Core\Services\DoisFatoresService;
+use Symfony\Component\HttpFoundation\Response;
 
 class TokenApiController extends Controller
 {
@@ -39,7 +39,7 @@ class TokenApiController extends Controller
         $dados = $request->validate([
             'name' => ['required', 'string', 'min:3', 'max:80'],
             'password' => ['required', 'string', 'max:255'],
-            'codigo' => ['required', 'string', 'regex:/^\\d{6}$/'],
+            'codigo' => ['required', 'string', 'regex:/^\d{6}$/'],
         ]);
 
         $utilizador = $this->utilizador($request);
@@ -97,8 +97,9 @@ class TokenApiController extends Controller
 
     public function destroyAll(Request $request): JsonResponse
     {
-        $quantidade = $this->utilizador($request)->tokens()->count();
-        $this->utilizador($request)->tokens()->delete();
+        $utilizador = $this->utilizador($request);
+        $quantidade = $utilizador->tokens()->count();
+        $utilizador->tokens()->delete();
 
         return response()->json([
             'message' => 'Todos os tokens API foram revogados.',
