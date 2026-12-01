@@ -280,6 +280,8 @@ Sem estes dois processos a faturação da plataforma **não funciona**:
 Em desenvolvimento: `php artisan queue:work` e `php artisan schedule:work` em terminais separados.
 Em produção, mantém o worker vivo com Supervisor ou systemd e reinicia-o em cada deploy (`php artisan queue:restart`).
 
+Em instalações com mais de uma instância/worker, configura `CACHE_STORE=database` ou `redis` sobre um serviço partilhado por todos os workers: os locks de jobs e de reconciliação não podem depender de cache local (`file`) ou em memória (`array`).
+
 A expiração do acesso é avaliada em tempo real (`Empresa::subscricaoAtiva()`), por isso um
 atraso do agendador não dá acesso gratuito; o job apenas atualiza estados e gera renovações.
 
