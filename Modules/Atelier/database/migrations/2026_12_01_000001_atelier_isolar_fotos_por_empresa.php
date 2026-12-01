@@ -36,12 +36,9 @@ return new class extends Migration
                     }
 
                     if (str_starts_with($caminhoAntigo, 'atelier/empresas/')) {
-                        Log::warning('Atelier: foto já associada a outro prefixo de empresa; migração ignorada', [
-                            'foto_id' => $foto->id,
-                            'empresa_id' => $foto->empresa_id,
-                        ]);
-
-                        continue;
+                        throw new RuntimeException(
+                            'A foto '.$foto->id.' está associada a um prefixo de outra empresa.'
+                        );
                     }
 
                     // Só migrar o namespace histórico conhecido. Não copiar caminhos
@@ -52,12 +49,9 @@ return new class extends Migration
                         || str_starts_with($caminhoAntigo, '/')
                         || preg_match('#(^|/)\.\.(/|$)#', $caminhoAntigo) === 1
                     ) {
-                        Log::warning('Atelier: caminho de foto inválido; migração ignorada', [
-                            'foto_id' => $foto->id,
-                            'empresa_id' => $foto->empresa_id,
-                        ]);
-
-                        continue;
+                        throw new RuntimeException(
+                            'A foto '.$foto->id.' tem um caminho fora do namespace histórico permitido.'
+                        );
                     }
 
                     $novoCaminho = $prefixoEmpresa.$caminhoAntigo;
@@ -69,12 +63,9 @@ return new class extends Migration
                                 : ($legado->exists($caminhoAntigo) ? $legado : null);
 
                             if ($discoOrigem === null) {
-                                Log::warning('Atelier: ficheiro de foto não encontrado durante isolamento por empresa', [
-                                    'foto_id' => $foto->id,
-                                    'empresa_id' => $foto->empresa_id,
-                                ]);
-
-                                continue;
+                                throw new RuntimeException(
+                                    'O ficheiro da foto '.$foto->id.' não existe em nenhum dos discos esperados.'
+                                );
                             }
 
                             $stream = $discoOrigem->readStream($caminhoAntigo);
@@ -99,11 +90,13 @@ return new class extends Migration
                             ->where('caminho', $caminhoAntigo)
                             ->update(['caminho' => $novoCaminho, 'updated_at' => now()]);
                     } catch (Throwable $e) {
-                        Log::warning('Atelier: falha ao isolar foto por empresa; caminho antigo preservado', [
+                        Log::error('Atelier: falha ao isolar foto por empresa; migração interrompida e caminho antigo preservado', [
                             'foto_id' => $foto->id,
                             'empresa_id' => $foto->empresa_id,
                             'erro' => $e->getMessage(),
                         ]);
+
+                        throw $e;
                     }
                 }
             });
