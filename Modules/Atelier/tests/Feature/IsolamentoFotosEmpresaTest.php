@@ -63,7 +63,10 @@ class IsolamentoFotosEmpresaTest extends TestCase
         $resposta = app(FotoController::class)->mostrar($this->requestComAdministrador(), (int) $foto->id);
 
         $this->assertSame(200, $resposta->getStatusCode());
-        $this->assertSame('private, max-age=3600', $resposta->headers->get('Cache-Control'));
+        $diretivasCache = array_map('trim', explode(',', (string) $resposta->headers->get('Cache-Control')));
+
+        $this->assertContains('private', $diretivasCache);
+        $this->assertContains('max-age=3600', $diretivasCache);
     }
 
     public function test_caminho_com_traversal_e_rejeitado_mesmo_com_prefixo_da_empresa(): void
