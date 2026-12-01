@@ -6,6 +6,7 @@ use DomainException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Core\Contracts\TenantContextInterface;
+use Modules\Core\Models\Scopes\ActivityTenantScope;
 use Modules\Core\Services\PlatformAuditLogger;
 use Modules\Core\Services\TenantManager;
 use Spatie\Activitylog\Models\Activity as SpatieActivity;
@@ -20,6 +21,9 @@ class Activity extends SpatieActivity
 {
     protected static function booted(): void
     {
+        // Fail-closed: até consultas Eloquent diretas ficam limitadas ao tenant.
+        static::addGlobalScope(new ActivityTenantScope);
+
         static::creating(function (self $activity): void {
             $tenant = app(TenantContextInterface::class);
             $manager = app(TenantManager::class);
