@@ -11,7 +11,7 @@
 
 ## Alterações deste passo
 
-1. Publica `config/sanctum.php` com validade padrão de 30 dias (`SANCTUM_EXPIRATION=43200`) e prefixo `saas1_` (`SANCTUM_TOKEN_PREFIX`).
+1. Publica `config/sanctum.php` com expiração global desativada por omissão (preserva tokens existentes) e prefixo `saas1_` (`SANCTUM_TOKEN_PREFIX`). A validade dos novos tokens será definida no fluxo de emissão, com política de migração explícita.
 2. Regista `ApiServiceProvider` no Core e define `throttle:api`: 60 pedidos por minuto por utilizador autenticado; usa IP como fallback sem identidade.
 3. Executa o limitador depois de `auth:sanctum` e `tenant`. Esta ordem é necessária: se o throttle correr antes da autenticação, todos os utilizadores atrás do mesmo IP partilham o mesmo contador.
 4. Acrescenta testes para 401 em JSON, isolamento da empresa, prefixo, expiração e limites por utilizador, incluindo dois utilizadores a partilhar o mesmo IP.
