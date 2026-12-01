@@ -36,6 +36,15 @@ return new class extends Migration
                         continue;
                     }
 
+                    if (str_starts_with($caminhoAntigo, 'atelier/empresas/')) {
+                        Log::warning('Atelier: foto já associada a outro prefixo de empresa; migração ignorada', [
+                            'foto_id' => $foto->id,
+                            'empresa_id' => $foto->empresa_id,
+                        ]);
+
+                        continue;
+                    }
+
                     // Os caminhos normais são gerados pelo Storage. Não
                     // transformar caminhos absolutos ou com traversal.
                     if (
