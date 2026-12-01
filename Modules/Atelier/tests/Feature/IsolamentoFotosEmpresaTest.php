@@ -146,6 +146,42 @@ class IsolamentoFotosEmpresaTest extends TestCase
         Storage::disk('public')->assertExists($caminhoAntigo);
     }
 
+    public function test_migracao_rejeita_traversal_mesmo_quando_tem_prefixo_da_empresa(): void
+    {
+        Storage::fake('local');
+        Storage::fake('public');
+
+        $empresa = Empresa::create(['nome_comercial' => 'Atelier Migracao Traversal', 'nif' => '400009907']);
+        $pedido = $this->criarPedido($empresa);
+        PedidoFoto::create([
+            'pedido_id' => $pedido->id,
+            'caminho' => 'atelier/empresas/'.$empresa->id.'/pedidos/../../fora/segredo.jpg',
+        ]);
+
+        $migracao = require base_path('Modules/Atelier/database/migrations/2026_12_01_000001_atelier_isolar_fotos_por_empresa.php');
+
+        $this->expectException(\\RuntimeException::class);
+        $migracao->up();
+    }
+
+    public function test_migracao_rejeita_caminho_novo_sem_ficheiro_privado(): void
+    {
+        Storage::fake('local');
+        Storage::fake('public');
+
+        $empresa = Empresa::create(['nome_comercial' => 'Atelier Migracao Orfa', 'nif' => '400009908']);
+        $pedido = $this->criarPedido($empresa);
+        PedidoFoto::create([
+            'pedido_id' => $pedido->id,
+            'caminho' => 'atelier/empresas/'.$empresa->id.'/pedidos/atelier/pedidos/foto-ausente.jpg',
+        ]);
+
+        $migracao = require base_path('Modules/Atelier/database/migrations/2026_12_01_000001_atelier_isolar_fotos_por_empresa.php');
+
+        $this->expectException(\\RuntimeException::class);
+        $migracao->up();
+    }
+
     private function criarPedido(Empresa $empresa): Pedido
     {
         app(TenantManager::class)->set($empresa->id);
