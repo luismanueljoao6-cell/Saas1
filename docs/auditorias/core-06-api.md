@@ -31,4 +31,4 @@
 
 ## Dados
 
-A alteração é aditiva. Não apaga empresas, utilizadores, tokens existentes ou outros dados. Tokens pessoais passam a respeitar a validade configurada; tokens já emitidos ficam sujeitos ao limite de 30 dias contado da criação.
+A alteração é aditiva. Não apaga empresas, utilizadores, tokens existentes ou outros dados. A instalação não aplica expiração retroativa/global a tokens existentes. A política de validade será aplicada no fluxo de emissão futuro.
