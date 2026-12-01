@@ -99,7 +99,6 @@ class ApiCoreTest extends TestCase
         [, $a] = $this->utilizador('630000005');
         $token = $a->createToken('teste')->plainTextToken;
 
-
         for ($i = 0; $i < 60; $i++) {
             $this->withToken($token)->getJson('/api/core/empresa')->assertOk();
         }
@@ -113,8 +112,6 @@ class ApiCoreTest extends TestCase
         [, $b] = $this->utilizador('630000007');
         $tokenA = $a->createToken('dispositivo-a')->plainTextToken;
         $tokenB = $b->createToken('dispositivo-b')->plainTextToken;
-
-
 
         for ($i = 0; $i < 60; $i++) {
             $this->withToken($tokenA)->getJson('/api/core/empresa')->assertOk();
