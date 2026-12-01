@@ -192,7 +192,6 @@ class AuditoriaMultiempresaTest extends TestCase
         $this->assertArrayNotHasKey('email', $atividade->properties->toArray());
     }
 
-
     public function test_consulta_eloquent_direta_fica_limitada_ao_tenant_atual(): void
     {
         $empresaA = $this->empresa('Empresa A');
