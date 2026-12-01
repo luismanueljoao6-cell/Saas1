@@ -31,23 +31,40 @@ return new class extends Migration
                     $caminhoAntigo = (string) $foto->caminho;
                     $prefixoEmpresa = 'atelier/empresas/'.(int) $foto->empresa_id.'/pedidos/';
 
-                    if (str_starts_with($caminhoAntigo, $prefixoEmpresa)) {
-                        continue;
-                    }
-
-                    if (str_starts_with($caminhoAntigo, 'atelier/empresas/')) {
+                    // Validar o caminho antes de qualquer atalho de idempotência.
+                    // Um prefixo correto não torna seguro um caminho com traversal.
+                    if (
+                        $caminhoAntigo === ''
+                        || str_starts_with($caminhoAntigo, '/')
+                        || preg_match('#(^|/)\\.\\.(/|$)#', $caminhoAntigo) === 1
+                    ) {
                         throw new RuntimeException(
-                            'A foto '.$foto->id.' está associada a um prefixo de outra empresa.'
+                            'A foto '.$foto->id.' tem um caminho vazio, absoluto ou com traversal.'
                         );
                     }
 
-                    // Só migrar o namespace histórico conhecido. Não copiar caminhos
-                    // arbitrários da BD, absolutos ou com traversal.
+                    if (str_starts_with($caminhoAntigo, 'atelier/empresas/')) {
+                        if (! str_starts_with($caminhoAntigo, $prefixoEmpresa)) {
+                            throw new RuntimeException(
+                                'A foto '.$foto->id.' está associada a um prefixo de outra empresa.'
+                            );
+                        }
+
+                        // Uma execução anterior só é considerada concluída se o
+                        // destino privado ainda existir. Não aceitar caminhos órfãos.
+                        if ($caminhoAntigo === $prefixoEmpresa || ! $privado->exists($caminhoAntigo)) {
+                            throw new RuntimeException(
+                                'A foto '.$foto->id.' já aponta para um caminho privado sem ficheiro.'
+                            );
+                        }
+
+                        continue;
+                    }
+
+                    // Só migrar o namespace histórico conhecido.
                     if (
                         ! str_starts_with($caminhoAntigo, 'atelier/pedidos/')
                         || $caminhoAntigo === 'atelier/pedidos/'
-                        || str_starts_with($caminhoAntigo, '/')
-                        || preg_match('#(^|/)\.\.(/|$)#', $caminhoAntigo) === 1
                     ) {
                         throw new RuntimeException(
                             'A foto '.$foto->id.' tem um caminho fora do namespace histórico permitido.'
