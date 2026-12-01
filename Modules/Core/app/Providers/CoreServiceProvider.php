@@ -121,6 +121,7 @@ class CoreServiceProvider extends ServiceProvider
         $this->agendarRecuperacaoDaOutbox();
 
         $this->app->register(RouteServiceProvider::class);
+        $this->app->register(ApiServiceProvider::class);
 
         $this->publishes([
             __DIR__.'/../../config/config.php' => config_path('core.php'),
