@@ -44,10 +44,11 @@ return new class extends Migration
                         continue;
                     }
 
-                    // Os caminhos normais são gerados pelo Storage. Não
-                    // transformar caminhos absolutos ou com traversal.
+                    // Só migrar o namespace histórico conhecido. Não copiar caminhos
+                    // arbitrários da BD, absolutos ou com traversal.
                     if (
-                        $caminhoAntigo === ''
+                        ! str_starts_with($caminhoAntigo, 'atelier/pedidos/')
+                        || $caminhoAntigo === 'atelier/pedidos/'
                         || str_starts_with($caminhoAntigo, '/')
                         || preg_match('#(^|/)\.\.(/|$)#', $caminhoAntigo) === 1
                     ) {
