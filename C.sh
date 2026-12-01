@@ -57,15 +57,17 @@ git fetch --all --prune --quiet
 git show-ref --verify --quiet refs/remotes/origin/main || falhar "origin/main não está disponível após git fetch."
 if git show-ref --verify --quiet "refs/heads/$RAMO"; then
   git switch "$RAMO"
-  if git merge-base --is-ancestor HEAD origin/main; then
-    git merge --ff-only origin/main || falhar "Não foi possível atualizar a branch por fast-forward."
-  elif git merge-base --is-ancestor origin/main HEAD; then
-    ok "a branch já contém origin/main (pode ter commits próprios)"
-  else
-    falhar "A branch $RAMO divergiu de origin/main. Não será feito reset nem merge automático."
-  fi
+elif git show-ref --verify --quiet "refs/remotes/origin/$RAMO"; then
+  git switch --track -c "$RAMO" "origin/$RAMO"
 else
   git switch -c "$RAMO" --no-track origin/main
+fi
+if git merge-base --is-ancestor HEAD origin/main; then
+  git merge --ff-only origin/main || falhar "Não foi possível atualizar a branch por fast-forward."
+elif git merge-base --is-ancestor origin/main HEAD; then
+  ok "a branch já contém origin/main (pode ter commits próprios)"
+else
+  falhar "A branch $RAMO divergiu de origin/main. Não será feito reset nem merge automático."
 fi
 ok "em $RAMO @ $(git rev-parse --short HEAD)"
 composer install --no-interaction --prefer-dist --no-progress
@@ -334,8 +336,12 @@ Nenhum. A única rota autenticada passa a ter limite.
 ## Riscos residuais
 Sem endpoint de emissão de tokens (decisão de produto pendente, ver o documento). Tokens já emitidos, se existirem, passam a expirar 30 dias depois da criação.
 EOF
-  gh pr create --draft --base main --head "$RAMO" \
-    --title "[CORE-06] Base da API: Sanctum com validade, limite de pedidos e testes (passo 1)" --body-file /tmp/core06p1_pr.md
+  if gh pr view "$RAMO" --json url >/dev/null 2>&1; then
+    ok "já existe um PR para $RAMO; não será criado outro"
+  else
+    gh pr create --draft --base main --head "$RAMO" \
+      --title "[CORE-06] Base da API: Sanctum com validade, limite de pedidos e testes (passo 1)" --body-file /tmp/core06p1_pr.md
+  fi
 fi
 
 info "Concluído. Resultados em storage/logs/core06p1-*.txt"
