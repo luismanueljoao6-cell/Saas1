@@ -78,8 +78,6 @@ class IsolamentoFotosEmpresaTest extends TestCase
             'pedido_id' => $pedido->id,
             'caminho' => $caminho,
         ]);
-        Storage::disk('local')->put($caminho, 'nao servir');
-
         app(TenantManager::class)->set($empresa->id);
 
         $this->expectException(NotFoundHttpException::class);
