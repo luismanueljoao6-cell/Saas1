@@ -159,7 +159,7 @@ class DadosNotificacaoClienteTest extends TestCase
                 'teste-bloqueio-pos-eliminacao',
             );
             $bloqueioAplicado = false;
-        } catch (\\RuntimeException $exception) {
+        } catch (\RuntimeException $exception) {
             $bloqueioAplicado = str_contains($exception->getMessage(), 'bloqueadas após eliminação');
         }
 
