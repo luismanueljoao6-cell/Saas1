@@ -7,6 +7,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Modules\Atelier\Jobs\DispararCampanhaJob;
 use Modules\Atelier\Models\Campanha;
@@ -182,6 +183,7 @@ class ReconciliacaoCampanhasTest extends TestCase
 
     public function test_campanha_por_email_cria_outbox_idempotente_e_liga_envio_antes_do_worker(): void
     {
+        Queue::fake();
         $admin = $this->registarAtelier('500001001');
         $empresaId = (int) $admin->empresa_id;
         $cliente = $this->criarCliente($empresaId, 'Cliente mail outbox', '923456789');
