@@ -30,12 +30,18 @@ class FotoController extends Controller
         );
 
         $prefixoEmpresa = 'atelier/empresas/'.(int) $pedido->empresa_id.'/pedidos/';
-        $caminhoNovoDaEmpresa = str_starts_with($foto->caminho, $prefixoEmpresa);
-        $caminhoLegado = str_starts_with($foto->caminho, 'atelier/pedidos/');
+        $caminho = (string) $foto->caminho;
+        $caminhoNovoDaEmpresa = str_starts_with($caminho, $prefixoEmpresa);
+        $caminhoLegado = str_starts_with($caminho, 'atelier/pedidos/');
 
-        // Nunca servir um caminho que aponte para o prefixo de outra empresa
-        // ou para uma localização arbitrária do disco.
-        abort_unless($caminhoNovoDaEmpresa || $caminhoLegado, 404);
+        // Nunca servir caminhos absolutos, com traversal ou fora dos dois
+        // namespaces permitidos, mesmo que tenham o prefixo da empresa.
+        abort_unless(
+            ! str_starts_with($caminho, '/')
+                && preg_match('#(^|/)\\.\\.(/|$)#', $caminho) !== 1
+                && ($caminhoNovoDaEmpresa || $caminhoLegado),
+            404
+        );
 
         // Caminhos legados não incluem empresa no nome. Se o mesmo caminho
         // estiver associado a pedidos de empresas diferentes, não é possível
@@ -43,23 +49,23 @@ class FotoController extends Controller
         if ($caminhoLegado) {
             $partilhadoEntreEmpresas = DB::table('atelier_pedido_fotos as fotos')
                 ->join('atelier_pedidos as pedidos', 'pedidos.id', '=', 'fotos.pedido_id')
-                ->where('fotos.caminho', $foto->caminho)
+                ->where('fotos.caminho', $caminho)
                 ->where('pedidos.empresa_id', '!=', $pedido->empresa_id)
                 ->exists();
 
             abort_unless(! $partilhadoEntreEmpresas, 404);
         }
 
-        if (Storage::disk(PedidoFoto::DISCO)->exists($foto->caminho)) {
+        if (Storage::disk(PedidoFoto::DISCO)->exists($caminho)) {
             $disco = PedidoFoto::DISCO;
         } else {
             abort_unless($caminhoLegado, 404);
             $disco = PedidoFoto::DISCO_LEGADO;
         }
 
-        abort_unless(Storage::disk($disco)->exists($foto->caminho), 404);
+        abort_unless(Storage::disk($disco)->exists($caminho), 404);
 
-        return Storage::disk($disco)->response($foto->caminho, null, [
+        return Storage::disk($disco)->response($caminho, null, [
             'Cache-Control' => 'private, max-age=3600',
             'X-Content-Type-Options' => 'nosniff',
         ]);
