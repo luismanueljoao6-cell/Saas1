@@ -9,17 +9,9 @@ use Modules\Atelier\Services\Notificacoes\NotificadorClienteService;
 use Modules\Core\Services\TenantManager;
 
 /**
- * Traduz uma mudança de estado (requisito A.2) numa notificação ao cliente
- * (requisito C.1). 'pendente', 'em_corte' e 'em_costura' são passos
- * internos de produção — não geram notificação.
- *
- * Corre na fila, onde não há tenant definido: por isso o acesso a Cliente
- * (que usa TenantScope, fail-closed) é feito dentro de semTenant(), tal como
- * os Jobs do módulo. $afterCommit garante que o worker só corre depois de o
- * novo estado estar gravado.
- *
- * O motivo do cancelamento é uma nota INTERNA (pode conter observações que
- * o cliente não deve ler) — nunca é enviado na mensagem ao cliente.
+ * Notifica o cliente após a alteração do pedido. O evento transporta apenas
+ * IDs e o estado que originou a notificação; o worker volta a carregar os
+ * dados dentro do tenant correto.
  */
 class EnviarNotificacaoMudancaEstado implements ShouldQueue
 {
@@ -32,31 +24,33 @@ class EnviarNotificacaoMudancaEstado implements ShouldQueue
 
     public function handle(PedidoMudouEstado $event): void
     {
-        $this->tenantManager->semTenant(function () use ($event) {
-            $pedido = $event->pedido;
-            $cliente = $pedido->cliente;
+        $this->tenantManager->comEmpresa($event->empresaId, function () use ($event): void {
+            $pedido = Pedido::query()
+                ->where('empresa_id', $event->empresaId)
+                ->with(['cliente', 'empresa'])
+                ->find($event->pedidoId);
 
-            if (! $cliente) {
+            if (! $pedido || ! $pedido->cliente || ! $pedido->empresa) {
                 return;
             }
 
-            $mensagem = $this->mensagemPara($pedido);
+            $mensagem = $this->mensagemPara($pedido, $event->estadoNovo);
 
             if ($mensagem === null) {
                 return;
             }
 
             $this->notificador->notificar(
-                $cliente,
+                $pedido->cliente,
                 "Atualização do seu pedido — {$pedido->empresa->nome_comercial}",
                 $mensagem,
             );
         });
     }
 
-    protected function mensagemPara(Pedido $pedido): ?string
+    protected function mensagemPara(Pedido $pedido, string $estadoNovo): ?string
     {
-        return match ($pedido->status) {
+        return match ($estadoNovo) {
             'primeira_prova' => 'A sua peça está pronta para a 1ª prova! Entraremos em contacto para agendar.',
             'ajustes' => 'A sua peça está em fase de ajustes finais.',
             'pronto_para_retirada' => $this->mensagemProntoParaRetirada($pedido),
