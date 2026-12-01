@@ -1,18 +1,18 @@
 <?php
 
-namespace Modules\\Atelier\\Tests\\Feature;
+namespace Modules\Atelier\Tests\Feature;
 
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\Storage;
-use Modules\\Atelier\\Http\\Controllers\\Admin\\FotoController;
-use Modules\\Atelier\\Models\\Pedido;
-use Modules\\Atelier\\Models\\PedidoFoto;
-use Modules\\Core\\Models\\Empresa;
-use Modules\\Core\\Services\\TenantManager;
-use Modules\\Faturacao\\Models\\Cliente;
-use Symfony\\Component\\HttpKernel\\Exception\\NotFoundHttpException;
-use Tests\\TestCase;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Modules\Atelier\Http\Controllers\Admin\FotoController;
+use Modules\Atelier\Models\Pedido;
+use Modules\Atelier\Models\PedidoFoto;
+use Modules\Core\Models\Empresa;
+use Modules\Core\Services\TenantManager;
+use Modules\Faturacao\Models\Cliente;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Tests\TestCase;
 
 class IsolamentoFotosEmpresaTest extends TestCase
 {
