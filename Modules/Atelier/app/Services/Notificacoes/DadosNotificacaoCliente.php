@@ -16,8 +16,8 @@ use Modules\Core\Models\NotificationOutbox;
 class DadosNotificacaoCliente
 {
     /**
-     * @param Collection<int, int|string> $pedidoIds
-     * @param Collection<int, int|string> $campanhaIds
+     * @param  Collection<int, int|string>  $pedidoIds
+     * @param  Collection<int, int|string>  $campanhaIds
      * @return array<int, int>
      */
     public function ids(int $empresaId, int $clienteId, Collection $pedidoIds, Collection $campanhaIds): array

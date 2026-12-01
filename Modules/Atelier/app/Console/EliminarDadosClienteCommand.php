@@ -76,8 +76,7 @@ class EliminarDadosClienteCommand extends Command
                     ->lockForUpdate()
                     ->get();
 
-                if ($notificacoes->contains(fn (NotificationOutbox $notificacao): bool =>
-                    $notificacao->status === NotificationOutbox::STATUS_PROCESSING || $notificacao->locked_at !== null
+                if ($notificacoes->contains(fn (NotificationOutbox $notificacao): bool => $notificacao->status === NotificationOutbox::STATUS_PROCESSING || $notificacao->locked_at !== null
                 )) {
                     throw new RuntimeException(
                         'Existem notificações deste cliente em processamento. Aguarde o worker terminar e repita a operação.'
