@@ -12,7 +12,7 @@ use RuntimeException;
 /**
  * Direito de eliminação (Lei n.º 22/11) dos dados que SÓ o módulo Atelier
  * guarda sobre um cliente: medidas corporais, ficha de CRM/consentimento,
- * fotos dos pedidos e registos de envio de campanhas.
+ * fotos dos pedidos, registos de campanhas e notificações do Atelier.
  *
  * NÃO apaga o cliente, os pedidos, faturas nem recibos: os documentos
  * fiscais têm de ser conservados durante o prazo legal. Só depois de
@@ -25,7 +25,7 @@ class EliminarDadosClienteCommand extends Command
 {
     protected $signature = 'atelier:eliminar-dados-cliente {empresa : ID da empresa} {cliente : ID do cliente} {--force : Não pede confirmação}';
 
-    protected $description = 'Elimina os dados pessoais guardados só pelo Atelier sobre um cliente (mantém documentos fiscais).';
+    protected $description = 'Elimina dados do Atelier e notificações associadas a um cliente, mantendo documentos fiscais.';
 
     public function handle(): int
     {
@@ -62,41 +62,41 @@ class EliminarDadosClienteCommand extends Command
 
         try {
             DB::transaction(function () use ($empresaId, $clienteId, $pedidoIds, $campanhaIds): void {
-            $idsNotificacoes = app(DadosNotificacaoCliente::class)->ids(
-                $empresaId,
-                $clienteId,
-                $pedidoIds,
-                $campanhaIds,
-            );
-
-            $notificacoes = NotificationOutbox::withoutGlobalScopes()
-                ->where('empresa_id', $empresaId)
-                ->whereIn('id', $idsNotificacoes)
-                ->orderBy('id')
-                ->lockForUpdate()
-                ->get();
-
-            if ($notificacoes->contains(fn (NotificationOutbox $notificacao): bool =>
-                $notificacao->status === NotificationOutbox::STATUS_PROCESSING || $notificacao->locked_at !== null
-            )) {
-                throw new RuntimeException(
-                    'Existem notificações deste cliente em processamento. Aguarde o worker terminar e repita a operação.'
+                $idsNotificacoes = app(DadosNotificacaoCliente::class)->ids(
+                    $empresaId,
+                    $clienteId,
+                    $pedidoIds,
+                    $campanhaIds,
                 );
-            }
-
-            DB::table('atelier_pedidos')->whereIn('id', $pedidoIds)->update(['medida_id' => null]);
-            DB::table('atelier_pedido_fotos')->whereIn('pedido_id', $pedidoIds)->delete();
-            DB::table('atelier_medidas')->where('empresa_id', $empresaId)->where('cliente_id', $clienteId)->delete();
-            DB::table('atelier_clientes_crm')->where('empresa_id', $empresaId)->where('cliente_id', $clienteId)->delete();
-            DB::table('atelier_campanha_envios')
-                ->where('cliente_id', $clienteId)
-                ->whereIn('campanha_id', $campanhaIds)
-                ->delete();
-
-            NotificationOutbox::withoutGlobalScopes()
-                ->where('empresa_id', $empresaId)
-                ->whereIn('id', $notificacoes->pluck('id'))
-                ->delete();
+    
+                $notificacoes = NotificationOutbox::withoutGlobalScopes()
+                    ->where('empresa_id', $empresaId)
+                    ->whereIn('id', $idsNotificacoes)
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get();
+    
+                if ($notificacoes->contains(fn (NotificationOutbox $notificacao): bool =>
+                    $notificacao->status === NotificationOutbox::STATUS_PROCESSING || $notificacao->locked_at !== null
+                )) {
+                    throw new RuntimeException(
+                        'Existem notificações deste cliente em processamento. Aguarde o worker terminar e repita a operação.'
+                    );
+                }
+    
+                DB::table('atelier_pedidos')->whereIn('id', $pedidoIds)->update(['medida_id' => null]);
+                DB::table('atelier_pedido_fotos')->whereIn('pedido_id', $pedidoIds)->delete();
+                DB::table('atelier_medidas')->where('empresa_id', $empresaId)->where('cliente_id', $clienteId)->delete();
+                DB::table('atelier_clientes_crm')->where('empresa_id', $empresaId)->where('cliente_id', $clienteId)->delete();
+                DB::table('atelier_campanha_envios')
+                    ->where('cliente_id', $clienteId)
+                    ->whereIn('campanha_id', $campanhaIds)
+                    ->delete();
+    
+                NotificationOutbox::withoutGlobalScopes()
+                    ->where('empresa_id', $empresaId)
+                    ->whereIn('id', $notificacoes->pluck('id'))
+                    ->delete();
             });
         } catch (RuntimeException $exception) {
             $this->error($exception->getMessage());
