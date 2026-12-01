@@ -51,7 +51,7 @@ class NotificacoesELandingTest extends TestCase
             'status' => 'primeira_prova',
         ]);
 
-        $evento = new PedidoMudouEstado($pedido->fresh(), 'em_costura');
+        $evento = new PedidoMudouEstado((int) $empresa->id, (int) $pedido->id, 'primeira_prova', 'em_costura');
 
         // Como num worker da fila: nenhum tenant definido.
         $tenant->clear();
