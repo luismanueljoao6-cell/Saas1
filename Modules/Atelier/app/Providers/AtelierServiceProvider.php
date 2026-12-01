@@ -14,6 +14,8 @@ use Modules\Atelier\Jobs\LembretesProvaJob;
 use Modules\Atelier\Jobs\VerificarAniversariosJob;
 use Modules\Atelier\Listeners\EnviarNotificacaoMudancaEstado;
 use Modules\Atelier\Listeners\SincronizarEstadoCampanhaOutbox;
+use Modules\Atelier\Listeners\SincronizarLembreteProvaOutbox;
+use Modules\Atelier\Notifications\Outbox\AtelierMailOutboxChannel;
 use Modules\Atelier\Notifications\Outbox\AtelierSmsOutboxChannel;
 use Modules\Atelier\Notifications\Outbox\AtelierWhatsAppOutboxChannel;
 use Modules\Core\Events\NotificationStateChanged;
@@ -55,6 +57,7 @@ class AtelierServiceProvider extends ServiceProvider
     protected function registarCanaisOutbox(): void
     {
         $registry = $this->app->make(NotificationChannelRegistry::class);
+        $registry->registerLazy('atelier.mail', fn () => $this->app->make(AtelierMailOutboxChannel::class));
         $registry->registerLazy('atelier.whatsapp', fn () => $this->app->make(AtelierWhatsAppOutboxChannel::class));
         $registry->registerLazy('atelier.sms', fn () => $this->app->make(AtelierSmsOutboxChannel::class));
     }
@@ -74,6 +77,7 @@ class AtelierServiceProvider extends ServiceProvider
     {
         Event::listen(PedidoMudouEstado::class, EnviarNotificacaoMudancaEstado::class);
         Event::listen(NotificationStateChanged::class, SincronizarEstadoCampanhaOutbox::class);
+        Event::listen(NotificationStateChanged::class, SincronizarLembreteProvaOutbox::class);
     }
 
     /** Direitos do titular dos dados (acesso e eliminação) — ver os comandos. */
