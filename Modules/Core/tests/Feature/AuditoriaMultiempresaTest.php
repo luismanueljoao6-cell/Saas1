@@ -236,6 +236,25 @@ class AuditoriaMultiempresaTest extends TestCase
         $this->assertArrayNotHasKey('api_token', $atividade->getProperty('configuracao'));
     }
 
+    public function test_sem_tenant_por_si_so_nao_autoriza_criar_evento_de_plataforma(): void
+    {
+        $tenant = $this->app->make(TenantManager::class);
+
+        $this->expectException(DomainException::class);
+
+        $tenant->semTenant(function (): void {
+            $atividade = new Activity;
+            $atividade->forceFill([
+                'log_name' => 'plataforma',
+                'description' => 'Tentativa direta de evento global',
+                'properties' => [],
+                'empresa_id' => null,
+                'escopo' => 'plataforma',
+            ]);
+            $atividade->save();
+        });
+    }
+
     public function test_consulta_da_plataforma_exige_superadministrador_e_nao_mistura_tenants(): void
     {
         $empresa = $this->empresa('Empresa auditada');
