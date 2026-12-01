@@ -15,9 +15,9 @@ class ApiCoreTest extends TestCase
 
     protected function tearDown(): void
     {
-        // O phpunit.xml usa o store array; limpa o estado partilhado do middleware
-        // entre métodos, mesmo quando o RefreshDatabase reutiliza IDs de utilizador.
-        Cache::store('array')->flush();
+        // Limpa o store efetivamente usado pelo RateLimiter no ambiente de testes,
+        // mesmo quando o RefreshDatabase reutiliza IDs de utilizador.
+        Cache::flush();
 
         Carbon::setTestNow();
 
