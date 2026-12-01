@@ -78,7 +78,17 @@ class DispararCampanhaJob implements ShouldQueue
         }
 
         try {
-            $tenantManager->semTenant(fn () => $this->processar($crmService, $notificador, $linkService));
+            // A descoberta global limita-se ao ID da empresa proprietária.
+            // Toda a leitura e escrita da campanha decorre no tenant correto.
+            $empresaId = DB::table('atelier_campanhas')
+                ->where('id', $this->campanhaId)
+                ->value('empresa_id');
+
+            if ($empresaId === null) {
+                return;
+            }
+
+            $tenantManager->comEmpresa((int) $empresaId, fn () => $this->processar($crmService, $notificador, $linkService));
         } finally {
             $lock->release();
         }
@@ -165,8 +175,17 @@ class DispararCampanhaJob implements ShouldQueue
             return;
         }
 
-        app(TenantManager::class)->semTenant(function () use ($estado, $motivo): void {
+        $empresaId = DB::table('atelier_campanhas')
+            ->where('id', $this->campanhaId)
+            ->value('empresa_id');
+
+        if ($empresaId === null) {
+            return;
+        }
+
+        app(TenantManager::class)->comEmpresa((int) $empresaId, function () use ($estado, $motivo, $empresaId): void {
             CampanhaReenvio::query()
+                ->where('empresa_id', (int) $empresaId)
                 ->where('campanha_id', $this->campanhaId)
                 ->where('token', $this->reenvioToken)
                 ->first()
