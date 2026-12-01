@@ -155,15 +155,15 @@ class NotificacoesELandingTest extends TestCase
         $job = new VerificarAniversariosJob;
         $job->handle(
             app(TenantManager::class),
-            app(\\Modules\\Atelier\\Services\\CrmService::class),
+            app(\Modules\Atelier\Services\CrmService::class),
             app(NotificadorClienteService::class),
-            app(\\Modules\\Atelier\\Services\\PortalLinkService::class),
+            app(\Modules\Atelier\Services\PortalLinkService::class),
         );
         $job->handle(
             app(TenantManager::class),
-            app(\\Modules\\Atelier\\Services\\CrmService::class),
+            app(\Modules\Atelier\Services\CrmService::class),
             app(NotificadorClienteService::class),
-            app(\\Modules\\Atelier\\Services\\PortalLinkService::class),
+            app(\Modules\Atelier\Services\PortalLinkService::class),
         );
 
         $chave = 'atelier-aniversario-'.$empresa->id.'-'.$cliente->id.'-'.now()->format('Ymd');
