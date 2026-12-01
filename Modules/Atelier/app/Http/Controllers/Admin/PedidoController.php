@@ -103,7 +103,7 @@ class PedidoController extends Controller
             // Fotos de clientes são dados pessoais: disco PRIVADO, servidas
             // só por rota autenticada (Admin\FotoController).
             foreach ($request->file('fotos', []) as $ficheiro) {
-                $caminho = $ficheiro->store('atelier/pedidos', PedidoFoto::DISCO);
+                $caminho = $ficheiro->store('atelier/empresas/'.$pedido->empresa_id.'/pedidos', PedidoFoto::DISCO);
                 $pedido->fotos()->create(['caminho' => $caminho]);
             }
 
