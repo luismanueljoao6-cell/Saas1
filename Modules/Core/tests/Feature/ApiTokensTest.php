@@ -162,11 +162,31 @@ class ApiTokensTest extends TestCase
         Route::middleware(['auth:sanctum', 'tenant', 'api.permissao:core.utilizadores.ver'])
             ->get('/api/teste-permissao-core', fn () => response()->json(['ok' => true]));
 
-        $tokenComPermissao = $user->createToken('com-permissao', [PapeisCore::UTILIZADORES_VER])->plainTextToken;
-        $this->withToken($tokenComPermissao)->getJson('/api/teste-permissao-core')->assertOk();
+        $tokenComPermissao = $user->createToken(
+            'com-permissao',
+            [PapeisCore::UTILIZADORES_VER]
+        )->plainTextToken;
+
+        $this->withToken($tokenComPermissao)
+            ->getJson('/api/teste-permissao-core')
+            ->assertOk();
+
+        // Cada pedido deve autenticar novamente com o respetivo token.
+        $this->app['auth']->forgetGuards();
 
         $tokenSemPermissao = $user->createToken('sem-permissao', [])->plainTextToken;
-        $this->withToken($tokenSemPermissao)->getJson('/api/teste-permissao-core')->assertForbidden();
+
+        $this->assertSame(
+            [],
+            $user->tokens()
+                ->where('name', 'sem-permissao')
+                ->firstOrFail()
+                ->abilities
+        );
+
+        $this->withToken($tokenSemPermissao)
+            ->getJson('/api/teste-permissao-core')
+            ->assertForbidden();
 
         $registrar->setPermissionsTeamId(null);
         $registrar->forgetCachedPermissions();
