@@ -38,6 +38,18 @@ class ApiCoreTest extends TestCase
         RateLimiter::clear('api:'.$chave);
     }
 
+    /**
+     * Cada pedido HTTP real tem um ciclo de autenticação próprio. Nos testes,
+     * o container é reutilizado entre pedidos; limpar os guards evita que o
+     * RequestGuard do Sanctum reutilize o utilizador do pedido anterior.
+     */
+    private function getJsonComToken(string $token)
+    {
+        $this->app['auth']->forgetGuards();
+
+        return $this->withToken($token)->getJson('/api/core/empresa');
+    }
+
     /** @return array{0: Empresa, 1: User} */
     protected function utilizador(string $nif): array
     {
@@ -113,21 +125,27 @@ class ApiCoreTest extends TestCase
 
     public function test_o_limite_e_independente_por_utilizador_mesmo_quando_partilham_o_ip(): void
     {
-        [, $a] = $this->utilizador('630000006');
-        [, $b] = $this->utilizador('630000007');
+        [$empresaA, $a] = $this->utilizador('630000006');
+        [$empresaB, $b] = $this->utilizador('630000007');
         $tokenA = $a->createToken('dispositivo-a')->plainTextToken;
         $tokenB = $b->createToken('dispositivo-b')->plainTextToken;
 
-        // IP exclusivo deste teste, partilhado pelos dois utilizadores, evita
-        // colisões com contadores de outros testes que reutilizam o IP local.
+        // IP exclusivo deste teste, partilhado pelos dois utilizadores.
         $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.23']);
 
-        for ($i = 0; $i < 60; $i++) {
-            $this->withToken($tokenA)->getJson('/api/core/empresa')->assertOk();
-            $this->withToken($tokenB)->getJson('/api/core/empresa')->assertOk();
+        $this->getJsonComToken($tokenA)
+            ->assertOk()
+            ->assertJsonPath('id', $empresaA->id);
+        $this->getJsonComToken($tokenB)
+            ->assertOk()
+            ->assertJsonPath('id', $empresaB->id);
+
+        for ($i = 2; $i < 60; $i++) {
+            $this->getJsonComToken($tokenA)->assertOk();
+            $this->getJsonComToken($tokenB)->assertOk();
         }
 
-        $this->withToken($tokenA)->getJson('/api/core/empresa')->assertStatus(429);
-        $this->withToken($tokenB)->getJson('/api/core/empresa')->assertStatus(429);
+        $this->getJsonComToken($tokenA)->assertStatus(429);
+        $this->getJsonComToken($tokenB)->assertStatus(429);
     }
 }
