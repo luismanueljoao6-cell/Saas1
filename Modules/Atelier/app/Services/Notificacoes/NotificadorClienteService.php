@@ -55,10 +55,10 @@ class NotificadorClienteService
     }
 
     /**
-     * Coloca uma mensagem de telefone na Outbox partilhada do Core.
+     * Regista uma notificação na Outbox partilhada do Core.
      *
-     * Este método é opt-in: os fluxos legados e as campanhas não mudam de
-     * semântica até passarem a acompanhar o estado assíncrono da notificação.
+     * O destinatário e o canal são validados antes da criação; a chave de
+     * idempotência impede que retries criem envios duplicados.
      */
     public function enfileirarViaOutbox(
         Cliente $cliente,
