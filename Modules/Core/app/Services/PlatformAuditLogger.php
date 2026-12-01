@@ -14,8 +14,8 @@ use WeakMap;
 /**
  * Escrita exclusiva de eventos globais da plataforma.
  *
- * Eventos automáticos sem tenant continuam a ser "legado"; apenas este serviço
- * pode solicitar explicitamente o escopo "plataforma".
+ * Eventos automáticos sem tenant continuam a ser "legado". A escrita global
+ * exige sempre uma sessão autenticada de superadministrador.
  */
 class PlatformAuditLogger
 {
@@ -63,24 +63,20 @@ class PlatformAuditLogger
 
         $utilizadorAutenticado = Auth::user();
 
-        // Sem utilizador autenticado só é permitido em comandos e workers internos,
-        // nunca num pedido HTTP anónimo.
-        if ($utilizadorAutenticado === null && ! app()->runningInConsole()) {
-            throw new AccessDeniedHttpException('A escrita global exige contexto interno ou superadministrador.');
-        }
-
-        if ($utilizadorAutenticado !== null
-            && (! $utilizadorAutenticado instanceof User
-                || ! $utilizadorAutenticado->is_super_admin
-                || $utilizadorAutenticado->empresa_id !== null)) {
-            throw new AccessDeniedHttpException('Apenas a administração da plataforma pode registar eventos globais.');
+        // A escrita global exige sempre uma sessão autenticada de superadministrador.
+        // Executar em consola/worker, por si só, não concede privilégios de plataforma.
+        if (! $utilizadorAutenticado instanceof User
+            || ! $utilizadorAutenticado->is_super_admin
+            || $utilizadorAutenticado->empresa_id !== null) {
+            throw new AccessDeniedHttpException('A escrita global exige um superadministrador autenticado.');
         }
 
         $autor = $causer ?? $utilizadorAutenticado;
 
-        if ($autor !== null
-            && (! $autor->is_super_admin || $autor->empresa_id !== null)) {
-            throw new AccessDeniedHttpException('O autor do evento global não é um superadministrador.');
+        if (! $autor->is_super_admin
+            || $autor->empresa_id !== null
+            || $autor->getKey() !== $utilizadorAutenticado->getKey()) {
+            throw new AccessDeniedHttpException('O autor do evento global tem de ser o superadministrador autenticado.');
         }
 
         if ($subject instanceof Empresa || ($subject !== null && $subject->getAttribute('empresa_id') !== null)) {
