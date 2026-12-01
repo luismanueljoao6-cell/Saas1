@@ -144,7 +144,7 @@ class PedidoController extends Controller
 
     public function adicionarFotos(Request $request, int $pedido): RedirectResponse
     {
-        abort_unless($this->podeGerir(), 403);
+        abort_unless($this->podeGerir($request), 403);
 
         $dados = $request->validate([
             'fotos' => ['required', 'array', 'min:1', 'max:10'],
@@ -270,9 +270,11 @@ class PedidoController extends Controller
     }
 
     /** Administrador e Secretária gerem tudo; os restantes (Costureira) só os pedidos que lhes estão atribuídos. */
-    protected function podeGerir(): bool
+    protected function podeGerir(?Request $request = null): bool
     {
-        return (bool) request()->user()?->hasAnyRole(['Administrador', 'Secretária']);
+        $utilizador = ($request ?? request())->user();
+
+        return $utilizador?->hasAnyRole(['Administrador', 'Secretária']) ?? false;
     }
 
     protected function garantirAcessoAoPedido(Pedido $pedido): void
