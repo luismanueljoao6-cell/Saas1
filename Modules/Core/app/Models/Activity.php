@@ -14,7 +14,7 @@ use Spatie\Activitylog\Models\Activity as SpatieActivity;
  * Modelo central de auditoria com associação explícita à empresa.
  *
  * Eventos antigos e eventos sem tenant comprovado permanecem em "legado".
- * A consulta deve ser sempre filtrada por empresa/escopo no serviço autorizado.
+ * Todas as leituras ficam isoladas por scope global; consultas de plataforma/legado exigem serviço autorizado.
  */
 class Activity extends SpatieActivity
 {
