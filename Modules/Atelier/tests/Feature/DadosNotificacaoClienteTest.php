@@ -38,6 +38,46 @@ class DadosNotificacaoClienteTest extends TestCase
         $this->assertSame([$outbox->id], $ids);
     }
 
+    public function test_identifica_lembrete_historico_pelo_id_da_prova_sem_cliente_id_no_payload(): void
+    {
+        $admin = $this->registarAtelier('500008105');
+        $empresaId = (int) $admin->empresa_id;
+        $cliente = $this->cliente($empresaId);
+
+        $pedidoId = DB::table('atelier_pedidos')->insertGetId([
+            'empresa_id' => $empresaId,
+            'cliente_id' => $cliente->id,
+            'tipo_servico' => 'confecao_medida',
+            'descricao' => 'Pedido de teste',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $provaId = DB::table('atelier_provas')->insertGetId([
+            'empresa_id' => $empresaId,
+            'pedido_id' => $pedidoId,
+            'tipo' => 'primeira',
+            'data_hora_agendada' => now()->addDay(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $outbox = $this->outbox($empresaId, [
+            'purpose' => 'atelier_prova_lembrete',
+            'prova_id' => $provaId,
+            'agendamento' => now()->addDay()->format('Y-m-d H:i:s'),
+        ]);
+
+        $ids = app(DadosNotificacaoCliente::class)->ids(
+            $empresaId,
+            (int) $cliente->id,
+            collect([$pedidoId]),
+            collect(),
+        );
+
+        $this->assertSame([$outbox->id], $ids);
+    }
+
     public function test_nao_identifica_notificacao_de_outra_empresa_mesmo_com_cliente_id_no_payload(): void
     {
         $adminA = $this->registarAtelier('500008111');
