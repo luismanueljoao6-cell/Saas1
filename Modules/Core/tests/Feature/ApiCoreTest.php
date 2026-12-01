@@ -13,8 +13,16 @@ class ApiCoreTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** @var list<int|string> */
+    private array $idsComLimiteApi = [];
+
     protected function tearDown(): void
     {
+        foreach ($this->idsComLimiteApi as $utilizadorId) {
+            // O middleware throttle:api transforma a chave nomeada em md5("api".$chave).
+            RateLimiter::clear(md5('apiu|'.$utilizadorId));
+        }
+
         Carbon::setTestNow();
 
         parent::tearDown();
@@ -35,6 +43,8 @@ class ApiCoreTest extends TestCase
             'password' => 'Senha-Forte-123!',
             'ativo' => true,
         ]);
+
+        $this->idsComLimiteApi[] = $utilizador->getAuthIdentifier();
 
         return [$empresa, $utilizador];
     }
@@ -83,7 +93,7 @@ class ApiCoreTest extends TestCase
     {
         [, $a] = $this->utilizador('630000005');
         $token = $a->createToken('teste')->plainTextToken;
-        RateLimiter::clear('u|'.$a->getAuthIdentifier());
+        
 
         for ($i = 0; $i < 60; $i++) {
             $this->withToken($token)->getJson('/api/core/empresa')->assertOk();
@@ -98,8 +108,8 @@ class ApiCoreTest extends TestCase
         [, $b] = $this->utilizador('630000007');
         $tokenA = $a->createToken('dispositivo-a')->plainTextToken;
         $tokenB = $b->createToken('dispositivo-b')->plainTextToken;
-        RateLimiter::clear('u|'.$a->getAuthIdentifier());
-        RateLimiter::clear('u|'.$b->getAuthIdentifier());
+        
+        
 
         for ($i = 0; $i < 60; $i++) {
             $this->withToken($tokenA)->getJson('/api/core/empresa')->assertOk();
