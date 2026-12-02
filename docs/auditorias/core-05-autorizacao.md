@@ -66,7 +66,7 @@ cada rota declara, sem assumir.
 
 ## Passo 3 — rotas, menu e controladores do Core por permissão
 
-Padrão **expandir/contrair**, para nunca deixar um administrador antigo sem acesso:
+A transição foi feita em duas etapas para não deixar empresas antigas sem acesso:
 
 - `Support\Acesso::pode($utilizador, $permissao)` consulta exclusivamente `can($permissao)`. Não há autorização implícita por nome de papel.
 - Novo middleware `acesso:<permissão>` (`ExigirAcesso`). Rotas do Core: `/servicos` → `core.servicos.gerir`;
@@ -80,9 +80,7 @@ Padrão **expandir/contrair**, para nunca deixar um administrador antigo sem ace
 
 Efeito visível: o super admin deixa de ver "Serviços" e "Utilizadores" no menu; já recebia 403 nessas páginas.
 
-**Passo 3b (por fazer):** correr `core:permissoes-sincronizar` e `core:permissoes-verificar` em cada
-ambiente; quando passar, retirar `|| hasRole(Administrador)` de `Acesso` e alinhar os testes que criam o
-Administrador à mão (`Role::firstOrCreate` + `assignRole`) para usarem `PapeisCore::provisionar`.
+**Passo 3b (concluído em 2026-12-02):** no único ambiente ativo, `core:permissoes-sincronizar` reportou `Empresas sincronizadas: 1. Falhas: 0.` e `core:permissoes-verificar` confirmou `Todas as 1 empresas têm as permissões do Core no papel Administrador.` Esta PR remove o fallback; os testes cobrem Administrador sem permissões (403) e Administrador provisionado (acesso mantido).
 
 ## Atualização (2026-12-01)
 
