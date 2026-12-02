@@ -11,6 +11,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
+use Modules\Core\Contracts\AuditLoggerInterface;
 use Modules\Core\Contracts\LimitesDaEmpresa;
 use Modules\Core\Http\Requests\ConfirmarPalavraPasseRequest;
 use Modules\Core\Http\Requests\ConvidarUtilizadorRequest;
@@ -39,6 +40,7 @@ class UtilizadorController extends Controller
     public function __construct(
         protected LimitesDaEmpresa $limites,
         protected ConviteService $convites,
+        protected AuditLoggerInterface $auditoria,
     ) {
         // A promoção de propriedades já trata da inicialização das dependências.
     }
@@ -206,6 +208,19 @@ class UtilizadorController extends Controller
                     $utilizadorAtual->tokens()->delete();
                 }
 
+                $this->auditoria->record(
+                    'utilizador.estado.alterado',
+                    [
+                        'empresa_id' => $empresa->id,
+                        'utilizador_id' => $utilizadorAtual->id,
+                        'ativo' => $ativoPretendido,
+                        'alterado_por_id' => $administradorAtual->id,
+                    ],
+                    $utilizadorAtual,
+                    $administradorAtual,
+                    'autorizacao',
+                );
+
                 return [$utilizadorAtual, null];
             });
         } catch (HttpExceptionInterface $e) {
@@ -260,8 +275,22 @@ class UtilizadorController extends Controller
                 ->findOrFail($utilizador->id);
 
             app(DoisFatoresService::class)->reporPorAdministrador($alvo);
+            $sessoesRevogadas = app(SessaoDispositivoService::class)->revogarTodas($alvo);
 
-            return app(SessaoDispositivoService::class)->revogarTodas($alvo);
+            $this->auditoria->record(
+                'utilizador.2fa.reposto',
+                [
+                    'empresa_id' => $empresa->id,
+                    'utilizador_id' => $alvo->id,
+                    'reposto_por_id' => $administradorAtual->id,
+                    'sessoes_revogadas' => $sessoesRevogadas,
+                ],
+                $alvo,
+                $administradorAtual,
+                'autorizacao',
+            );
+
+            return $sessoesRevogadas;
         });
 
         Log::info('Administrador repôs a autenticação em dois fatores de um utilizador.', [
