@@ -24,7 +24,7 @@
 
         <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
             <h2 class="font-semibold text-slate-900 dark:text-zinc-100">Nova transferência</h2>
-            <form method="POST" action="{{ route('armazem.transferencias.store') }}" class="mt-4 space-y-4">
+            <form method="POST" action="{{ route('armazem.transferencias.store') }}" class="mt-4 space-y-4" data-armazem-transferencia>
                 @csrf
                 <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
                     <label class="text-sm font-medium text-slate-700 dark:text-zinc-300">Armazém de origem
@@ -54,20 +54,32 @@
                 <div class="space-y-2">
                     <div class="flex items-center justify-between gap-3">
                         <h3 class="text-sm font-semibold text-slate-800 dark:text-zinc-200">Produtos e quantidades</h3>
-                        <button type="button" id="adicionar-linha" class="rounded-lg border border-indigo-300 px-3 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-50 dark:border-indigo-500/40 dark:text-indigo-300 dark:hover:bg-indigo-500/10">+ Adicionar produto</button>
+                        <button type="button" id="adicionar-linha" data-armazem-adicionar-linha class="rounded-lg border border-indigo-300 px-3 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-50 dark:border-indigo-500/40 dark:text-indigo-300 dark:hover:bg-indigo-500/10">+ Adicionar produto</button>
                     </div>
-                    <div id="linhas-transferencia" class="space-y-2">
-                        <div class="grid grid-cols-1 gap-2 rounded-lg bg-slate-50 p-3 sm:grid-cols-[1fr_160px_auto] dark:bg-zinc-950">
-                            <select name="linhas[0][produto_id]" required class="min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900">
+                    <div id="linhas-transferencia" data-armazem-linhas class="space-y-2">
+                        <div data-armazem-linha class="grid grid-cols-1 gap-2 rounded-lg bg-slate-50 p-3 sm:grid-cols-[1fr_160px_auto] dark:bg-zinc-950">
+                            <select name="linhas[0][produto_id]" data-armazem-produto required class="min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900">
                                 <option value="">Selecionar produto</option>
                                 @foreach ($produtos as $produto)
                                     <option value="{{ $produto->id }}">{{ $produto->nome }} · #{{ $produto->id }}</option>
                                 @endforeach
                             </select>
-                            <input type="number" name="linhas[0][quantidade]" required min="0.001" step="0.001" placeholder="Quantidade" class="rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900">
+                            <input type="number" name="linhas[0][quantidade]" data-armazem-quantidade required min="0.001" step="0.001" placeholder="Quantidade" class="rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900">
                             <span class="self-center text-xs text-slate-500">Até 3 casas decimais</span>
                         </div>
                     </div>
+                    <template data-armazem-linha-template>
+                        <div data-armazem-linha class="grid grid-cols-1 gap-2 rounded-lg bg-slate-50 p-3 sm:grid-cols-[1fr_160px_auto] dark:bg-zinc-950">
+                            <select data-armazem-produto required class="min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900">
+                                <option value="">Selecionar produto</option>
+                                @foreach ($produtos as $produto)
+                                    <option value="{{ $produto->id }}">{{ $produto->nome }} · #{{ $produto->id }}</option>
+                                @endforeach
+                            </select>
+                            <input type="number" data-armazem-quantidade required min="0.001" step="0.001" placeholder="Quantidade" class="rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900">
+                            <button type="button" data-armazem-remover-linha class="text-sm font-medium text-rose-600">Remover</button>
+                        </div>
+                    </template>
                 </div>
                 <button class="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">Guardar rascunho</button>
             </form>
@@ -178,47 +190,4 @@
         </section>
     </div>
 
-    <script>
-        (() => {
-            const container = document.getElementById('linhas-transferencia');
-            const adicionar = document.getElementById('adicionar-linha');
-            if (!container || !adicionar) return;
-            let indice = 1;
-            const opcoes = @json($produtos->map(fn ($produto) => ['id' => $produto->id, 'nome' => $produto->nome])->values());
-            adicionar.addEventListener('click', () => {
-                const linha = document.createElement('div');
-                linha.className = 'grid grid-cols-1 gap-2 rounded-lg bg-slate-50 p-3 sm:grid-cols-[1fr_160px_auto] dark:bg-zinc-950';
-                const select = document.createElement('select');
-                select.name = `linhas[${indice}][produto_id]`;
-                select.required = true;
-                select.className = 'min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900';
-                const vazio = document.createElement('option');
-                vazio.value = '';
-                vazio.textContent = 'Selecionar produto';
-                select.append(vazio);
-                opcoes.forEach(produto => {
-                    const option = document.createElement('option');
-                    option.value = produto.id;
-                    option.textContent = produto.nome + ' · #' + produto.id;
-                    select.append(option);
-                });
-                const quantidade = document.createElement('input');
-                quantidade.type = 'number';
-                quantidade.name = `linhas[${indice}][quantidade]`;
-                quantidade.required = true;
-                quantidade.min = '0.001';
-                quantidade.step = '0.001';
-                quantidade.placeholder = 'Quantidade';
-                quantidade.className = 'rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900';
-                const remover = document.createElement('button');
-                remover.type = 'button';
-                remover.textContent = 'Remover';
-                remover.className = 'text-sm font-medium text-rose-600';
-                remover.addEventListener('click', () => linha.remove());
-                linha.append(select, quantidade, remover);
-                container.append(linha);
-                indice++;
-            });
-        })();
-    </script>
 @endsection
