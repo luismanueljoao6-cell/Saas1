@@ -9,6 +9,7 @@ use Modules\Core\Http\Controllers\Auth\NewPasswordController;
 use Modules\Core\Http\Controllers\Auth\PasswordResetLinkController;
 use Modules\Core\Http\Controllers\Auth\RegisteredTenantController;
 use Modules\Core\Http\Controllers\EmpresaController;
+use Modules\Core\Http\Controllers\GestaoEmpresasPlataformaController;
 use Modules\Core\Http\Controllers\PainelController;
 use Modules\Core\Http\Controllers\SegurancaContaController;
 use Modules\Core\Http\Controllers\ServicoController;
