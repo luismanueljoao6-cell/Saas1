@@ -36,6 +36,19 @@
             </div>
         @endif
 
+        @if ($emissaoFiscalBloqueada)
+            <div role="alert" class="mt-6 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                <p class="font-semibold">Emissão fiscal indisponível para este regime</p>
+                @if ($regimeIva === 'simplificado')
+                    <p class="mt-1">No Regime Simplificado, os 7% são apurados sobre os recebimentos e não são IVA a acrescentar a cada linha da factura. A aplicação ainda não implementa o apuramento e a menção fiscal próprios deste regime.</p>
+                @elseif ($regimeIva === 'exclusao')
+                    <p class="mt-1">O Regime de Exclusão exige a menção fiscal própria e não pode ser tratado como uma isenção comum por linha. Essa representação ainda não está implementada.</p>
+                @else
+                    <p class="mt-1">O regime de IVA configurado não é reconhecido. Confirma o enquadramento fiscal da empresa antes de emitir documentos.</p>
+                @endif
+                <p class="mt-2">Podes consultar documentos existentes, mas não criar ou editar rascunhos fiscais nesta página até o regime estar correctamente suportado.</p>
+            </div>
+        @else
         <form method="POST"
               action="{{ isset($fatura) ? route('faturacao.faturas.atualizar', $fatura->id) : route('faturacao.faturas.guardar') }}"
               data-fatura-form
@@ -166,5 +179,6 @@
                 {{ isset($fatura) ? 'Guardar alterações' : 'Guardar rascunho' }}
             </button>
         </form>
+        @endif
     </div>
 @endsection
