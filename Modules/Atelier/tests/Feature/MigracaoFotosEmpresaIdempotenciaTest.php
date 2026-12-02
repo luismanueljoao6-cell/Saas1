@@ -118,7 +118,7 @@ class MigracaoFotosEmpresaIdempotenciaTest extends TestCase
         try {
             $limpeza->up();
             $this->fail('A limpeza devia recusar uma cópia privada com checksum diferente.');
-        } catch (\\RuntimeException $exception) {
+        } catch (\RuntimeException $exception) {
             $this->assertStringContainsString('não corresponde', $exception->getMessage());
         }
 
