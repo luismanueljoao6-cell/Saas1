@@ -11,7 +11,7 @@ class SincronizarPermissoesCommand extends Command
 {
     protected $signature = 'core:permissoes-sincronizar {--empresa= : ID de uma só empresa (omissão: todas)}';
 
-    protected $description = 'Dá ao papel Administrador de cada empresa as permissões do Core (aditivo e idempotente; ignora empresas eliminadas)';
+    protected $description = 'Provisiona as permissões e papéis Administrador/Gestor/Operador de cada empresa (aditivo e idempotente; ignora empresas eliminadas)';
 
     public function handle(): int
     {
