@@ -132,6 +132,15 @@ class ResolverAutorizacaoTest extends TestCase
         $this->assertFalse($utilizador->fresh()->can(PapeisCore::SERVICOS_GERIR));
     }
 
+    public function test_operador_nao_ultrapassa_o_teto_mesmo_com_permissao_no_papel(): void
+    {
+        [$empresa, $utilizador, $papel] = $this->criarUtilizador('630000012', 'Operador');
+        app(PermissionRegistrar::class)->setPermissionsTeamId($empresa->id);
+        $papel->givePermissionTo($this->permissao(PapeisCore::UTILIZADORES_GERIR));
+
+        $this->assertFalse($utilizador->fresh()->can(PapeisCore::UTILIZADORES_GERIR));
+    }
+
     public function test_grant_nao_substitui_permissao_explicita_reservada_do_administrador(): void
     {
         [$empresa, $admin] = $this->criarUtilizador('630000011', 'Administrador');
