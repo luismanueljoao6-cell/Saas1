@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Modules\Atelier\Console\EliminarDadosClienteCommand;
+use Modules\Atelier\Console\LimparFotosLegadasCommand;
 use Modules\Atelier\Console\ExportarDadosClienteCommand;
 use Modules\Atelier\Console\ReativarNotificacoesClienteCommand;
 use Modules\Atelier\Console\ReconciliarCampanhasCommand;
@@ -90,7 +91,8 @@ class AtelierServiceProvider extends ServiceProvider
         if ($this->app->runningInConsole()) {
             $this->commands([
                 ExportarDadosClienteCommand::class,
-                EliminarDadosClienteCommand::class,\n                LimparFotosLegadasCommand::class,
+                EliminarDadosClienteCommand::class,
+                LimparFotosLegadasCommand::class,
                 ReconciliarCampanhasCommand::class,
                 ReativarNotificacoesClienteCommand::class,
             ]);
