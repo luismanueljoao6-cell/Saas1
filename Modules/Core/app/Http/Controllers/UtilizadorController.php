@@ -5,6 +5,7 @@ namespace Modules\Core\Http\Controllers;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -30,6 +31,8 @@ use Throwable;
  */
 class UtilizadorController extends Controller
 {
+    use AuthorizesRequests;
+
     public function __construct(
         protected LimitesDaEmpresa $limites,
         protected ConviteService $convites,
