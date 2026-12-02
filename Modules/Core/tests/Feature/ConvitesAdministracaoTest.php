@@ -9,6 +9,7 @@ use Illuminate\Support\Str;
 use Modules\Core\Models\Convite;
 use Modules\Core\Models\Empresa;
 use Modules\Core\Models\User;
+use Modules\Core\Contracts\LimitesDaEmpresa;
 use Modules\Core\Notifications\ConviteDeUtilizador;
 use Modules\Core\Services\ConviteService;
 use Modules\Core\Services\TenantManager;
@@ -28,6 +29,16 @@ class ConvitesAdministracaoTest extends TestCase
 
         $this->withoutVite();
         Notification::fake();
+
+        // Estes testes validam autorização; os limites de plano são cobertos
+        // separadamente em ConvitesServicoTest.
+        $this->app->bind(LimitesDaEmpresa::class, fn () => new class implements LimitesDaEmpresa
+        {
+            public function limite(Empresa $empresa, string $chave): ?int
+            {
+                return null;
+            }
+        });
     }
 
     protected function criarEmpresa(string $nif): Empresa
