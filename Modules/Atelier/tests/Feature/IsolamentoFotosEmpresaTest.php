@@ -108,6 +108,8 @@ class IsolamentoFotosEmpresaTest extends TestCase
 
         $migracao = require base_path('Modules/Atelier/database/migrations/2026_12_01_000001_atelier_isolar_fotos_por_empresa.php');
         $migracao->up();
+        $migrationLimpeza = require base_path('Modules/Atelier/database/migrations/2026_12_02_000001_remover_fotos_legadas_publicas.php');
+        $migrationLimpeza->up();
         Storage::disk('public')->assertExists($caminhoAntigo);
         $this->assertSame(0, Artisan::call('atelier:fotos-legadas-limpar'));
         Storage::disk('public')->assertExists($caminhoAntigo);
