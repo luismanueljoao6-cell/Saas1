@@ -36,30 +36,42 @@ class ConviteService
      * Revalida no próprio serviço a permissão de convidar e reserva a promoção
      * a Administrador a quem já tem esse papel na empresa atual.
      */
-    public function convidar(User $admin, string $email, ?string $nome, bool $administrador): Convite
-    {
+    public function convidar(
+        User $admin,
+        string $email,
+        ?string $nome,
+        bool $administrador,
+        ?string $papel = null,
+    ): Convite {
         $email = mb_strtolower(trim($email));
         $token = Str::random(64);
         $validadeDias = (int) config('core.convites.validade_dias', 7);
+        $papel ??= $administrador ? 'Administrador' : 'Utilizador';
+
+        if (! in_array($papel, ['Administrador', 'Gestor', 'Operador', 'Utilizador'], true)) {
+            throw new DomainException('O papel indicado para o convite não é válido.');
+        }
+
+        $administrador = $papel === 'Administrador';
 
         if ($admin->empresa_id === null || ! $admin->ativo) {
             throw new DomainException('A conta não está autorizada a emitir convites.');
         }
 
-        $convite = $this->tenants->comEmpresa((int) $admin->empresa_id, function () use ($admin, $email, $nome, $administrador, $token, $validadeDias) {
+        $convite = $this->tenants->comEmpresa((int) $admin->empresa_id, function () use ($admin, $email, $nome, $administrador, $papel, $token, $validadeDias) {
             // O serviço é uma fronteira de segurança própria: não confia apenas
             // na Policy/controller que o chamou.
             if (! $admin->ativo || ! $admin->can(PapeisCore::UTILIZADORES_CONVIDAR)) {
                 throw new DomainException('A conta não tem autorização para emitir convites.');
             }
 
-            // A promoção é um limite absoluto: não depende da interface nem
-            // apenas da autorização para convidar utilizadores operacionais.
-            if ($administrador && ! $admin->hasRole('Administrador')) {
-                throw new DomainException('Só um Administrador pode convidar outro Administrador.');
+            // Só Administrador promove para Gestor ou Administrador. Gestor
+            // pode convidar apenas perfis operacionais.
+            if (in_array($papel, ['Administrador', 'Gestor'], true) && ! $admin->hasRole('Administrador')) {
+                throw new DomainException('Só um Administrador pode convidar Gestores ou Administradores.');
             }
 
-            return DB::transaction(function () use ($admin, $email, $nome, $administrador, $token, $validadeDias) {
+            return DB::transaction(function () use ($admin, $email, $nome, $administrador, $papel, $token, $validadeDias) {
                 // O bloqueio da empresa serializa pedidos simultâneos (última vaga do plano).
                 $empresa = Empresa::query()->lockForUpdate()->findOrFail($admin->empresa_id);
 
@@ -84,6 +96,7 @@ class ConviteService
                     'email' => $email,
                     'name' => $nome,
                     'administrador' => $administrador,
+                    'papel' => $papel,
                     'token_hash' => hash('sha256', $token),
                     'convidado_por' => $admin->id,
                     'expires_at' => now()->addDays($validadeDias),
@@ -167,7 +180,11 @@ class ConviteService
                     ]);
                     $utilizador->markEmailAsVerified();
 
-                    $this->atribuirPapel($utilizador, (int) $empresa->id, (bool) $convite->administrador);
+                    $papel = (bool) $convite->administrador
+                        ? 'Administrador'
+                        : ($convite->papel ?: 'Utilizador');
+
+                    $this->atribuirPapel($utilizador, (int) $empresa->id, $papel);
 
                     $convite->forceFill(['aceite_em' => now()])->save();
 
@@ -209,11 +226,15 @@ class ConviteService
             + Convite::query()->pendentes()->count();
     }
 
-    protected function atribuirPapel(User $utilizador, int $empresaId, bool $administrador): void
+    protected function atribuirPapel(User $utilizador, int $empresaId, string $nomePapel): void
     {
+        if (! in_array($nomePapel, ['Administrador', 'Gestor', 'Operador', 'Utilizador'], true)) {
+            throw new DomainException('O papel do convite não é válido.');
+        }
+
         // 'empresa_id' explícito: sem ele o firstOrCreate reutilizaria o papel de outra empresa.
         $papel = Role::firstOrCreate([
-            'name' => $administrador ? 'Administrador' : 'Utilizador',
+            'name' => $nomePapel,
             'guard_name' => 'web',
             'empresa_id' => $empresaId,
         ]);
