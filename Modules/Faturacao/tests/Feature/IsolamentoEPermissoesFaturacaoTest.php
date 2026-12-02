@@ -217,8 +217,12 @@ class IsolamentoEPermissoesFaturacaoTest extends TestCase
             fn () => $this->post(route('faturacao.saft.despachar'), []),
         ];
 
-        foreach ($pedidos as $pedido) {
-            $this->actingAs($utilizador);
+        foreach ($pedidos as $indice => $pedido) {
+            // Cada tentativa usa um IP distinto para não confundir o throttle
+            // da rota com a autorização que este teste pretende verificar.
+            $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.'.($indice + 1)])
+                ->actingAs($utilizador);
+
             $pedido()->assertForbidden();
         }
 
