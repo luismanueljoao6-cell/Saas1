@@ -122,12 +122,26 @@ class PoliciesCoreTest extends TestCase
 
     public function test_utilizadores_exigem_permissao_e_nao_podem_ser_geridos_fora_do_tenant(): void
     {
-        [, $gestorA] = $this->utilizador('620000005', [
+        [$empresaA, $gestorA] = $this->utilizador('620000005', [
             PapeisCore::UTILIZADORES_VER,
             PapeisCore::UTILIZADORES_GERIR,
         ]);
-        [, $alvoA] = $this->utilizador('620000006', []);
-        [, $alvoB] = $this->utilizador('620000007', []);
+        [$empresaB] = $this->utilizador('620000007', []);
+
+        $alvoA = User::create([
+            'empresa_id' => $empresaA->id,
+            'name' => 'Alvo da mesma empresa',
+            'email' => 'alvo-mesma-empresa@teste.test',
+            'password' => 'Senha-Forte-123!',
+            'ativo' => true,
+        ]);
+        $alvoB = User::create([
+            'empresa_id' => $empresaB->id,
+            'name' => 'Alvo de outra empresa',
+            'email' => 'alvo-outra-empresa@teste.test',
+            'password' => 'Senha-Forte-123!',
+            'ativo' => true,
+        ]);
 
         $this->selecionarEquipa($gestorA);
         $gate = Gate::forUser($gestorA);
