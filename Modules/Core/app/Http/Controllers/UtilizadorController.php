@@ -172,15 +172,15 @@ class UtilizadorController extends Controller
                 // sem esta releitura o segundo, já desativado pelo primeiro, ainda poderia
                 // desativar o outro. Quem atua nunca é o alvo
                 // (desativar a própria conta é recusado acima), por isso fica sempre um.
-                $administradorAtual = User::query()
+                $atorAtual = User::query()
                     ->where('empresa_id', $empresa->id)
                     ->lockForUpdate()
                     ->find($admin->id);
 
                 abort_unless(
-                    $administradorAtual !== null
-                        && $administradorAtual->ativo
-                        && Acesso::pode($administradorAtual, PapeisCore::UTILIZADORES_GERIR),
+                    $atorAtual !== null
+                        && $atorAtual->ativo
+                        && Acesso::pode($atorAtual, PapeisCore::UTILIZADORES_GERIR),
                     403,
                 );
 
@@ -214,10 +214,10 @@ class UtilizadorController extends Controller
                         'empresa_id' => $empresa->id,
                         'utilizador_id' => $utilizadorAtual->id,
                         'ativo' => $ativoPretendido,
-                        'alterado_por_id' => $administradorAtual->id,
+                        'alterado_por_id' => $atorAtual->id,
                     ],
                     $utilizadorAtual,
-                    $administradorAtual,
+                    $atorAtual,
                     'autorizacao',
                 );
 
@@ -258,14 +258,14 @@ class UtilizadorController extends Controller
         $sessoesRevogadas = DB::transaction(function () use ($admin, $utilizador) {
             $empresa = Empresa::query()->lockForUpdate()->findOrFail($admin->empresa_id);
 
-            $administradorAtual = User::query()
+            $atorAtual = User::query()
                 ->where('empresa_id', $empresa->id)
                 ->lockForUpdate()
                 ->findOrFail($admin->id);
 
             abort_unless(
-                $administradorAtual->ativo
-                    && Acesso::pode($administradorAtual, PapeisCore::UTILIZADORES_2FA_REPOR),
+                $atorAtual->ativo
+                    && Acesso::pode($atorAtual, PapeisCore::UTILIZADORES_2FA_REPOR),
                 403,
             );
 
@@ -282,11 +282,11 @@ class UtilizadorController extends Controller
                 [
                     'empresa_id' => $empresa->id,
                     'utilizador_id' => $alvo->id,
-                    'reposto_por_id' => $administradorAtual->id,
+                    'reposto_por_id' => $atorAtual->id,
                     'sessoes_revogadas' => $sessoesRevogadas,
                 ],
                 $alvo,
-                $administradorAtual,
+                $atorAtual,
                 'autorizacao',
             );
 
