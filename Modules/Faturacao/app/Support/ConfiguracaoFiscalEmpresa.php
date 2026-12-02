@@ -60,6 +60,7 @@ final class ConfiguracaoFiscalEmpresa
         $mensagem = match ($regime) {
             'simplificado' => 'O Regime Simplificado não liquida IVA nas linhas das facturas: o imposto é apurado sobre o volume de negócios efectivamente recebido e exige menção própria. Este regime ainda não está implementado no módulo.',
             'exclusao' => 'O Regime de Exclusão exige menção e tratamento fiscal próprios; não pode ser representado como uma linha isenta comum. Este regime ainda não está implementado no módulo.',
+            'transitorio' => 'O Regime Transitório exige enquadramento e tratamento fiscal próprios. Este regime ainda não está implementado no módulo; a emissão foi bloqueada por segurança.',
             default => "O regime de IVA '{$regime}' não é reconhecido. A emissão fiscal foi bloqueada por segurança.",
         };
 
