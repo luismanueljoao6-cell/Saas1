@@ -87,8 +87,21 @@ class ConviteService
             }
 
             return DB::transaction(function () use ($admin, $email, $nome, $administrador, $papel, $token, $validadeDias) {
-                // O bloqueio da empresa serializa pedidos simultâneos (última vaga do plano).
+                // O bloqueio da empresa serializa alterações de autorização e
+                // convites; reler o ator dentro da transação torna revogações imediatas.
                 $empresa = Empresa::query()->lockForUpdate()->findOrFail($admin->empresa_id);
+                $adminAtual = User::query()
+                    ->where('empresa_id', $empresa->id)
+                    ->lockForUpdate()
+                    ->findOrFail($admin->id);
+
+                if (! $adminAtual->ativo || ! $adminAtual->can(PapeisCore::UTILIZADORES_CONVIDAR)) {
+                    throw new DomainException('A conta não tem autorização atual para emitir convites.');
+                }
+
+                if (in_array($papel, ['Administrador', 'Gestor'], true) && ! $adminAtual->hasRole('Administrador')) {
+                    throw new DomainException('Só um Administrador pode convidar Gestores ou Administradores.');
+                }
 
                 if (User::query()->where('email', $email)->exists()) {
                     throw new DomainException('Já existe uma conta registada com este e-mail.');
@@ -113,7 +126,7 @@ class ConviteService
                     'administrador' => $administrador,
                     'papel' => $papel,
                     'token_hash' => hash('sha256', $token),
-                    'convidado_por' => $admin->id,
+                    'convidado_por' => $adminAtual->id,
                     'expires_at' => now()->addDays($validadeDias),
                 ]);
 
@@ -123,10 +136,10 @@ class ConviteService
                         'empresa_id' => $empresa->id,
                         'convite_id' => $convite->id,
                         'papel' => $papel,
-                        'convidado_por_id' => $admin->id,
+                        'convidado_por_id' => $adminAtual->id,
                     ],
                     $convite,
-                    $admin,
+                    $adminAtual,
                     'autorizacao',
                 );
 
@@ -256,37 +269,50 @@ class ConviteService
         }
 
         $this->tenants->comEmpresa((int) $admin->empresa_id, function () use ($admin, $convite): void {
-            if (! $admin->can(PapeisCore::UTILIZADORES_CONVIDAR)) {
-                throw new DomainException('A conta não tem autorização para revogar convites.');
-            }
+            DB::transaction(function () use ($admin, $convite): void {
+                $empresa = Empresa::query()->lockForUpdate()->findOrFail($admin->empresa_id);
+                $adminAtual = User::query()
+                    ->where('empresa_id', $empresa->id)
+                    ->lockForUpdate()
+                    ->findOrFail($admin->id);
 
-            $papel = (bool) $convite->administrador
-                ? 'Administrador'
-                : ($convite->papel ?: 'Utilizador');
+                if (! $adminAtual->ativo || ! $adminAtual->can(PapeisCore::UTILIZADORES_CONVIDAR)) {
+                    throw new DomainException('A conta não tem autorização atual para revogar convites.');
+                }
 
-            if (in_array($papel, ['Administrador', 'Gestor'], true) && ! $admin->hasRole('Administrador')) {
-                throw new DomainException('Só um Administrador pode revogar convites de Gestor ou Administrador.');
-            }
+                $conviteAtual = Convite::query()
+                    ->whereKey($convite->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
 
-            $alterados = Convite::query()
-                ->whereKey($convite->id)
-                ->pendentes()
-                ->update(['revogado_em' => now()]);
+                $papel = (bool) $conviteAtual->administrador
+                    ? 'Administrador'
+                    : ($conviteAtual->papel ?: 'Utilizador');
 
-            if ($alterados > 0) {
-                $this->auditoria->record(
-                    'convite.utilizador.revogado',
-                    [
-                        'empresa_id' => $admin->empresa_id,
-                        'convite_id' => $convite->id,
-                        'papel' => $papel,
-                        'revogado_por_id' => $admin->id,
-                    ],
-                    $convite,
-                    $admin,
-                    'autorizacao',
-                );
-            }
+                if (in_array($papel, ['Administrador', 'Gestor'], true) && ! $adminAtual->hasRole('Administrador')) {
+                    throw new DomainException('Só um Administrador pode revogar convites de Gestor ou Administrador.');
+                }
+
+                $alterados = Convite::query()
+                    ->whereKey($conviteAtual->id)
+                    ->pendentes()
+                    ->update(['revogado_em' => now()]);
+
+                if ($alterados > 0) {
+                    $this->auditoria->record(
+                        'convite.utilizador.revogado',
+                        [
+                            'empresa_id' => $adminAtual->empresa_id,
+                            'convite_id' => $conviteAtual->id,
+                            'papel' => $papel,
+                            'revogado_por_id' => $adminAtual->id,
+                        ],
+                        $conviteAtual,
+                        $adminAtual,
+                        'autorizacao',
+                    );
+                }
+            });
         });
     }
 
