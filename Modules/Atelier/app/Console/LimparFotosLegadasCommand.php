@@ -79,6 +79,12 @@ class LimparFotosLegadasCommand extends Command
 
             $quarentenas = [];
             foreach ($publico->allFiles('atelier/pedidos') as $origem) {
+                // Uma origem já associada a destinos privados será removida
+                // pelo bloco de referências; não a duplicar na quarentena.
+                if (in_array($origem, $remocoes, true)) {
+                    continue;
+                }
+
                 $this->validarCaminho($origem);
 
                 if (DB::table('atelier_pedido_fotos')->where('caminho', $origem)->exists()) {
