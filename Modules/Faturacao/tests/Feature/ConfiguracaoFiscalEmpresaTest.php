@@ -85,7 +85,7 @@ class ConfiguracaoFiscalEmpresaTest extends TestCase
 
         $this->assertFalse(ConfiguracaoFiscalEmpresa::regimeSuportadoParaEmissao((int) $empresa->id));
 
-        $this->expectException(\\DomainException::class);
+        $this->expectException(\DomainException::class);
         $this->expectExceptionMessage('não é reconhecido');
         ConfiguracaoFiscalEmpresa::garantirRegimeGeral((int) $empresa->id);
     }
