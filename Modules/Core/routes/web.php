@@ -146,6 +146,24 @@ Route::view('/subscricao/expirada', 'core::subscricao.expirada')
 
 /*
 |--------------------------------------------------------------------------
+| Gestão global da plataforma (superadministrador)
+|--------------------------------------------------------------------------
+| O middleware tenant valida a conta e mantém o contexto sem empresa
+| para superadministradores. Estas rotas ficam fora das rotas de negócio.
+*/
+Route::middleware(['auth', 'tenant'])
+    ->prefix('plataforma/empresas')
+    ->name('core.plataforma.empresas.')
+    ->group(function () {
+        Route::get('/', [GestaoEmpresasPlataformaController::class, 'index'])->name('index');
+        Route::post('/{empresa}/eliminar', [GestaoEmpresasPlataformaController::class, 'eliminar'])
+            ->whereNumber('empresa')->middleware('throttle:5,1')->name('eliminar');
+        Route::post('/{empresa}/restaurar', [GestaoEmpresasPlataformaController::class, 'restaurar'])
+            ->whereNumber('empresa')->middleware('throttle:5,1')->name('restaurar');
+    });
+
+/*
+|--------------------------------------------------------------------------
 | Rotas autenticadas de negócio (tenant identificado + subscrição ativa)
 |--------------------------------------------------------------------------
 | Todos os outros módulos devem seguir este mesmo padrão de middleware
