@@ -39,6 +39,8 @@ class UtilizadorController extends Controller
 
     public function index(Request $request): View
     {
+        $this->authorize('viewAny', User::class);
+        $this->authorize('viewAny', Convite::class);
         $this->garantirPermissao($request->user(), PapeisCore::UTILIZADORES_VER);
 
         return view('core::utilizadores.index', [
@@ -50,6 +52,7 @@ class UtilizadorController extends Controller
 
     public function store(ConvidarUtilizadorRequest $request): RedirectResponse
     {
+        $this->authorize('create', Convite::class);
         $admin = $request->user();
         $email = $request->validated('email');
 
@@ -78,6 +81,7 @@ class UtilizadorController extends Controller
     {
         $admin = $request->user();
 
+        $this->authorize('revoke', $convite);
         $this->garantirPermissao($admin, PapeisCore::UTILIZADORES_CONVIDAR);
 
         // O binding já é filtrado pela TenantScope (convite de outra empresa
@@ -93,6 +97,7 @@ class UtilizadorController extends Controller
     {
         $admin = $request->user();
 
+        $this->authorize('setActive', $utilizador);
         $this->garantirPermissao($admin, PapeisCore::UTILIZADORES_GERIR);
 
         // User não usa BelongsToTenant (ver nota no model), por isso o
@@ -187,6 +192,7 @@ class UtilizadorController extends Controller
     {
         $admin = $request->user();
 
+        $this->authorize('resetTwoFactors', $utilizador);
         abort_unless($admin->isNot($utilizador), 403);
         abort_unless((int) $admin->empresa_id === (int) $utilizador->empresa_id, 403);
 
