@@ -2,6 +2,7 @@
 
 namespace Modules\Faturacao\Services;
 
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Modules\Faturacao\Exceptions\AgtException;
 use Modules\Faturacao\Exceptions\AssinaturaFiscalException;
