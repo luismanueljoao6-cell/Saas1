@@ -190,7 +190,7 @@ class ServicoConcessaoPermissoesTest extends TestCase
         );
     }
 
-    public function test_nao_e_possivel_conceder_permissao_a_outro_tenant_ou_a_si_proprio(): void
+    public function test_nao_e_possivel_conceder_permissao_a_outro_tenant(): void
     {
         $empresaA = $this->criarEmpresa('640000005');
         $empresaB = $this->criarEmpresa('640000006');
