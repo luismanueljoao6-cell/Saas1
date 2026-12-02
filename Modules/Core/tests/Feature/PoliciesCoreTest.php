@@ -161,6 +161,29 @@ class PoliciesCoreTest extends TestCase
         $this->assertFalse($gate->allows('revoke', $conviteB));
     }
 
+    public function test_cache_do_spatie_e_invalidada_ao_conceder_e_revogar_permissoes(): void
+    {
+        [$empresa, $utilizador] = $this->utilizador('620000011', []);
+        $this->selecionarEquipa($utilizador);
+
+        $papel = Role::query()
+            ->where('empresa_id', $empresa->id)
+            ->where('name', 'Gestor')
+            ->firstOrFail();
+        $permissao = Permission::firstOrCreate([
+            'name' => 'core.cache.regressao',
+            'guard_name' => 'web',
+        ]);
+
+        $this->assertFalse($utilizador->fresh()->can('core.cache.regressao'));
+
+        $papel->givePermissionTo($permissao);
+        $this->assertTrue($utilizador->fresh()->can('core.cache.regressao'));
+
+        $papel->revokePermissionTo($permissao);
+        $this->assertFalse($utilizador->fresh()->can('core.cache.regressao'));
+    }
+
     public function test_permissao_de_consulta_nao_concede_gestao_de_utilizadores_ou_convites(): void
     {
         [, $leitor] = $this->utilizador('620000010', [PapeisCore::UTILIZADORES_VER]);
