@@ -9,8 +9,6 @@ use Illuminate\View\View;
 use Modules\Core\Http\Requests\AtualizarEmpresaRequest;
 use Modules\Core\Models\Empresa;
 use Modules\Core\Repositories\Contracts\EmpresaRepositoryInterface;
-use Modules\Core\Support\Acesso;
-use Modules\Core\Support\PapeisCore;
 use Throwable;
 
 class EmpresaController extends Controller
@@ -19,13 +17,15 @@ class EmpresaController extends Controller
 
     public function editar(Empresa $empresa): View
     {
-        $this->autorizarAcessoAEmpresa($empresa);
+        $this->authorize('view', $empresa);
 
         return view('core::empresas.definicoes', ['empresa' => $empresa]);
     }
 
     public function atualizar(AtualizarEmpresaRequest $request, Empresa $empresa): RedirectResponse
     {
+        $this->authorize('update', $empresa);
+
         try {
             $dados = $request->validated();
             $configuracoesFiscais = $dados['configuracoes_fiscais'] ?? [];
@@ -59,25 +59,4 @@ class EmpresaController extends Controller
         return back()->with('sucesso', 'Dados da empresa atualizados.');
     }
 
-    /**
-     * Isolamento entre empresas (o binding de Empresa não tem TenantScope) e
-     * restrição ao papel Administrador — igual ao que o FormRequest exige
-     * para gravar, para que ninguém veja o que não pode alterar.
-     */
-    protected function autorizarAcessoAEmpresa(Empresa $empresa): void
-    {
-        $utilizador = auth()->user();
-
-        abort_unless(
-            $utilizador !== null && (int) $empresa->id === (int) $utilizador->empresa_id,
-            403,
-            'Não tens acesso a esta empresa.'
-        );
-
-        abort_unless(
-            Acesso::pode($utilizador, PapeisCore::EMPRESA_GERIR),
-            403,
-            'Só um administrador pode ver as definições da empresa.'
-        );
-    }
 }
