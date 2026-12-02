@@ -13,14 +13,18 @@ class PainelFaturacaoController extends Controller
     {
         $inicioMes = now()->startOfMonth();
         $fimMes = now()->endOfMonth();
+        $inicioMesData = $inicioMes->toDateString();
+        $fimMesExclusivo = $fimMes->copy()->addDay()->toDateString();
 
         $faturasEmitidas = Fatura::query()
             ->where('estado', 'emitida')
-            ->whereBetween('data_emissao', [$inicioMes->toDateString(), $fimMes->toDateString()]);
+            ->where('data_emissao', '>=', $inicioMesData)
+            ->where('data_emissao', '<', $fimMesExclusivo);
 
         $recibosEmitidos = Recibo::query()
             ->where('estado', 'emitido')
-            ->whereBetween('data_emissao', [$inicioMes->toDateString(), $fimMes->toDateString()]);
+            ->where('data_emissao', '>=', $inicioMesData)
+            ->where('data_emissao', '<', $fimMesExclusivo);
 
         return view('faturacao::painel.index', [
             'resumo' => [
