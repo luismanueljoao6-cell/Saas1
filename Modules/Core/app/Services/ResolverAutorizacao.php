@@ -45,18 +45,17 @@ final class ResolverAutorizacao
             return false;
         }
 
-        // Limites absolutos do Core: uma permissão herdada por outro papel
-        // nunca pode transformar Gestor/Operador em Administrador.
-        if (in_array($ability, PapeisCore::PERMISSOES_RESERVADAS, true)
-            && ! $utilizador->hasRole('Administrador')) {
-            return false;
-        }
-
         // Apenas permissões herdadas de papéis. Não usar can(), hasPermissionTo()
         // nem getAllPermissions(), pois podem incluir permissões diretas do utilizador.
         $herdada = $utilizador->getPermissionsViaRoles()->contains(
             fn (Permission $permissaoHerdada): bool => (int) $permissaoHerdada->getKey() === (int) $permissao->getKey(),
         );
+
+        // Limites absolutos: uma capacidade reservada exige simultaneamente
+        // papel Administrador e permissão explícita herdada desse papel.
+        if (in_array($ability, PapeisCore::PERMISSOES_RESERVADAS, true)) {
+            return $utilizador->hasRole('Administrador') && $herdada;
+        }
 
         if ($herdada) {
             return true;
