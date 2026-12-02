@@ -110,6 +110,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Os testes web também renderizam layouts Blade que carregam os assets Vite.
+      # Este job é isolado do job de qualidade, por isso precisa de compilar os assets.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - run: npm ci
+      - run: npm run build
+
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
