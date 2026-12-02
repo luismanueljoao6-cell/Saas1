@@ -32,8 +32,7 @@ class ConvitesAdministracaoTest extends TestCase
 
         // Estes testes validam autorização; os limites de plano são cobertos
         // separadamente em ConvitesServicoTest.
-        $this->app->bind(LimitesDaEmpresa::class, fn () => new class implements LimitesDaEmpresa
-        {
+        $this->app->bind(LimitesDaEmpresa::class, fn () => new class implements LimitesDaEmpresa {
             public function limite(Empresa $empresa, string $chave): ?int
             {
                 return null;
