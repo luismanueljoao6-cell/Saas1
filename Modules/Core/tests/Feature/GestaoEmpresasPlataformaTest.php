@@ -97,7 +97,7 @@ class GestaoEmpresasPlataformaTest extends TestCase
             ->first();
 
         $this->assertNotNull($evento);
-        $this->assertSame($empresa->id, $evento->properties->get('empresa_id'));
+        $this->assertSame($empresa->id, $evento->properties->get('alvo_id'));
         $this->assertSame($superAdmin->id, $evento->causer_id);
     }
 
