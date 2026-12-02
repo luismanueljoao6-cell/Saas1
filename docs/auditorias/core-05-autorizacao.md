@@ -34,7 +34,7 @@ cada rota declara, sem assumir.
 ## Passo 2 — catálogo de permissões do Core e provisionamento aditivo (concluído)
 
 - `PapeisCore::PERMISSOES`: `core.empresa.gerir`, `core.servicos.gerir`, `core.utilizadores.ver`,
-  `core.utilizadores.convidar`, `core.utilizadores.gerir`. No Spatie com Teams as permissões são globais;
+  `core.utilizadores.convidar`, `core.utilizadores.gerir`, `core.utilizadores.2fa.repor` (reservada a Administrador) e `core.utilizadores.permissoes.delegar` (não delegável individualmente, provisionada para Administrador/Gestor). No Spatie com Teams as permissões são globais;
   quem as tem é decidido pelo papel **de cada empresa**, por isso o que o Administrador da empresa A tem
   nunca vale na B (teste `test_as_permissoes_do_core_nao_atravessam_empresas`).
 - `PapeisCore::provisionar($empresaId)`: cria as permissões e dá-as ao papel `Administrador` dessa empresa.
@@ -81,6 +81,35 @@ A transição foi feita em duas etapas para não deixar empresas antigas sem ace
 Efeito visível: o super admin deixa de ver "Serviços" e "Utilizadores" no menu; já recebia 403 nessas páginas.
 
 **Passo 3b (concluído em 2026-12-02):** no único ambiente ativo, `core:permissoes-sincronizar` reportou `Empresas sincronizadas: 1. Falhas: 0.` e `core:permissoes-verificar` confirmou `Todas as 1 empresas têm as permissões do Core no papel Administrador.` Esta PR remove o fallback; os testes cobrem Administrador sem permissões (403) e Administrador provisionado (acesso mantido).
+
+## Atualização (2026-12-02) — resolver central em implementação
+
+Na branch `core-05/resolver-permissoes-e-delegacao`:
+
+- `permission.register_permission_check_method` passa a `false` para impedir que o callback automático do Spatie aprove permissões diretas de utilizadores antes do Core.
+- `ResolverAutorizacao` é registado em `Gate::before`: só intercepta abilities com nome de permissão existente no catálogo Spatie; Policies e Gates sem permissão catalogada continuam no fluxo normal do Laravel.
+- A decisão catalogada exige conta ativa, team ID igual à empresa do utilizador e permissão herdada de um papel da empresa. Sem tenant, nega. Permissões atribuídas diretamente ao utilizador pelo Spatie não são aceites.
+- `core.empresa.gerir`, `core.servicos.gerir` e `core.utilizadores.2fa.repor` ficam reservadas ao papel Administrador, mesmo que sejam atribuídas indevidamente a outro papel.
+- Os menus Armazém e Estúdio já usam `Acesso::podeAlguma()`, evitando `hasAnyPermission()`, que não passa pelo Gate.
+- Testes adicionados para herança de papel, permissões diretas, capacidades reservadas, ausência de tenant, middleware `permission:` e Gates não catalogados.
+
+- A tabela `concessoes_permissoes` guarda uma concessão atual por empresa/utilizador/permissão, com ator, motivo, estado e datas; o histórico de concessões/revogações é registado pelo `AuditLoggerInterface`.
+- `ServicoConcessaoPermissoes` revalida ator e destinatário sob bloqueio da empresa, exige que o ator possua a permissão e a capacidade de delegar, impede autoelevação, aplica teto do papel e recusa permissões reservadas/não delegáveis.
+- A interface de utilizadores permite conceder/revogar permissões; o convite passou a aceitar papéis Administrador, Gestor, Operador e Utilizador, com promoção para Gestor/Admin exclusiva de Administrador.
+- `PapeisCore::provisionar` cria Gestor e Operador por empresa; Gestor recebe gestão operacional e delegação limitada, Operador não recebe gestão por defeito. A capacidade de reposição 2FA permanece Admin-only.
+
+**Validação técnica concluída nesta branch (02-12-2026):** PHPUnit, Pint e CI passaram. A execução global #46905213378 terminou `completed / success`: job `qualidade` aprovado (inclui build, Pint, testes SQLite e auditoria de subscrições); job `testes-mysql` aprovado com MySQL 8.4 (1313 testes aprovados, 4486 assertions, 6 skipped e 1 incomplete; concorrência real separada: 3 testes aprovados, 78 assertions; auditorias de subscrições aprovadas). A PR #139 permanece Draft e ainda não foi integrada. Antes da ativação operacional após integração, executar `core:permissoes-sincronizar` e `core:permissoes-verificar` no ambiente alvo, confirmando o resultado sem falhas.
+
+## Atualização (2026-12-02) — proteção de segurança da conta
+
+- A permissão `core.utilizadores.2fa.repor` foi separada de `core.utilizadores.gerir`.
+  A gestão operacional pode ativar/desativar utilizadores; repor os fatores de autenticação
+  de outra conta fica reservado a Administrador.
+- A nova capacidade é incluída em `PapeisCore::PERMISSOES` e no provisionamento aditivo.
+  A rota, a Policy e a revalidação dentro da transação usam a mesma capacidade.
+- Testes cobrem Gestor sem autorização de reposição e Administrador provisionado com acesso.
+- A alteração exige sincronização aditiva das permissões nas empresas existentes após integração:
+  `php artisan core:permissoes-sincronizar`, seguida de `php artisan core:permissoes-verificar`.
 
 ## Atualização (2026-12-01)
 

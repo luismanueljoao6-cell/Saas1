@@ -11,6 +11,7 @@ use Illuminate\Support\ServiceProvider;
 use Modules\Core\Notifications\NotificationChannelRegistry;
 use Modules\Core\Services\MenuRegistry;
 use Modules\Core\Services\TenantProvisionerRegistry;
+use Modules\Core\Support\Acesso;
 use Modules\EstudioMusica\Console\Commands\EnviarCampanhaGenericaCommand;
 use Modules\EstudioMusica\Console\Commands\ExportarDadosArtistaCommand;
 use Modules\EstudioMusica\Console\Commands\LimparDadosArtistaCommand;
@@ -130,7 +131,7 @@ class EstudioMusicaServiceProvider extends ServiceProvider
         $menu = $this->app->make(MenuRegistry::class);
 
         // Só mostra as entradas a quem as rotas deixam abrir (qualquer permissão do Estúdio).
-        $equipaEstudio = fn () => auth()->user()?->hasAnyPermission(PapeisEstudio::PERMISSOES) ?? false;
+        $equipaEstudio = fn () => Acesso::podeAlguma(auth()->user(), PapeisEstudio::PERMISSOES);
         $administrador = fn () => auth()->user()?->hasRole('Administrador') ?? false;
 
         $menu->adicionar('estudiomusica.projetos.index', 'Projetos Musicais', 60, null, $equipaEstudio);

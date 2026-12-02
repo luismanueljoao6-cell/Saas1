@@ -6,6 +6,7 @@ use Illuminate\Support\ServiceProvider;
 use Modules\Armazem\Support\PapeisArmazem;
 use Modules\Core\Services\MenuRegistry;
 use Modules\Core\Services\TenantProvisionerRegistry;
+use Modules\Core\Support\Acesso;
 
 class ArmazemServiceProvider extends ServiceProvider
 {
@@ -24,7 +25,7 @@ class ArmazemServiceProvider extends ServiceProvider
         );
 
         $menu = $this->app->make(MenuRegistry::class);
-        $podeConsultar = fn () => auth()->user()?->hasAnyPermission(PapeisArmazem::PERMISSOES) ?? false;
+        $podeConsultar = fn () => Acesso::podeAlguma(auth()->user(), PapeisArmazem::PERMISSOES);
 
         $menu->adicionar('armazem.index', 'Armazéns', 46, null, $podeConsultar);
         $menu->adicionar('armazem.transferencias.index', 'Transferências', 47, null, $podeConsultar);

@@ -193,10 +193,18 @@ Route::middleware(['auth', 'tenant', 'subscricao.ativa'])->group(function () {
     Route::post('/utilizadores/convites/{convite}/revogar', [UtilizadorController::class, 'revogarConvite'])
         ->middleware('acesso:core.utilizadores.convidar')
         ->name('core.convites.revogar');
+    Route::post('/utilizadores/{utilizador}/permissoes', [UtilizadorController::class, 'concederPermissao'])
+        ->middleware('acesso:core.utilizadores.permissoes.delegar')
+        ->name('core.utilizadores.permissoes.conceder');
+    Route::delete('/utilizadores/permissoes/{concessao}', [UtilizadorController::class, 'revogarPermissao'])
+        ->whereNumber('concessao')
+        ->middleware('acesso:core.utilizadores.permissoes.delegar')
+        ->name('core.utilizadores.permissoes.revogar');
+
     Route::post('/utilizadores/{utilizador}/alternar-ativo', [UtilizadorController::class, 'alternarAtivo'])
         ->middleware('acesso:core.utilizadores.gerir')
         ->name('core.utilizadores.alternar-ativo');
     Route::post('/utilizadores/{utilizador}/repor-dois-fatores', [UtilizadorController::class, 'reporDoisFatores'])
-        ->middleware(['acesso:core.utilizadores.gerir', 'throttle:5,1'])
+        ->middleware(['acesso:core.utilizadores.2fa.repor', 'throttle:5,1'])
         ->name('core.utilizadores.repor-2fa');
 });

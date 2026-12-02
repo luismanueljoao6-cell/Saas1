@@ -9,15 +9,19 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Modules\Core\Contracts\AuditLoggerInterface;
 use Modules\Core\Contracts\LimitesDaEmpresa;
 use Modules\Core\Http\Requests\ConfirmarPalavraPasseRequest;
 use Modules\Core\Http\Requests\ConvidarUtilizadorRequest;
+use Modules\Core\Models\ConcessaoPermissao;
 use Modules\Core\Models\Convite;
 use Modules\Core\Models\Empresa;
 use Modules\Core\Models\User;
 use Modules\Core\Services\ConviteService;
 use Modules\Core\Services\DoisFatoresService;
+use Modules\Core\Services\ServicoConcessaoPermissoes;
 use Modules\Core\Services\SessaoDispositivoService;
 use Modules\Core\Support\Acesso;
 use Modules\Core\Support\PapeisCore;
@@ -36,6 +40,7 @@ class UtilizadorController extends Controller
     public function __construct(
         protected LimitesDaEmpresa $limites,
         protected ConviteService $convites,
+        protected AuditLoggerInterface $auditoria,
     ) {
         // A promoção de propriedades já trata da inicialização das dependências.
     }
@@ -50,6 +55,13 @@ class UtilizadorController extends Controller
             'utilizadores' => $request->user()->empresa->utilizadores()->orderBy('name')->get(),
             // A TenantScope do model restringe aos convites desta empresa.
             'convites' => Convite::query()->pendentes()->latest()->get(),
+            'concessoes' => ConcessaoPermissao::query()
+                ->with('permissao')
+                ->where('ativa', true)
+                ->get()
+                ->groupBy('utilizador_id'),
+            'permissoesDelegaveis' => PapeisCore::PERMISSOES_DELEGAVEIS,
+            'permissoesPorPapel' => PapeisCore::PERMISSOES_POR_PAPEL,
         ]);
     }
 
@@ -64,7 +76,8 @@ class UtilizadorController extends Controller
                 $admin,
                 $email,
                 $request->validated('name'),
-                $request->boolean('administrador'),
+                $request->boolean('administrador') || $request->validated('papel') === 'Administrador',
+                $request->validated('papel'),
             );
         } catch (DomainException $e) {
             return back()->withInput()->with('erro', $e->getMessage());
@@ -96,6 +109,37 @@ class UtilizadorController extends Controller
         return back()->with('sucesso', 'Convite revogado.');
     }
 
+    public function concederPermissao(Request $request, User $utilizador, ServicoConcessaoPermissoes $servico): RedirectResponse
+    {
+        $dados = $request->validate([
+            'permissao' => ['required', 'string', Rule::in(PapeisCore::PERMISSOES_DELEGAVEIS)],
+            'motivo' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        try {
+            $servico->conceder($request->user(), $utilizador, $dados['permissao'], $dados['motivo'] ?? null);
+        } catch (DomainException $e) {
+            return back()->with('erro', $e->getMessage());
+        }
+
+        return back()->with('sucesso', 'Permissão concedida ao utilizador.');
+    }
+
+    public function revogarPermissao(Request $request, int $concessao, ServicoConcessaoPermissoes $servico): RedirectResponse
+    {
+        // A concessão usa TenantScope; resolver o ID só depois do middleware tenant
+        // evita que o binding implícito corra antes de existir contexto de empresa.
+        $registo = ConcessaoPermissao::query()->findOrFail($concessao);
+
+        try {
+            $servico->revogar($request->user(), $registo);
+        } catch (DomainException $e) {
+            return back()->with('erro', $e->getMessage());
+        }
+
+        return back()->with('sucesso', 'Permissão revogada.');
+    }
+
     public function alternarAtivo(Request $request, User $utilizador): RedirectResponse
     {
         $admin = $request->user();
@@ -124,20 +168,19 @@ class UtilizadorController extends Controller
                     ->lockForUpdate()
                     ->findOrFail($admin->empresa_id);
 
-                // Relê quem atua sob o bloqueio da empresa. Dois administradores a
-                // desativarem-se um ao outro em simultâneo passam ambos pelo middleware;
-                // sem esta releitura o 2.º (já desativado pelo 1.º) desativava o outro e a
-                // empresa ficava sem nenhum administrador ativo. Quem atua nunca é o alvo
+                // Relê quem atua sob o bloqueio da empresa. Dois utilizadores com permissão para gerir contas podem atuar em simultâneo;
+                // sem esta releitura o segundo, já desativado pelo primeiro, ainda poderia
+                // desativar o outro. Quem atua nunca é o alvo
                 // (desativar a própria conta é recusado acima), por isso fica sempre um.
-                $administradorAtual = User::query()
+                $atorAtual = User::query()
                     ->where('empresa_id', $empresa->id)
                     ->lockForUpdate()
                     ->find($admin->id);
 
                 abort_unless(
-                    $administradorAtual !== null
-                        && $administradorAtual->ativo
-                        && Acesso::pode($administradorAtual, PapeisCore::UTILIZADORES_GERIR),
+                    $atorAtual !== null
+                        && $atorAtual->ativo
+                        && Acesso::pode($atorAtual, PapeisCore::UTILIZADORES_GERIR),
                     403,
                 );
 
@@ -164,6 +207,19 @@ class UtilizadorController extends Controller
                 if ($ativoPretendido === false) {
                     $utilizadorAtual->tokens()->delete();
                 }
+
+                $this->auditoria->record(
+                    'utilizador.estado.alterado',
+                    [
+                        'empresa_id' => $empresa->id,
+                        'utilizador_id' => $utilizadorAtual->id,
+                        'ativo' => $ativoPretendido,
+                        'alterado_por_id' => $atorAtual->id,
+                    ],
+                    $utilizadorAtual,
+                    $atorAtual,
+                    'autorizacao',
+                );
 
                 return [$utilizadorAtual, null];
             });
@@ -202,14 +258,14 @@ class UtilizadorController extends Controller
         $sessoesRevogadas = DB::transaction(function () use ($admin, $utilizador) {
             $empresa = Empresa::query()->lockForUpdate()->findOrFail($admin->empresa_id);
 
-            $administradorAtual = User::query()
+            $atorAtual = User::query()
                 ->where('empresa_id', $empresa->id)
                 ->lockForUpdate()
                 ->findOrFail($admin->id);
 
             abort_unless(
-                $administradorAtual->ativo
-                    && Acesso::pode($administradorAtual, PapeisCore::UTILIZADORES_GERIR),
+                $atorAtual->ativo
+                    && Acesso::pode($atorAtual, PapeisCore::UTILIZADORES_2FA_REPOR),
                 403,
             );
 
@@ -219,8 +275,22 @@ class UtilizadorController extends Controller
                 ->findOrFail($utilizador->id);
 
             app(DoisFatoresService::class)->reporPorAdministrador($alvo);
+            $sessoesRevogadas = app(SessaoDispositivoService::class)->revogarTodas($alvo);
 
-            return app(SessaoDispositivoService::class)->revogarTodas($alvo);
+            $this->auditoria->record(
+                'utilizador.2fa.reposto',
+                [
+                    'empresa_id' => $empresa->id,
+                    'utilizador_id' => $alvo->id,
+                    'reposto_por_id' => $atorAtual->id,
+                    'sessoes_revogadas' => $sessoesRevogadas,
+                ],
+                $alvo,
+                $atorAtual,
+                'autorizacao',
+            );
+
+            return $sessoesRevogadas;
         });
 
         Log::info('Administrador repôs a autenticação em dois fatores de um utilizador.', [

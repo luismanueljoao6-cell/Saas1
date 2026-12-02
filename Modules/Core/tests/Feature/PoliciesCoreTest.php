@@ -91,37 +91,61 @@ class PoliciesCoreTest extends TestCase
 
         $this->selecionarEquipa($gestor);
 
-        $this->assertTrue(Gate::forUser($gestor)->allows('view', $empresa));
-        $this->assertTrue(Gate::forUser($gestor)->allows('update', $empresa));
+        $this->assertFalse(Gate::forUser($gestor)->allows('view', $empresa));
+        $this->assertFalse(Gate::forUser($gestor)->allows('update', $empresa));
         $this->assertTrue(Gate::forUser($gestor)->allows('viewAny', User::class));
         $this->assertTrue(Gate::forUser($gestor)->allows('viewAny', Convite::class));
         $this->assertTrue(Gate::forUser($gestor)->allows('create', Convite::class));
     }
 
-    public function test_empresa_so_pode_ser_consultada_e_alterada_pela_propria_empresa_com_permissao(): void
+    public function test_gestor_nao_gerencia_empresa_mesmo_com_permissao_herdada(): void
     {
-        [$empresaA, $gestorA] = $this->utilizador('620000001', [PapeisCore::EMPRESA_GERIR]);
-        [$empresaB] = $this->utilizador('620000002', [PapeisCore::EMPRESA_GERIR]);
+        [$empresa, $gestor] = $this->utilizador('620000001', [PapeisCore::EMPRESA_GERIR]);
 
-        $this->selecionarEquipa($gestorA);
-        $gate = Gate::forUser($gestorA);
+        $this->selecionarEquipa($gestor);
+        $gate = Gate::forUser($gestor);
 
+        $this->assertFalse($gate->allows('view', $empresa));
+        $this->assertFalse($gate->allows('update', $empresa));
+    }
+
+    public function test_administrador_provisionado_so_gerencia_a_propria_empresa(): void
+    {
+        $empresaA = Empresa::create(['nome_comercial' => 'Empresa A', 'nif' => '620000014']);
+        $empresaB = Empresa::create(['nome_comercial' => 'Empresa B', 'nif' => '620000015']);
+        $admin = User::create([
+            'empresa_id' => $empresaA->id,
+            'name' => 'Administrador A',
+            'email' => 'admin-a-empresa@teste.test',
+            'password' => 'Senha-Forte-123!',
+            'ativo' => true,
+        ]);
+
+        app(PermissionRegistrar::class)->setPermissionsTeamId($empresaA->id);
+        $admin->assignRole(Role::firstOrCreate([
+            'name' => 'Administrador',
+            'guard_name' => 'web',
+            'empresa_id' => $empresaA->id,
+        ]));
+        PapeisCore::provisionar($empresaA->id);
+        $this->selecionarEquipa($admin);
+
+        $gate = Gate::forUser($admin);
         $this->assertTrue($gate->allows('view', $empresaA));
         $this->assertTrue($gate->allows('update', $empresaA));
+        $this->assertTrue($gate->allows('manageServices', $empresaA));
         $this->assertFalse($gate->allows('view', $empresaB));
         $this->assertFalse($gate->allows('update', $empresaB));
     }
 
-    public function test_gestao_de_servicos_exige_permissao_especifica_e_tenant_proprietario(): void
+    public function test_gestor_nao_gerencia_servicos_mesmo_com_permissao_herdada(): void
     {
-        [$empresaA, $gestorA] = $this->utilizador('620000003', [PapeisCore::SERVICOS_GERIR]);
-        [$empresaB] = $this->utilizador('620000004', [PapeisCore::SERVICOS_GERIR]);
+        [$empresa, $gestor] = $this->utilizador('620000003', [PapeisCore::SERVICOS_GERIR]);
 
-        $this->selecionarEquipa($gestorA);
-        $gate = Gate::forUser($gestorA);
+        $this->selecionarEquipa($gestor);
+        $gate = Gate::forUser($gestor);
 
-        $this->assertTrue($gate->allows('manageServices', $empresaA));
-        $this->assertFalse($gate->allows('manageServices', $empresaB));
+        $this->assertFalse($gate->allows('manageServices', $empresa));
     }
 
     public function test_utilizadores_exigem_permissao_e_nao_podem_ser_geridos_fora_do_tenant(): void
@@ -150,11 +174,40 @@ class PoliciesCoreTest extends TestCase
         $this->selecionarEquipa($gestorA);
         $gate = Gate::forUser($gestorA);
 
+        $gestorAlvo = User::create([
+            'empresa_id' => $empresaA->id,
+            'name' => 'Outro Gestor',
+            'email' => 'outro-gestor@teste.test',
+            'password' => 'Senha-Forte-123!',
+            'ativo' => true,
+        ]);
+        $adminAlvo = User::create([
+            'empresa_id' => $empresaA->id,
+            'name' => 'Administrador Alvo',
+            'email' => 'admin-alvo@teste.test',
+            'password' => 'Senha-Forte-123!',
+            'ativo' => true,
+        ]);
+        $registrar = app(PermissionRegistrar::class);
+        $registrar->setPermissionsTeamId($empresaA->id);
+        $gestorAlvo->assignRole(Role::firstOrCreate([
+            'name' => 'Gestor',
+            'guard_name' => 'web',
+            'empresa_id' => $empresaA->id,
+        ]));
+        $adminAlvo->assignRole(Role::firstOrCreate([
+            'name' => 'Administrador',
+            'guard_name' => 'web',
+            'empresa_id' => $empresaA->id,
+        ]));
+
         $this->assertTrue($gate->allows('viewAny', User::class));
         $this->assertTrue($gate->allows('setActive', $alvoA));
         $this->assertFalse($gate->allows('setActive', $alvoB));
+        $this->assertFalse($gate->allows('setActive', $gestorAlvo));
+        $this->assertFalse($gate->allows('setActive', $adminAlvo));
         $this->assertFalse($gate->allows('resetTwoFactors', $gestorA));
-        $this->assertTrue($gate->allows('resetTwoFactors', $alvoA));
+        $this->assertFalse($gate->allows('resetTwoFactors', $alvoA));
     }
 
     public function test_convites_respeitam_permissao_e_empresa_proprietaria(): void
@@ -212,6 +265,40 @@ class PoliciesCoreTest extends TestCase
         $this->assertFalse($gate->allows('viewAny', User::class));
         $this->assertFalse($gate->allows('viewAny', Convite::class));
         $this->assertFalse($gate->allows('create', Convite::class));
+    }
+
+    public function test_administrador_com_permissao_provisionada_pode_repor_2fa_de_outro_utilizador(): void
+    {
+        $empresa = Empresa::create([
+            'nome_comercial' => 'Empresa 620000013',
+            'nif' => '620000013',
+        ]);
+        $admin = User::create([
+            'empresa_id' => $empresa->id,
+            'name' => 'Administrador',
+            'email' => 'admin-2fa@teste.test',
+            'password' => 'Senha-Forte-123!',
+            'ativo' => true,
+        ]);
+        $alvo = User::create([
+            'empresa_id' => $empresa->id,
+            'name' => 'Utilizador',
+            'email' => 'alvo-2fa@teste.test',
+            'password' => 'Senha-Forte-123!',
+            'ativo' => true,
+        ]);
+
+        $registrar = app(PermissionRegistrar::class);
+        $registrar->setPermissionsTeamId($empresa->id);
+        $admin->assignRole(Role::firstOrCreate([
+            'name' => 'Administrador',
+            'guard_name' => 'web',
+            'empresa_id' => $empresa->id,
+        ]));
+        PapeisCore::provisionar($empresa->id);
+        $this->selecionarEquipa($admin);
+
+        $this->assertTrue(Gate::forUser($admin)->allows('resetTwoFactors', $alvo));
     }
 
     public function test_permissao_de_consulta_nao_concede_gestao_de_utilizadores_ou_convites(): void

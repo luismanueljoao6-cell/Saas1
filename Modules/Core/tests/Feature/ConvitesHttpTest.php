@@ -9,6 +9,8 @@ use Modules\Core\Models\Empresa;
 use Modules\Core\Models\User;
 use Modules\Core\Notifications\ConviteDeUtilizador;
 use Modules\Core\Services\ConviteService;
+use Modules\Core\Support\PapeisCore;
+use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
@@ -39,6 +41,10 @@ class ConvitesHttpTest extends TestCase
             'email' => 'admin@teste.ao',
             'password' => self::SENHA,
         ]);
+
+        PapeisCore::provisionar((int) $this->empresa->id);
+        app(PermissionRegistrar::class)->setPermissionsTeamId($this->empresa->id);
+        $admin->assignRole(Role::query()->where('empresa_id', $this->empresa->id)->where('name', 'Administrador')->firstOrFail());
 
         app(ConviteService::class)->convidar($admin, $email, 'Novo Colega', false);
 

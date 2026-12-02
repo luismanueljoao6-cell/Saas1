@@ -32,9 +32,16 @@
                        class="rounded-md border border-slate-300 px-3 py-2 text-sm">
                 <input name="email" type="email" value="{{ old('email') }}" placeholder="E-mail" required
                        class="rounded-md border border-slate-300 px-3 py-2 text-sm">
-                <label class="flex items-center gap-2 text-sm text-slate-600">
-                    <input type="checkbox" name="administrador" value="1" class="rounded border-slate-300" @checked(old('administrador'))>
-                    Também é administrador
+                <label class="grid gap-1 text-sm text-slate-600">
+                    Papel
+                    <select name="papel" required class="rounded-md border border-slate-300 px-3 py-2 text-sm">
+                        @if (auth()->user()->hasRole('Administrador'))
+                            <option value="Administrador" @selected(old('papel') === 'Administrador')>Administrador</option>
+                            <option value="Gestor" @selected(old('papel') === 'Gestor')>Gestor</option>
+                        @endif
+                        <option value="Operador" @selected(old('papel', 'Utilizador') === 'Operador')>Operador</option>
+                        <option value="Utilizador" @selected(old('papel', 'Utilizador') === 'Utilizador')>Utilizador</option>
+                    </select>
                 </label>
                 <p class="text-xs text-slate-400">O colega recebe um e-mail com uma ligação para escolher a própria palavra-passe. A ligação expira e só pode ser usada uma vez.</p>
                 <button type="submit" class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500">
@@ -51,16 +58,16 @@
                         <div>
                             <p class="text-sm font-medium text-slate-900">
                                 {{ $convite->email }}
-                                @if ($convite->administrador)
-                                    <span class="text-xs font-normal text-slate-400">(administrador)</span>
-                                @endif
+                                <span class="text-xs font-normal text-slate-400">({{ $convite->papel ?? ($convite->administrador ? 'Administrador' : 'Utilizador') }})</span>
                             </p>
                             <p class="text-xs text-slate-500">Expira a {{ $convite->expires_at->format('d/m/Y') }}</p>
                         </div>
-                        <form method="POST" action="{{ route('core.convites.revogar', $convite) }}">
-                            @csrf
-                            <button type="submit" class="text-xs font-medium text-red-600 hover:text-red-500">Revogar</button>
-                        </form>
+                        @if (auth()->user()->hasRole('Administrador') || ! in_array(($convite->papel ?? ($convite->administrador ? 'Administrador' : 'Utilizador')), ['Administrador', 'Gestor'], true))
+                            <form method="POST" action="{{ route('core.convites.revogar', $convite) }}">
+                                @csrf
+                                <button type="submit" class="text-xs font-medium text-red-600 hover:text-red-500">Revogar</button>
+                            </form>
+                        @endif
                     </div>
                 @endforeach
             </div>
@@ -82,10 +89,49 @@
                         @elseif ($utilizador->two_factor_secret)
                             <p class="text-xs text-amber-600">Ativação 2FA pendente</p>
                         @endif
+
+                        @if (auth()->user()->can('core.utilizadores.permissoes.delegar') && $utilizador->id !== auth()->id() && ! $utilizador->hasRole('Administrador'))
+                            @php
+                                $papeisAlvo = $utilizador->getRoleNames()->all();
+                                $tetoAlvo = collect($papeisAlvo)
+                                    ->flatMap(fn ($papel) => $permissoesPorPapel[$papel] ?? [])
+                                    ->unique()
+                                    ->values();
+                                $permissoesAtivas = $concessoes->get($utilizador->id, collect());
+                                $permissoesDisponiveis = collect($permissoesDelegaveis)
+                                    ->intersect($tetoAlvo)
+                                    ->reject(fn ($permissao) => $utilizador->can($permissao))
+                                    ->values();
+                            @endphp
+
+                            @foreach ($permissoesAtivas as $concessao)
+                                <div class="mt-1 flex items-center gap-2 text-xs text-slate-500">
+                                    <span>{{ $concessao->permissao->name }}</span>
+                                    <form method="POST" action="{{ route('core.utilizadores.permissoes.revogar', $concessao) }}">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="font-medium text-red-600 hover:text-red-500">Revogar</button>
+                                    </form>
+                                </div>
+                            @endforeach
+
+                            @if ($permissoesDisponiveis->isNotEmpty())
+                                <form method="POST" action="{{ route('core.utilizadores.permissoes.conceder', $utilizador) }}" class="mt-2 flex flex-wrap items-center gap-2">
+                                    @csrf
+                                    <select name="permissao" required class="rounded-md border border-slate-300 px-2 py-1 text-xs">
+                                        @foreach ($permissoesDisponiveis as $permissao)
+                                            <option value="{{ $permissao }}">{{ $permissao }}</option>
+                                        @endforeach
+                                    </select>
+                                    <input name="motivo" maxlength="500" placeholder="Motivo (opcional)" class="w-40 rounded-md border border-slate-300 px-2 py-1 text-xs">
+                                    <button type="submit" class="text-xs font-medium text-indigo-600 hover:text-indigo-500">Conceder</button>
+                                </form>
+                            @endif
+                        @endif
                     </div>
 
-                    @if ($utilizador->id !== auth()->id())
-                        @if ($utilizador->two_factor_confirmed_at || $utilizador->two_factor_secret)
+                    @if ($utilizador->id !== auth()->id() && (auth()->user()->hasRole('Administrador') || (! $utilizador->hasRole('Administrador') && ! $utilizador->hasRole('Gestor'))))
+                        @if (auth()->user()->can('core.utilizadores.2fa.repor') && ($utilizador->two_factor_confirmed_at || $utilizador->two_factor_secret))
                             <form method="POST" action="{{ route('core.utilizadores.repor-2fa', $utilizador) }}" class="mr-3 flex items-center gap-2">
                                 @csrf
                                 <input type="password" name="password" autocomplete="current-password" required

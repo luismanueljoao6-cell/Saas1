@@ -2,14 +2,19 @@
 
 namespace Modules\Core\Tests\Feature;
 
+use DomainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
+use Modules\Core\Contracts\LimitesDaEmpresa;
 use Modules\Core\Models\Convite;
 use Modules\Core\Models\Empresa;
 use Modules\Core\Models\User;
 use Modules\Core\Notifications\ConviteDeUtilizador;
 use Modules\Core\Services\ConviteService;
+use Modules\Core\Services\TenantManager;
 use Modules\Core\Support\PapeisCore;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
@@ -24,11 +29,24 @@ class ConvitesAdministracaoTest extends TestCase
 
         $this->withoutVite();
         Notification::fake();
+
+        // Estes testes validam autorização; os limites de plano são cobertos
+        // separadamente em ConvitesServicoTest.
+        $this->app->bind(LimitesDaEmpresa::class, fn () => new class implements LimitesDaEmpresa
+        {
+            public function limite(Empresa $empresa, string $chave): ?int
+            {
+                return null;
+            }
+        });
     }
 
     protected function criarEmpresa(string $nif): Empresa
     {
-        return Empresa::create(['nome_comercial' => 'Empresa '.$nif, 'nif' => $nif]);
+        $empresa = Empresa::create(['nome_comercial' => 'Empresa '.$nif, 'nif' => $nif]);
+        PapeisCore::provisionar((int) $empresa->id);
+
+        return $empresa;
     }
 
     protected function criarUtilizador(Empresa $empresa, string $papel = 'Administrador'): User
@@ -53,9 +71,13 @@ class ConvitesAdministracaoTest extends TestCase
         return $utilizador;
     }
 
-    protected function emitir(User $admin, string $email): Convite
-    {
-        return app(ConviteService::class)->convidar($admin, $email, null, false);
+    protected function emitir(
+        User $admin,
+        string $email,
+        bool $administrador = false,
+        ?string $papel = null,
+    ): Convite {
+        return app(ConviteService::class)->convidar($admin, $email, null, $administrador, $papel);
     }
 
     public function test_administrador_emite_o_convite_sem_criar_utilizador(): void
@@ -146,5 +168,178 @@ class ConvitesAdministracaoTest extends TestCase
 
         $this->assertNull(Convite::withoutGlobalScopes()->find($convite->id)->revogado_em);
         $this->assertDatabaseMissing('convites', ['email' => 'outro@teste.ao']);
+    }
+
+    public function test_gestor_com_permissao_de_convidar_nao_pode_promover_a_administrador(): void
+    {
+        $empresa = $this->criarEmpresa('530000008');
+        $gestor = $this->criarUtilizador($empresa, 'Gestor');
+
+        app(PermissionRegistrar::class)->setPermissionsTeamId($empresa->id);
+        $permissao = Permission::firstOrCreate([
+            'name' => PapeisCore::UTILIZADORES_CONVIDAR,
+            'guard_name' => 'web',
+        ]);
+        Role::query()
+            ->where('name', 'Gestor')
+            ->where('empresa_id', $empresa->id)
+            ->firstOrFail()
+            ->givePermissionTo($permissao);
+
+        $this->actingAs($gestor)
+            ->post(route('core.utilizadores.store'), [
+                'email' => 'promocao@teste.ao',
+                'administrador' => true,
+            ])
+            ->assertSessionHas('erro');
+
+        $this->assertDatabaseMissing('convites', ['email' => 'promocao@teste.ao']);
+    }
+
+    public function test_gestor_com_permissao_de_convidar_pode_convidar_utilizador_operacional(): void
+    {
+        $empresa = $this->criarEmpresa('530000009');
+        $gestor = $this->criarUtilizador($empresa, 'Gestor');
+
+        app(PermissionRegistrar::class)->setPermissionsTeamId($empresa->id);
+        $permissao = Permission::firstOrCreate([
+            'name' => PapeisCore::UTILIZADORES_CONVIDAR,
+            'guard_name' => 'web',
+        ]);
+        Role::query()
+            ->where('name', 'Gestor')
+            ->where('empresa_id', $empresa->id)
+            ->firstOrFail()
+            ->givePermissionTo($permissao);
+
+        $this->actingAs($gestor)
+            ->post(route('core.utilizadores.store'), [
+                'email' => 'operacional@teste.ao',
+                'papel' => 'Operador',
+            ])
+            ->assertSessionHas('sucesso');
+
+        $this->assertDatabaseHas('convites', [
+            'email' => 'operacional@teste.ao',
+            'empresa_id' => $empresa->id,
+            'administrador' => false,
+            'papel' => 'Operador',
+        ]);
+    }
+
+    public function test_gestor_nao_revoga_convite_de_administrador_ou_gestor(): void
+    {
+        $empresa = $this->criarEmpresa('530000014');
+        $admin = $this->criarUtilizador($empresa);
+        $gestor = $this->criarUtilizador($empresa, 'Gestor');
+        $conviteAdmin = $this->emitir($admin, 'convite-admin@teste.ao', administrador: true);
+        $conviteGestor = app(ConviteService::class)->convidar(
+            $admin,
+            'convite-gestor@teste.ao',
+            'Novo Gestor',
+            false,
+            'Gestor',
+        );
+
+        $this->actingAs($gestor)
+            ->post(route('core.convites.revogar', $conviteAdmin))
+            ->assertForbidden();
+
+        $this->post(route('core.convites.revogar', $conviteGestor))
+            ->assertForbidden();
+
+        $this->assertNull(Convite::withoutGlobalScopes()->find($conviteAdmin->id)->revogado_em);
+        $this->assertNull(Convite::withoutGlobalScopes()->find($conviteGestor->id)->revogado_em);
+    }
+
+    public function test_administrador_pode_convidar_gestor(): void
+    {
+        $admin = $this->criarUtilizador($this->criarEmpresa('530000011'));
+
+        $this->actingAs($admin)
+            ->post(route('core.utilizadores.store'), [
+                'email' => 'novo-gestor@teste.ao',
+                'papel' => 'Gestor',
+            ])
+            ->assertSessionHas('sucesso');
+
+        $this->assertDatabaseHas('convites', [
+            'email' => 'novo-gestor@teste.ao',
+            'empresa_id' => $admin->empresa_id,
+            'administrador' => false,
+            'papel' => 'Gestor',
+        ]);
+    }
+
+    public function test_gestor_nao_pode_promover_outro_gestor_por_http(): void
+    {
+        $empresa = $this->criarEmpresa('530000012');
+        $gestor = $this->criarUtilizador($empresa, 'Gestor');
+
+        app(PermissionRegistrar::class)->setPermissionsTeamId($empresa->id);
+        $permissao = Permission::firstOrCreate([
+            'name' => PapeisCore::UTILIZADORES_CONVIDAR,
+            'guard_name' => 'web',
+        ]);
+        Role::query()
+            ->where('name', 'Gestor')
+            ->where('empresa_id', $empresa->id)
+            ->firstOrFail()
+            ->givePermissionTo($permissao);
+
+        $this->actingAs($gestor)
+            ->post(route('core.utilizadores.store'), [
+                'email' => 'gestor-indevido@teste.ao',
+                'papel' => 'Gestor',
+            ])
+            ->assertSessionHas('erro');
+
+        $this->assertDatabaseMissing('convites', ['email' => 'gestor-indevido@teste.ao']);
+    }
+
+    public function test_aceitar_convite_atribui_o_papel_operacional_guardado(): void
+    {
+        $empresa = $this->criarEmpresa('530000013');
+        $token = Str::random(64);
+
+        app(TenantManager::class)->comEmpresa((int) $empresa->id, function () use ($empresa, $token): void {
+            Convite::create([
+                'empresa_id' => $empresa->id,
+                'email' => 'gestor-aceite@teste.ao',
+                'name' => 'Novo Gestor',
+                'administrador' => false,
+                'papel' => 'Gestor',
+                'token_hash' => hash('sha256', $token),
+                'expires_at' => now()->addDay(),
+            ]);
+        });
+
+        $utilizador = app(ConviteService::class)->aceitar($token, 'Novo Gestor', 'Senha-Forte-123!');
+
+        app(PermissionRegistrar::class)->setPermissionsTeamId($empresa->id);
+        $this->assertTrue($utilizador->fresh()->hasRole('Gestor'));
+        $this->assertFalse($utilizador->fresh()->hasRole('Administrador'));
+    }
+
+    public function test_servico_revalida_autorizacao_antes_de_emitir_ou_revogar_convites(): void
+    {
+        $empresa = $this->criarEmpresa('530000010');
+        $admin = $this->criarUtilizador($empresa);
+        $normal = $this->criarUtilizador($empresa, 'Utilizador');
+        $convite = $this->emitir($admin, 'existente@teste.ao');
+
+        try {
+            app(ConviteService::class)->convidar($normal, 'nao-autorizado@teste.ao', null, false);
+            self::fail('O serviço deveria recusar a emissão por utilizador sem permissão.');
+        } catch (DomainException) {
+            $this->assertDatabaseMissing('convites', ['email' => 'nao-autorizado@teste.ao']);
+        }
+
+        try {
+            app(ConviteService::class)->revogar($normal, $convite);
+            self::fail('O serviço deveria recusar a revogação por utilizador sem permissão.');
+        } catch (DomainException) {
+            $this->assertNull(Convite::withoutGlobalScopes()->find($convite->id)->revogado_em);
+        }
     }
 }

@@ -179,6 +179,11 @@ class UtilizadoresEPapeisTest extends TestCase
             ->assertSessionHas('sucesso');
 
         $this->assertTrue((bool) $alvo->fresh()->ativo);
+        $this->assertDatabaseHas('activity_log', [
+            'description' => 'utilizador.estado.alterado',
+            'subject_type' => User::class,
+            'subject_id' => $alvo->id,
+        ]);
     }
 
     public function test_administrador_repoe_2fa_de_utilizador_da_mesma_empresa_e_revoga_tokens(): void
@@ -204,6 +209,11 @@ class UtilizadoresEPapeisTest extends TestCase
         $this->assertNull($atual->two_factor_confirmed_at);
         $this->assertNull($atual->two_factor_ultimo_passo);
         $this->assertDatabaseMissing('personal_access_tokens', ['id' => $token->accessToken->id]);
+        $this->assertDatabaseHas('activity_log', [
+            'description' => 'utilizador.2fa.reposto',
+            'subject_type' => User::class,
+            'subject_id' => $alvo->id,
+        ]);
     }
 
     public function test_administrador_nao_pode_repor_2fa_da_propria_conta(): void

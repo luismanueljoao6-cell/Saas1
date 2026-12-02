@@ -13,7 +13,7 @@ class VerificarPermissoesCommand extends Command
 {
     protected $signature = 'core:permissoes-verificar';
 
-    protected $description = 'Só leitura: confirma que o papel Administrador de cada empresa tem as permissões do Core. Falha se alguma estiver por sincronizar.';
+    protected $description = 'Só leitura: confirma as permissões Core dos papéis Administrador, Gestor e Operador de cada empresa.';
 
     public function handle(): int
     {
@@ -37,17 +37,68 @@ class VerificarPermissoesCommand extends Command
                 $registrar->setPermissionsTeamId((int) $id);
                 $registrar->forgetCachedPermissions();
 
-                $papel = Role::query()
+                $papelAdmin = Role::query()
                     ->where('name', RegistoEmpresaService::PAPEL_ADMINISTRADOR)
                     ->where('guard_name', 'web')
                     ->where('empresa_id', $id)
                     ->first();
+                $papelGestor = Role::query()
+                    ->where('name', 'Gestor')
+                    ->where('guard_name', 'web')
+                    ->where('empresa_id', $id)
+                    ->first();
+                $papelOperador = Role::query()
+                    ->where('name', 'Operador')
+                    ->where('guard_name', 'web')
+                    ->where('empresa_id', $id)
+                    ->first();
 
-                $tem = $papel ? $papel->permissions()->pluck('name')->all() : [];
-                $faltam = array_values(array_diff(PapeisCore::PERMISSOES, $tem));
+                $faltas = [];
+                $permissoesAdmin = $papelAdmin?->permissions()->pluck('name')->all() ?? [];
+                $permissoesGestor = $papelGestor?->permissions()->pluck('name')->all() ?? [];
+                $permissoesOperador = $papelOperador?->permissions()->pluck('name')->all() ?? [];
 
-                if ($faltam !== []) {
-                    $emFalta[(int) $id] = $faltam;
+                if ($papelAdmin === null) {
+                    $faltas[] = 'papel Administrador inexistente';
+                } else {
+                    $emFaltaAdmin = array_values(array_diff(PapeisCore::PERMISSOES, $permissoesAdmin));
+                    if ($emFaltaAdmin !== []) {
+                        $faltas[] = 'Administrador: faltam '.implode(', ', $emFaltaAdmin);
+                    }
+                }
+
+                if ($papelGestor === null) {
+                    $faltas[] = 'papel Gestor inexistente';
+                } else {
+                    $emFaltaGestor = array_values(array_diff(PapeisCore::PERMISSOES_GESTOR, $permissoesGestor));
+                    $reservadasGestor = array_values(array_intersect(PapeisCore::PERMISSOES_RESERVADAS, $permissoesGestor));
+
+                    if ($emFaltaGestor !== []) {
+                        $faltas[] = 'Gestor: faltam '.implode(', ', $emFaltaGestor);
+                    }
+                    if ($reservadasGestor !== []) {
+                        $faltas[] = 'Gestor: capacidades reservadas indevidas '.implode(', ', $reservadasGestor);
+                    }
+                }
+
+                if ($papelOperador === null) {
+                    $faltas[] = 'papel Operador inexistente';
+                } else {
+                    $emFaltaOperador = array_values(array_diff(PapeisCore::PERMISSOES_OPERADOR, $permissoesOperador));
+                    $indevidasOperador = array_values(array_diff(
+                        array_intersect(PapeisCore::PERMISSOES, $permissoesOperador),
+                        PapeisCore::PERMISSOES_OPERADOR,
+                    ));
+                    if ($emFaltaOperador !== []) {
+                        $faltas[] = 'Operador: faltam '.implode(', ', $emFaltaOperador);
+                    }
+                    if ($indevidasOperador !== []) {
+                        $faltas[] = 'Operador: permissões Core de gestão indevidas '.implode(', ', $indevidasOperador);
+                    }
+                }
+
+                if ($faltas !== []) {
+                    $emFalta[(int) $id] = $faltas;
                 }
             }
         } finally {
@@ -58,7 +109,7 @@ class VerificarPermissoesCommand extends Command
         }
 
         if ($emFalta === []) {
-            $this->info("Todas as {$ids->count()} empresas têm as permissões do Core no papel Administrador.");
+            $this->info("Todas as {$ids->count()} empresas têm os papéis Administrador, Gestor e Operador provisionados com os limites Core esperados.");
 
             return self::SUCCESS;
         }
