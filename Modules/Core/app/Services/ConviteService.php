@@ -30,8 +30,7 @@ class ConviteService
         protected TenantManager $tenants,
         protected LimitesDaEmpresa $limites,
         protected AuditLoggerInterface $auditoria,
-    ) {
-    }
+    ) {}
 
     /**
      * Emite (ou reemite) um convite. Convidar o mesmo e-mail outra vez
