@@ -25,17 +25,18 @@ final class ResolverAutorizacao
             return null;
         }
 
-        $permissao = Permission::query()
-            ->where('name', $ability)
-            ->where('guard_name', 'web')
-            ->first();
+        $registrar = app(PermissionRegistrar::class);
+        $permissao = $registrar->getPermissions([
+            'name' => $ability,
+            'guard_name' => 'web',
+        ], true)->first();
 
         // A ability não pertence ao catálogo Spatie: não interceptar Policies/Gates.
         if ($permissao === null) {
             return null;
         }
 
-        $empresaAtual = app(PermissionRegistrar::class)->getPermissionsTeamId();
+        $empresaAtual = $registrar->getPermissionsTeamId();
 
         // Fail-closed: não autorizar sem tenant, com tenant diferente ou conta inativa.
         if ($empresaAtual === null
