@@ -96,7 +96,9 @@ class RecibosInterfaceTest extends TestCase
             ->assertOk()
             ->assertSee('Registar recibo')
             ->assertSee($fatura->numero_documento)
-            ->assertSee('value="1140.00"', false); // input number: ponto decimal, sem separador de milhares
+            ->assertSee('value="1140.00"', false) // input number: ponto decimal, sem separador de milhares
+            ->assertSee('data-confirmacao="Emitir este recibo?', false)
+            ->assertDontSee('onsubmit=');
     }
 
     public function test_emite_o_recibo_e_a_fatura_mostra_o_recebido(): void
