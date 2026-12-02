@@ -65,7 +65,7 @@
                                 @endforeach
                             </select>
                         </label>
-                        <button type="button" class="text-left text-sm text-red-600 sm:col-span-12" onclick="this.closest('.linha-orcamento').remove()">Remover linha</button>
+                        <button type="button" class="text-left text-sm text-red-600 sm:col-span-12" data-acao="remover-linha-orcamento">Remover linha</button>
                     </div>
                 @endforeach
             </div>
