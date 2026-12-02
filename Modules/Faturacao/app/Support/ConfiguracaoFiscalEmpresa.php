@@ -63,7 +63,7 @@ final class ConfiguracaoFiscalEmpresa
             default => "O regime de IVA '{$regime}' não é reconhecido. A emissão fiscal foi bloqueada por segurança.",
         };
 
-        throw new \\DomainException($mensagem);
+        throw new \DomainException($mensagem);
     }
 
     public static function taxaPadrao(int $empresaId): ?string
