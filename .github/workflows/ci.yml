@@ -58,7 +58,9 @@ jobs:
             mapfile -t ficheiros < <(git diff --name-only HEAD^ HEAD -- '*.php')
           fi
           if (("${#ficheiros[@]}")); then
-            vendor/bin/pint --test -v "${ficheiros[@]}"
+            vendor/bin/pint -v "${ficheiros[@]}"
+            git diff -- "${ficheiros[@]}"
+            exit 1
           else
             echo "Nenhum ficheiro PHP alterado."
           fi
