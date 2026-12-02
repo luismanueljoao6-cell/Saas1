@@ -61,9 +61,12 @@ final class ResolverAutorizacao
             return true;
         }
 
-        // Capacidades de delegação/controlo só podem vir de papéis provisionados.
+        // A capacidade de delegar só pode ser herdada dos papéis de
+        // Administrador/Gestor provisionados pelo Core; nunca de grants nem
+        // de papéis especializados ou operacionais.
         if (in_array($ability, PapeisCore::PERMISSOES_NAO_DELEGAVEIS, true)) {
-            return false;
+            return $herdada
+                && ($utilizador->hasRole('Administrador') || $utilizador->hasRole('Gestor'));
         }
 
         // Concessões individuais vivem numa tabela própria, sempre limitadas
