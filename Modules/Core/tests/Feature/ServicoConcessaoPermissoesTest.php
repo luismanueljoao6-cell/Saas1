@@ -4,6 +4,7 @@ namespace Modules\Core\Tests\Feature;
 
 use DomainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Modules\Core\Models\ConcessaoPermissao;
 use Modules\Core\Models\Empresa;
 use Modules\Core\Models\User;
@@ -87,6 +88,36 @@ class ServicoConcessaoPermissoesTest extends TestCase
             'description' => 'permissao.individual.revogada',
             'subject_id' => $concessao->id,
             'subject_type' => ConcessaoPermissao::class,
+        ]);
+    }
+
+    public function test_gestor_concede_e_revoga_pela_interface_http(): void
+    {
+        $empresa = $this->criarEmpresa('640000007');
+        $gestor = $this->criarUtilizador($empresa, 'Gestor');
+        $operador = $this->criarUtilizador($empresa, 'Operador');
+
+        $this->actingAs($gestor)
+            ->post(route('core.utilizadores.permissoes.conceder', $operador), [
+                'permissao' => PapeisCore::UTILIZADORES_VER,
+                'motivo' => 'Apoio temporário',
+            ])
+            ->assertSessionHas('sucesso');
+
+        $concessaoId = DB::table('concessoes_permissoes')
+            ->where('empresa_id', $empresa->id)
+            ->where('utilizador_id', $operador->id)
+            ->value('id');
+
+        $this->assertNotNull($concessaoId);
+
+        $this->delete(route('core.utilizadores.permissoes.revogar', $concessaoId))
+            ->assertSessionHas('sucesso');
+
+        $this->assertDatabaseHas('concessoes_permissoes', [
+            'id' => $concessaoId,
+            'ativa' => false,
+            'revogada_por_id' => $gestor->id,
         ]);
     }
 
