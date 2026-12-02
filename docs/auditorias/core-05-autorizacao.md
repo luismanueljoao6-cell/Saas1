@@ -98,7 +98,7 @@ Na branch `core-05/resolver-permissoes-e-delegacao`:
 - A interface de utilizadores permite conceder/revogar permissões; o convite passou a aceitar papéis Administrador, Gestor, Operador e Utilizador, com promoção para Gestor/Admin exclusiva de Administrador.
 - `PapeisCore::provisionar` cria Gestor e Operador por empresa; Gestor recebe gestão operacional e delegação limitada, Operador não recebe gestão por defeito. A capacidade de reposição 2FA permanece Admin-only.
 
-**Ainda pendente nesta branch:** validação real com PHPUnit/Pint e CI, revisão dos testes de integração e regressão dos módulos, e confirmar a sincronização no ambiente ativo após integração. Não ativar em produção antes de CI aprovada e sincronização/verificação das permissões.
+**Validação técnica concluída nesta branch (02-12-2026):** PHPUnit, Pint e CI passaram. A execução global #46905213378 terminou `completed / success`: job `qualidade` aprovado (inclui build, Pint, testes SQLite e auditoria de subscrições); job `testes-mysql` aprovado com MySQL 8.4 (1313 testes aprovados, 4486 assertions, 6 skipped e 1 incomplete; concorrência real separada: 3 testes aprovados, 78 assertions; auditorias de subscrições aprovadas). A PR #139 permanece Draft e ainda não foi integrada. Antes da ativação operacional após integração, executar `core:permissoes-sincronizar` e `core:permissoes-verificar` no ambiente alvo, confirmando o resultado sem falhas.
 
 ## Atualização (2026-12-02) — proteção de segurança da conta
 
