@@ -688,6 +688,7 @@ class AgtSubmissaoTest extends TestCase
         $this->assertSame('0', NumeroJson::deDecimal('0.000')->literal);
         $this->assertSame('1.25', NumeroJson::deDecimal('1.250')->literal);
     }
+
     protected function emitirFaturaComDuasLinhas(): Fatura
     {
         app(AgtSerieService::class)->solicitar($this->empresa, 'FT', now()->year);
@@ -713,15 +714,15 @@ class AgtSubmissaoTest extends TestCase
             $fatura->id,
         );
 
-        $documento = app(\\Modules\\Faturacao\\Services\\AgtDocumentoBuilder::class)->construir($recibo);
+        $documento = app(\Modules\Faturacao\Services\AgtDocumentoBuilder::class)->construir($recibo);
 
         $this->assertSame('RG', $documento['documentType']);
         $this->assertArrayHasKey('paymentReceipt', $documento);
         $this->assertSame(1, $documento['paymentReceipt']['sourceDocuments'][0]['lineNo']);
         $this->assertSame('1000', $documento['paymentReceipt']['sourceDocuments'][0]['creditAmount']->literal);
-        $this->assertSame(1000, $documento['documentTotals']['netTotal']->literal === '1000' ? 1000 : -1);
-        $this->assertSame(140, $documento['documentTotals']['taxPayable']->literal === '140' ? 140 : -1);
-        $this->assertSame(1140, $documento['documentTotals']['grossTotal']->literal === '1140' ? 1140 : -1);
+        $this->assertSame('1000', $documento['documentTotals']['netTotal']->literal);
+        $this->assertSame('140', $documento['documentTotals']['taxPayable']->literal);
+        $this->assertSame('1140', $documento['documentTotals']['grossTotal']->literal);
     }
 
     public function test_rg_agt_bloqueia_pagamento_parcial_ate_existir_alocacao_por_linha_homologada(): void
@@ -738,9 +739,9 @@ class AgtSubmissaoTest extends TestCase
         );
 
         try {
-            app(\\Modules\\Faturacao\\Services\\AgtDocumentoBuilder::class)->construir($recibo);
+            app(\Modules\Faturacao\Services\AgtDocumentoBuilder::class)->construir($recibo);
             $this->fail('Um pagamento parcial não pode ser enviado sem alocação fiscal por linha.');
-        } catch (\\Modules\\Faturacao\\Exceptions\\AgtException $e) {
+        } catch (\Modules\Faturacao\Exceptions\AgtException $e) {
             $this->assertStringContainsString('pagamentos parciais aguardam alocação fiscal por linha', $e->getMessage());
         }
     }
@@ -759,11 +760,10 @@ class AgtSubmissaoTest extends TestCase
         );
 
         try {
-            app(\\Modules\\Faturacao\\Services\\AgtDocumentoBuilder::class)->construir($recibo);
+            app(\Modules\Faturacao\Services\AgtDocumentoBuilder::class)->construir($recibo);
             $this->fail('Uma factura com várias linhas não pode ser enviada sem alocação fiscal por linha.');
-        } catch (\\Modules\\Faturacao\\Exceptions\\AgtException $e) {
+        } catch (\Modules\Faturacao\Exceptions\AgtException $e) {
             $this->assertStringContainsString('várias linhas', $e->getMessage());
         }
     }
-
 }
