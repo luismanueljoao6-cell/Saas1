@@ -203,6 +203,8 @@ return [
     */
     'agt' => [
         'ativo' => (bool) env('FATURACAO_AGT_ATIVO', false),
+        // Só activar depois de validar em HML a repartição e os arredondamentos dos recibos RG.
+        'rg_alocacao_homologada' => (bool) env('FATURACAO_AGT_RG_ALOCACAO_HOMOLOGADA', false),
         'ambiente' => env('FATURACAO_AGT_AMBIENTE', 'homologacao'), // homologacao | producao
         'urls' => [
             'homologacao' => env('FATURACAO_AGT_URL_HOMOLOGACAO', 'https://sifphml.minfin.gov.ao/sigt/fe/v1'),
