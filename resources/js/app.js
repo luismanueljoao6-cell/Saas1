@@ -502,3 +502,46 @@ function inicializarFormularioCliente() {
 }
 
 inicializarFormularioCliente();
+
+
+function inicializarFormularioCompra() {
+    document.querySelectorAll('[data-form-compra]').forEach((formulario) => {
+        formulario.addEventListener('change', (evento) => {
+            const checkbox = evento.target;
+            if (!(checkbox instanceof HTMLInputElement) || !checkbox.matches('[data-linha-toggle]')) return;
+
+            const linha = checkbox.closest('[data-compra-linha]');
+            if (!linha) return;
+
+            linha.querySelectorAll('input:not([type="checkbox"])').forEach((campo) => {
+                campo.disabled = !checkbox.checked;
+            });
+        });
+
+        // Mantém os campos não selecionados fora do envio, inclusive após repor o formulário.
+        formulario.querySelectorAll('[data-linha-toggle]').forEach((checkbox) => {
+            const linha = checkbox.closest('[data-compra-linha]');
+            if (!linha) return;
+            linha.querySelectorAll('input:not([type="checkbox"])').forEach((campo) => {
+                campo.disabled = !checkbox.checked;
+            });
+        });
+    });
+}
+
+function inicializarConfirmacoesFaturacao() {
+    document.addEventListener('click', (evento) => {
+        if (!(evento.target instanceof Element)) return;
+        const botao = evento.target.closest('button[data-confirmacao]');
+        if (!botao) return;
+
+        const mensagem = botao.dataset.confirmacao;
+        if (mensagem && !window.confirm(mensagem)) {
+            evento.preventDefault();
+            evento.stopImmediatePropagation();
+        }
+    }, true);
+}
+
+inicializarFormularioCompra();
+inicializarConfirmacoesFaturacao();
