@@ -75,6 +75,10 @@ class PoliciesCoreTest extends TestCase
         $registrar = app(PermissionRegistrar::class);
         $registrar->setPermissionsTeamId($utilizador->empresa_id);
         $registrar->forgetCachedPermissions();
+
+        // Reproduz o comportamento de IdentificarTenant: relações carregadas
+        // antes da troca de equipa nunca podem ser reutilizadas entre empresas.
+        $utilizador->unsetRelation('roles')->unsetRelation('permissions');
     }
 
     public function test_policies_dos_recursos_core_estao_registadas(): void
