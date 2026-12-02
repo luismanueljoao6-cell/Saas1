@@ -3,6 +3,7 @@
 namespace Modules\Core\Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Modules\Core\Models\Empresa;
@@ -65,6 +66,59 @@ class ResolverAutorizacaoTest extends TestCase
         [$empresa, $utilizador] = $this->criarUtilizador('630000002');
         app(PermissionRegistrar::class)->setPermissionsTeamId($empresa->id);
         $utilizador->givePermissionTo($this->permissao(PapeisCore::UTILIZADORES_VER));
+
+        $this->assertFalse($utilizador->fresh()->can(PapeisCore::UTILIZADORES_VER));
+    }
+
+    public function test_concessao_individual_ativa_e_revogada_e_resolvida_pelo_core(): void
+    {
+        [$empresa, $utilizador] = $this->criarUtilizador('630000007');
+        app(PermissionRegistrar::class)->setPermissionsTeamId($empresa->id);
+        $permissao = $this->permissao(PapeisCore::UTILIZADORES_VER);
+
+        $concessaoId = DB::table('concessoes_permissoes')->insertGetId([
+            'empresa_id' => $empresa->id,
+            'utilizador_id' => $utilizador->id,
+            'permissao_id' => $permissao->id,
+            'concedida_por_id' => $utilizador->id,
+            'ativa' => true,
+            'concedida_em' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->assertTrue($utilizador->fresh()->can(PapeisCore::UTILIZADORES_VER));
+
+        DB::table('concessoes_permissoes')->where('id', $concessaoId)->update([
+            'ativa' => false,
+            'revogada_em' => now(),
+            'revogada_por_id' => $utilizador->id,
+            'updated_at' => now(),
+        ]);
+
+        $this->assertFalse($utilizador->fresh()->can(PapeisCore::UTILIZADORES_VER));
+    }
+
+    public function test_concessao_de_outra_empresa_nao_autoriza_o_utilizador(): void
+    {
+        [$empresaA, $utilizador] = $this->criarUtilizador('630000008');
+        $empresaB = Empresa::create([
+            'nome_comercial' => 'Empresa B',
+            'nif' => '630000009',
+        ]);
+        app(PermissionRegistrar::class)->setPermissionsTeamId($empresaA->id);
+        $permissao = $this->permissao(PapeisCore::UTILIZADORES_VER);
+
+        DB::table('concessoes_permissoes')->insert([
+            'empresa_id' => $empresaB->id,
+            'utilizador_id' => $utilizador->id,
+            'permissao_id' => $permissao->id,
+            'concedida_por_id' => $utilizador->id,
+            'ativa' => true,
+            'concedida_em' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
 
         $this->assertFalse($utilizador->fresh()->can(PapeisCore::UTILIZADORES_VER));
     }
