@@ -15,7 +15,7 @@ class MigracaoFotosEmpresaIdempotenciaTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_migracao_e_idempotente_e_separa_o_mesmo_nome_de_ficheiro_por_empresa(): void
+    public function test_isolamento_e_limpeza_confirmada_sao_idempotentes_por_empresa(): void
     {
         Storage::fake('local');
         Storage::fake('public');
@@ -47,7 +47,7 @@ class MigracaoFotosEmpresaIdempotenciaTest extends TestCase
 
         $migracao->up();
         $limpeza = require base_path('Modules/Atelier/database/migrations/2026_12_02_000001_remover_fotos_legadas_publicas.php');
-        $limpeza->up();
+        Artisan::call('atelier:fotos-legadas-limpar', ['--confirmar' => true]);
 
         $destinoA = 'atelier/empresas/'.$empresaA['empresa']->id.'/pedidos/'.$caminhoLegado;
         $destinoB = 'atelier/empresas/'.$empresaB['empresa']->id.'/pedidos/'.$caminhoLegado;
