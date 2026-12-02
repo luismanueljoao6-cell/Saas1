@@ -90,7 +90,7 @@ class AtelierServiceProvider extends ServiceProvider
         if ($this->app->runningInConsole()) {
             $this->commands([
                 ExportarDadosClienteCommand::class,
-                EliminarDadosClienteCommand::class,
+                EliminarDadosClienteCommand::class,\n                LimparFotosLegadasCommand::class,
                 ReconciliarCampanhasCommand::class,
                 ReativarNotificacoesClienteCommand::class,
             ]);
