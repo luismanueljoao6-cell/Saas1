@@ -130,3 +130,131 @@ document.addEventListener('submit', (evento) => {
 inicializarMenuCore();
 inicializarSelecaoServicos();
 inicializarConvitesCore();
+
+
+function inicializarFormulariosOrcamento() {
+    document.querySelectorAll('[data-faturacao-orcamento]').forEach((raiz) => {
+        const lista = raiz.querySelector('#linhas');
+        const botaoAdicionar = raiz.querySelector('#adicionar-linha');
+        if (!lista || !botaoAdicionar) return;
+
+        let config;
+        try { config = JSON.parse(raiz.dataset.config || '{}'); } catch { return; }
+        let indice = Number(config.indiceInicial ?? lista.querySelectorAll('.linha-orcamento, .grid').length);
+        const taxas = config.taxasIva || [];
+        const motivos = config.motivosIsencao || {};
+        const tipos = config.tiposOperacaoAgt || [];
+
+        const sincronizarMotivo = (bloco) => {
+            const taxa = bloco.querySelector('.campo-taxa');
+            const campo = bloco.querySelector('.campo-motivo');
+            const select = campo?.querySelector('select');
+            if (!taxa || !campo || !select) return;
+            const isento = Number(taxa.value) === 0;
+            campo.hidden = !isento;
+            select.required = isento;
+            if (!isento) select.value = '';
+        };
+
+        lista.querySelectorAll('.linha-orcamento, .grid').forEach((bloco) => {
+            const taxa = bloco.querySelector('.campo-taxa');
+            if (!taxa) return;
+            taxa.addEventListener('change', () => sincronizarMotivo(bloco));
+            sincronizarMotivo(bloco);
+        });
+
+        botaoAdicionar.addEventListener('click', () => {
+            if (lista.querySelectorAll('.linha-orcamento, .grid').length >= 100) return;
+            const bloco = document.createElement('div');
+            bloco.className = 'linha-orcamento grid grid-cols-1 gap-2 rounded-lg border border-slate-200 p-3 sm:grid-cols-12 dark:border-zinc-700';
+
+            const campo = (nome, tipo, placeholder, classe) => {
+                const el = document.createElement('input');
+                el.name = 'linhas[' + indice + '][' + nome + ']';
+                el.type = tipo;
+                el.placeholder = placeholder;
+                el.className = classe + ' rounded-lg border-slate-300 dark:bg-zinc-800';
+                el.required = true;
+                if (nome === 'quantidade') { el.min = '0.001'; el.step = '0.001'; el.value = '1'; }
+                if (nome === 'preco_unitario') { el.min = '0'; el.step = '0.01'; }
+                return el;
+            };
+            bloco.append(
+                campo('descricao', 'text', 'Descrição', 'sm:col-span-5'),
+                campo('quantidade', 'number', 'Qtd.', 'sm:col-span-2'),
+                campo('preco_unitario', 'number', 'Preço unitário', 'sm:col-span-3')
+            );
+
+            const taxa = document.createElement('select');
+            taxa.name = 'linhas[' + indice + '][taxa_iva]';
+            taxa.className = 'campo-taxa sm:col-span-2 rounded-lg border-slate-300 dark:bg-zinc-800';
+            taxas.forEach((valor) => {
+                const opcao = document.createElement('option');
+                opcao.value = valor;
+                opcao.textContent = valor + '% IVA';
+                if (Number(valor) === Number(config.taxaPadrao)) opcao.selected = true;
+                taxa.appendChild(opcao);
+            });
+            bloco.appendChild(taxa);
+
+            const operacao = document.createElement('input');
+            operacao.type = 'hidden';
+            operacao.name = 'linhas[' + indice + '][operation_type]';
+            operacao.value = 'SG';
+            bloco.appendChild(operacao);
+
+            if (tipos.length) {
+                const label = document.createElement('label');
+                label.className = 'text-xs sm:col-span-6';
+                label.textContent = 'Tipo de operação AGT';
+                const select = document.createElement('select');
+                select.name = operacao.name;
+                select.required = true;
+                select.className = 'campo-operacao mt-1 w-full rounded-lg border-slate-300 dark:bg-zinc-800';
+                tipos.forEach((tipo) => {
+                    const option = document.createElement('option');
+                    option.value = tipo;
+                    option.textContent = tipo;
+                    select.appendChild(option);
+                });
+                select.value = 'SG';
+                label.appendChild(select);
+                bloco.appendChild(label);
+                operacao.remove();
+            }
+
+            const labelMotivo = document.createElement('label');
+            labelMotivo.className = 'campo-motivo text-xs sm:col-span-6';
+            labelMotivo.hidden = true;
+            labelMotivo.textContent = 'Motivo de isenção (obrigatório para IVA 0%)';
+            const selectMotivo = document.createElement('select');
+            selectMotivo.name = 'linhas[' + indice + '][motivo_isencao]';
+            selectMotivo.className = 'mt-1 w-full rounded-lg border-slate-300 dark:bg-zinc-800';
+            const vazio = document.createElement('option');
+            vazio.value = '';
+            vazio.textContent = 'Selecionar motivo';
+            selectMotivo.appendChild(vazio);
+            Object.entries(motivos).forEach(([codigo, valor]) => {
+                const option = document.createElement('option');
+                option.value = codigo;
+                option.textContent = codigo + ' — ' + (typeof valor === 'string' ? valor : (valor.mencao || codigo));
+                selectMotivo.appendChild(option);
+            });
+            labelMotivo.appendChild(selectMotivo);
+            bloco.appendChild(labelMotivo);
+
+            const remover = document.createElement('button');
+            remover.type = 'button';
+            remover.dataset.acao = 'remover-linha-orcamento';
+            remover.className = 'text-left text-sm text-red-600 sm:col-span-12';
+            remover.textContent = 'Remover linha';
+            bloco.appendChild(remover);
+
+            taxa.addEventListener('change', () => sincronizarMotivo(bloco));
+            sincronizarMotivo(bloco);
+            lista.appendChild(bloco);
+            indice++;
+        });
+    });
+}
+inicializarFormulariosOrcamento();
