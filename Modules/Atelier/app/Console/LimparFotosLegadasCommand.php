@@ -1,11 +1,11 @@
 <?php
 
-namespace Modules\\Atelier\\Console;
+namespace Modules\Atelier\Console;
 
-use Illuminate\\Console\\Command;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Log;
-use Illuminate\\Support\\Facades\\Storage;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 /**
@@ -93,7 +93,7 @@ class LimparFotosLegadasCommand extends Command
 
                 $quarentenas[] = ['origem' => $origem, 'destino' => $destino, 'checksum' => $checksum];
             }
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             $this->error($e->getMessage());
 
             return self::FAILURE;
@@ -153,7 +153,7 @@ class LimparFotosLegadasCommand extends Command
                     throw new RuntimeException('Não foi possível retirar '.$item['origem'].' da área pública.');
                 }
             }
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             Log::error('Atelier: limpeza controlada de fotografias legadas interrompida.', [
                 'erro' => $e->getMessage(),
                 'originais_validados' => count($remocoes),
@@ -179,7 +179,7 @@ class LimparFotosLegadasCommand extends Command
             ! str_starts_with($caminho, 'atelier/pedidos/')
             || $caminho === 'atelier/pedidos/'
             || str_starts_with($caminho, '/')
-            || preg_match('#(^|/)\\.\\.(/|$)#', $caminho) === 1
+            || preg_match('#(^|/)\.\.(/|$)#', $caminho) === 1
         ) {
             throw new RuntimeException('Foi encontrado um caminho público legado inválido.');
         }
