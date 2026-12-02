@@ -247,10 +247,38 @@ class ReciboService
             throw new \DomainException('A submissão AGT de recibos RG com várias taxas de IVA na mesma factura fica bloqueada até homologação da repartição do imposto por linha.');
         }
 
-        $pesosOriginais = $linhas->map(fn ($linha): int => Dinheiro::centimos($linha->valor_sem_iva))->all();
+        $pesosOriginais = [];
+        $totalLiquidoLinhas = 0;
+        $totalImpostoLinhas = 0;
+        $totalBrutoLinhas = 0;
 
-        if (array_sum($pesosOriginais) !== $totalLiquido || $totalLiquido <= 0) {
-            throw new \DomainException('A soma líquida das linhas não coincide com o total líquido da factura; a alocação do recibo foi bloqueada.');
+        foreach ($linhas as $linha) {
+            $liquidoLinha = Dinheiro::centimos($linha->valor_sem_iva);
+            $impostoLinha = Dinheiro::centimos($linha->valor_iva);
+            $brutoLinha = Dinheiro::centimos($linha->valor_total);
+
+            if (
+                $brutoLinha !== $liquidoLinha + $impostoLinha
+                || $liquidoLinha > PHP_INT_MAX - $totalLiquidoLinhas
+                || $impostoLinha > PHP_INT_MAX - $totalImpostoLinhas
+                || $brutoLinha > PHP_INT_MAX - $totalBrutoLinhas
+            ) {
+                throw new \DomainException('Uma linha da factura contém totais inválidos ou excede o limite inteiro seguro; a alocação do recibo foi bloqueada.');
+            }
+
+            $pesosOriginais[] = $liquidoLinha;
+            $totalLiquidoLinhas += $liquidoLinha;
+            $totalImpostoLinhas += $impostoLinha;
+            $totalBrutoLinhas += $brutoLinha;
+        }
+
+        if (
+            $totalLiquidoLinhas !== $totalLiquido
+            || $totalImpostoLinhas !== $totalImposto
+            || $totalBrutoLinhas !== $totalBruto
+            || $totalLiquido <= 0
+        ) {
+            throw new \DomainException('A soma líquida, do IVA ou bruta das linhas não coincide com os totais da factura; a alocação do recibo foi bloqueada.');
         }
 
         $pesosRestantes = $pesosOriginais;
@@ -264,6 +292,9 @@ class ReciboService
             ->where('fatura_id', $faturaId)
             ->where('estado', 'emitido')
             ->get(['id', 'valor', 'alocacoes_fiscais']);
+
+        $impostoAcumulado = 0;
+        $brutoAcumulado = 0;
 
         foreach ($recibosAnteriores as $reciboAnterior) {
             $alocacoesAnteriores = $reciboAnterior->alocacoes_fiscais;
@@ -306,12 +337,28 @@ class ReciboService
                 $alocacoesAnteriores,
             ));
 
-            if (count($linhasAnteriores) !== count($linhas) || $somaAnterior !== $liquidoAnterior) {
-                throw new \DomainException('Um recibo anterior não coincide com o total líquido assinado ou não cobre todas as linhas da factura.');
+            if (
+                count($linhasAnteriores) !== count($linhas)
+                || $somaAnterior !== $liquidoAnterior
+                || $brutoAnterior > $totalBruto - $brutoAcumulado
+                || $impostoAnterior > $totalImposto - $impostoAcumulado
+            ) {
+                throw new \DomainException('Um recibo anterior não coincide com os totais assinados ou excede o saldo bruto/IVA da factura.');
             }
+
+            $brutoAcumulado += $brutoAnterior;
+            $impostoAcumulado += $impostoAnterior;
         }
 
         $impostoRecebido = Dinheiro::multiplicarDividirPorExcesso($valorBrutoCentimos, $totalImposto, $totalBruto);
+
+        if (
+            $valorBrutoCentimos > $totalBruto - $brutoAcumulado
+            || $impostoRecebido > $totalImposto - $impostoAcumulado
+        ) {
+            throw new \DomainException('O recibo excede o saldo bruto ou o saldo de IVA ainda disponível na factura. A alocação foi bloqueada.');
+        }
+
         $liquidoRecebido = $valorBrutoCentimos - $impostoRecebido;
         $totalLiquidoRestante = array_sum($pesosRestantes);
 
