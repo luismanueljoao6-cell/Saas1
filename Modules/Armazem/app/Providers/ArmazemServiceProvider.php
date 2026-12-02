@@ -4,9 +4,9 @@ namespace Modules\Armazem\Providers;
 
 use Illuminate\Support\ServiceProvider;
 use Modules\Armazem\Support\PapeisArmazem;
-use Modules\Core\Support\Acesso;
 use Modules\Core\Services\MenuRegistry;
 use Modules\Core\Services\TenantProvisionerRegistry;
+use Modules\Core\Support\Acesso;
 
 class ArmazemServiceProvider extends ServiceProvider
 {
