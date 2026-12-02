@@ -36,7 +36,13 @@ use Modules\Core\Http\Middleware\ExigirServicoDaEmpresa;
 use Modules\Core\Http\Middleware\IdentificarTenant;
 use Modules\Core\Http\Middleware\NegarPapeis;
 use Modules\Core\Http\Middleware\VerificarSubscricaoAtiva;
+use Modules\Core\Models\Convite;
+use Modules\Core\Models\Empresa;
+use Modules\Core\Models\User;
 use Modules\Core\Notifications\NotificationChannelRegistry;
+use Modules\Core\Policies\ConvitePolicy;
+use Modules\Core\Policies\EmpresaPolicy;
+use Modules\Core\Policies\UserPolicy;
 use Modules\Core\Notifications\NotificationDispatcher;
 use Modules\Core\Repositories\Contracts\EmpresaRepositoryInterface;
 use Modules\Core\Repositories\EmpresaRepository;
@@ -104,6 +110,10 @@ class CoreServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Gate::policy(Empresa::class, EmpresaPolicy::class);
+        Gate::policy(User::class, UserPolicy::class);
+        Gate::policy(Convite::class, ConvitePolicy::class);
+
         Gate::define('core.plataforma.empresas.gerir', fn ($utilizador): bool => $utilizador->is_super_admin && $utilizador->empresa_id === null);
 
         $this->registerViews();
