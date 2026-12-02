@@ -2,8 +2,8 @@
 
 namespace Modules\Core\Services;
 
-use Modules\Core\Models\User;
 use Illuminate\Support\Facades\DB;
+use Modules\Core\Models\User;
 use Modules\Core\Support\PapeisCore;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
@@ -12,8 +12,8 @@ use Spatie\Permission\PermissionRegistrar;
  * Resolve abilities que pertencem ao catálogo de permissões Spatie.
  *
  * Permissões herdadas de papéis são aceites apenas no tenant atual. Permissões
- * atribuídas diretamente ao utilizador não são consideradas: futuras
- * concessões individuais terão de passar pelo registo próprio do Core.
+ * atribuídas diretamente ao utilizador não são consideradas: concessões
+ * individuais só são aceites através do registo tenant-scoped do Core.
  */
 final class ResolverAutorizacao
 {
