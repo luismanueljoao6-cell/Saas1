@@ -559,7 +559,7 @@ class CompraFornecedorTest extends TestCase
             ->get(route('faturacao.compras.criar'))
             ->assertOk()
             ->assertSee('data-form-compra')
-            ->assertSee('data-linha-toggle')
-            ->assertDontSee("document.querySelectorAll('[data-linha-toggle]')");
+            ->assertDontSee("document.querySelectorAll('[data-linha-toggle]')")
+            ->assertDontSee('onchange=');
     }
 }
