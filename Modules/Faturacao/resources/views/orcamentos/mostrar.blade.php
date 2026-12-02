@@ -7,9 +7,9 @@
         @if($orcamento->estado === 'rascunho')
             <a href="{{ route('faturacao.orcamentos.editar', $orcamento->id) }}" class="rounded-lg border px-4 py-2 text-sm">Editar orçamento</a>
         @endif
-        <button type="button" onclick="window.print()" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">Imprimir / Guardar PDF</button>
+        <button type="button" data-acao="imprimir-proforma" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">Imprimir / Guardar PDF</button>
     </div>
-    <article class="rounded-xl border border-slate-200 bg-white p-6 text-slate-900 shadow-sm sm:p-10">
+    <article class="rounded-xl border border-slate-200 bg-white p-6 text-slate-900 shadow-sm sm:p-10 print:border-0 print:p-0 print:shadow-none">
         <header class="flex flex-wrap justify-between gap-6 border-b pb-6">
             <div>
                 <h1 class="text-3xl font-bold">PROFORMA</h1>
@@ -56,14 +56,4 @@
         <footer class="mt-10 border-t pt-4 text-center text-xs text-slate-500">Proforma sem valor fiscal. A emissão de uma fatura é realizada separadamente após aceitação.</footer>
     </article>
 </div>
-@push('scripts')
-<style>
-@media print {
-    @page { size: A4; margin: 15mm; }
-    body { background: #fff !important; }
-    .print\:hidden { display: none !important; }
-    article { border: 0 !important; box-shadow: none !important; padding: 0 !important; }
-}
-</style>
-@endpush
 @endsection
