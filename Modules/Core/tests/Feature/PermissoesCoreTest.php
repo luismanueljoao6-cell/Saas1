@@ -68,13 +68,24 @@ class PermissoesCoreTest extends TestCase
         return $utilizador->can($permissao);
     }
 
-    public function test_o_registo_da_empresa_da_as_permissoes_do_core_ao_administrador(): void
+    public function test_o_registo_da_empresa_provisiona_os_papeis_core_com_os_limites_corretos(): void
     {
         $admin = $this->registar('530000001', 'core-perm-1@example.test');
+        $registrar = app(PermissionRegistrar::class);
+        $registrar->setPermissionsTeamId($admin->empresa_id);
 
         foreach (PapeisCore::PERMISSOES as $permissao) {
             $this->assertTrue($this->pode($admin, $permissao), "O Administrador devia ter {$permissao}.");
         }
+
+        $gestor = Role::query()->where('name', 'Gestor')->where('empresa_id', $admin->empresa_id)->firstOrFail();
+        $permissoesGestor = $gestor->permissions()->pluck('name')->all();
+        $this->assertSame([], array_diff(PapeisCore::PERMISSOES_GESTOR, $permissoesGestor));
+        $this->assertSame([], array_intersect(PapeisCore::PERMISSOES_RESERVADAS, $permissoesGestor));
+
+        $operador = Role::query()->where('name', 'Operador')->where('empresa_id', $admin->empresa_id)->firstOrFail();
+        $permissoesOperador = $operador->permissions()->pluck('name')->all();
+        $this->assertSame([], array_intersect(PapeisCore::PERMISSOES, $permissoesOperador));
     }
 
     public function test_as_permissoes_do_core_nao_atravessam_empresas(): void
@@ -131,10 +142,12 @@ class PermissoesCoreTest extends TestCase
         app(CicloDeVidaEmpresaService::class)->eliminar((int) $adminEliminada->empresa_id);
 
         $this->assertFalse($this->pode($adminAntigo, PapeisCore::UTILIZADORES_GERIR));
+        $this->artisan('core:permissoes-verificar')->assertExitCode(1);
 
         $this->artisan('core:permissoes-sincronizar')->assertExitCode(0);
 
         $this->assertTrue($this->pode($adminAntigo, PapeisCore::UTILIZADORES_GERIR));
+        $this->artisan('core:permissoes-verificar')->assertExitCode(0);
 
         $papelEliminada = Role::where(['name' => 'Administrador', 'empresa_id' => $adminEliminada->empresa_id])->firstOrFail();
         $this->assertSame(0, $papelEliminada->permissions()->count());
