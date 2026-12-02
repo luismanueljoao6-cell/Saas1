@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
 use Modules\Atelier\Http\Controllers\Admin\FotoController;
 use Modules\Atelier\Http\Controllers\Admin\PedidoController;
@@ -107,8 +108,10 @@ class IsolamentoFotosEmpresaTest extends TestCase
 
         $migracao = require base_path('Modules/Atelier/database/migrations/2026_12_01_000001_atelier_isolar_fotos_por_empresa.php');
         $migracao->up();
-        $limpeza = require base_path('Modules/Atelier/database/migrations/2026_12_02_000001_remover_fotos_legadas_publicas.php');
-        Artisan::call('atelier:fotos-legadas-limpar', ['--confirmar' => true]);
+        Storage::disk('public')->assertExists($caminhoAntigo);
+        $this->assertSame(0, Artisan::call('atelier:fotos-legadas-limpar'));
+        Storage::disk('public')->assertExists($caminhoAntigo);
+        $this->assertSame(0, Artisan::call('atelier:fotos-legadas-limpar', ['--confirmar' => true]));
 
         $novoCaminho = 'atelier/empresas/'.$empresa->id.'/pedidos/'.$caminhoAntigo;
 
