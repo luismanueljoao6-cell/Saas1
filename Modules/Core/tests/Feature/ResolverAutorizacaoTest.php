@@ -132,6 +132,15 @@ class ResolverAutorizacaoTest extends TestCase
         $this->assertFalse($utilizador->fresh()->can(PapeisCore::SERVICOS_GERIR));
     }
 
+    public function test_capacidade_de_delegar_nao_pode_ser_herdada_por_operador(): void
+    {
+        [$empresa, $utilizador, $papel] = $this->criarUtilizador('630000010', 'Operador');
+        app(PermissionRegistrar::class)->setPermissionsTeamId($empresa->id);
+        $papel->givePermissionTo($this->permissao(PapeisCore::UTILIZADORES_PERMISSOES_DELEGAR));
+
+        $this->assertFalse($utilizador->fresh()->can(PapeisCore::UTILIZADORES_PERMISSOES_DELEGAR));
+    }
+
     public function test_permissao_catalogada_falha_sem_contexto_de_empresa(): void
     {
         [$empresa, $utilizador, $papel] = $this->criarUtilizador('630000004');
