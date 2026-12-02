@@ -22,7 +22,7 @@ return new class extends Migration
 
         DB::table('atelier_pedido_fotos as fotos')
             ->join('atelier_pedidos as pedidos', 'pedidos.id', '=', 'fotos.pedido_id')
-            ->select(['fotos.id', 'fotos.caminho', 'pedidos.empresa_id'])
+            ->select(['fotos.id as foto_id', 'fotos.caminho', 'pedidos.empresa_id'])
             ->orderBy('fotos.id')
             ->chunkById(100, function ($fotos) use (&$destinosPorOrigem): void {
                 foreach ($fotos as $foto) {
@@ -31,7 +31,7 @@ return new class extends Migration
 
                     if (str_starts_with($caminho, 'atelier/pedidos/')) {
                         throw new RuntimeException(
-                            'A foto '.$foto->id.' ainda aponta para o caminho público legado; a migração de isolamento não foi concluída.'
+                            'A foto '.$foto->foto_id.' ainda aponta para o caminho público legado; a migração de isolamento não foi concluída.'
                         );
                     }
 
@@ -52,12 +52,12 @@ return new class extends Migration
                         || str_starts_with($origem, '/')
                         || preg_match('#(^|/)\\.\\.(/|$)#', $origem) === 1
                     ) {
-                        throw new RuntimeException('A foto '.$foto->id.' tem uma origem legada inválida.');
+                        throw new RuntimeException('A foto '.$foto->foto_id.' tem uma origem legada inválida.');
                     }
 
                     $destinosPorOrigem[$origem][] = $caminho;
                 }
-            }, 'fotos.id');
+            }, 'fotos.id', 'foto_id');
 
         foreach ($destinosPorOrigem as $origem => $destinos) {
             if (DB::table('atelier_pedido_fotos')->where('caminho', $origem)->exists()) {
