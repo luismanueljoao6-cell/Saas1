@@ -82,9 +82,9 @@ class PoliciesCoreTest extends TestCase
 
     public function test_policies_dos_recursos_core_estao_registadas(): void
     {
-        $this->assertInstanceOf(EmpresaPolicy::class, Gate::getPolicyFor(Empresa::class));
-        $this->assertInstanceOf(UserPolicy::class, Gate::getPolicyFor(User::class));
-        $this->assertInstanceOf(ConvitePolicy::class, Gate::getPolicyFor(Convite::class));
+        $this->assertSame(EmpresaPolicy::class, Gate::getPolicyFor(Empresa::class));
+        $this->assertSame(UserPolicy::class, Gate::getPolicyFor(User::class));
+        $this->assertSame(ConvitePolicy::class, Gate::getPolicyFor(Convite::class));
     }
 
     public function test_empresa_so_pode_ser_consultada_e_alterada_pela_propria_empresa_com_permissao(): void
