@@ -58,5 +58,4 @@ class EmpresaController extends Controller
 
         return back()->with('sucesso', 'Dados da empresa atualizados.');
     }
-
 }
