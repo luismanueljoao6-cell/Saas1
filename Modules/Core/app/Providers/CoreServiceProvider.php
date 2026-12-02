@@ -53,6 +53,7 @@ use Modules\Core\Services\FeatureAccess;
 use Modules\Core\Services\MenuRegistry;
 use Modules\Core\Services\ModuleRegistry;
 use Modules\Core\Services\ModuleValidator;
+use Modules\Core\Services\ResolverAutorizacao;
 use Modules\Core\Services\SemLimites;
 use Modules\Core\Services\TenantContext;
 use Modules\Core\Services\TenantManager;
@@ -110,6 +111,10 @@ class CoreServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Substitui o callback automático do Spatie: o Core decide permissões
+        // catalogadas e deixa abilities não catalogadas seguir Policies/Gates.
+        Gate::before(fn ($utilizador, $ability): ?bool => app(ResolverAutorizacao::class)->decidir($utilizador, (string) $ability));
+
         Gate::policy(Empresa::class, EmpresaPolicy::class);
         Gate::policy(User::class, UserPolicy::class);
         Gate::policy(Convite::class, ConvitePolicy::class);
