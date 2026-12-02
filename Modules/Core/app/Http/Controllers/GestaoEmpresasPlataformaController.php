@@ -65,7 +65,7 @@ class GestaoEmpresasPlataformaController extends Controller
             if ($alterou) {
                 $auditoria->record(
                     'Empresa eliminada logicamente pela plataforma.',
-                    ['empresa_id' => $empresa, 'operacao' => 'eliminar'],
+                    ['alvo_tipo' => 'empresa', 'alvo_id' => $empresa, 'operacao' => 'eliminar'],
                 );
             }
         });
@@ -86,7 +86,7 @@ class GestaoEmpresasPlataformaController extends Controller
             if ($alterou) {
                 $auditoria->record(
                     'Empresa restaurada pela plataforma.',
-                    ['empresa_id' => $empresa, 'operacao' => 'restaurar'],
+                    ['alvo_tipo' => 'empresa', 'alvo_id' => $empresa, 'operacao' => 'restaurar'],
                 );
             }
         });
