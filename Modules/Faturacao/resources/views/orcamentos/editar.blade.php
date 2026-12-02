@@ -5,7 +5,7 @@
     $linhasIniciais = old('linhas', $orcamento->linhas ?? []);
     $proximoIndice = empty($linhasIniciais) ? 0 : (max(array_keys($linhasIniciais)) + 1);
 @endphp
-<div class="mx-auto max-w-4xl space-y-6">
+<div class="mx-auto max-w-4xl space-y-6" data-faturacao-orcamento data-config="{{ \Illuminate\Support\Js::encode(['taxasIva' => array_values($taxasIva), 'taxaPadrao' => $taxaPadrao, 'motivosIsencao' => $motivosIsencao, 'tiposOperacaoAgt' => array_values($tiposOperacaoAgt), 'indiceInicial' => $proximoIndice]) }}">
     <div>
         <h1 class="text-2xl font-semibold">Editar orçamento</h1>
         <p class="mt-1 text-sm text-slate-500">Só é possível editar documentos que continuam em rascunho. Esta proforma não tem valor fiscal.</p>
@@ -65,7 +65,7 @@
                                 @endforeach
                             </select>
                         </label>
-                        <button type="button" class="text-left text-sm text-red-600 sm:col-span-12" onclick="this.closest('.linha-orcamento').remove()">Remover linha</button>
+                        <button type="button" class="text-left text-sm text-red-600 sm:col-span-12" data-acao="remover-linha-orcamento">Remover linha</button>
                     </div>
                 @endforeach
             </div>
@@ -80,109 +80,4 @@
         </div>
     </form>
 </div>
-@push('scripts')
-<script>
-(() => {
-    const lista = document.getElementById('linhas');
-    let indice = {{ $proximoIndice }};
-    const taxasIva = @json(array_values($taxasIva));
-    const motivosIsencao = @json($motivosIsencao);
-    const tiposOperacaoAgt = @json($tiposOperacaoAgt);
-
-    function sincronizarMotivo(bloco) {
-        const taxa = Number(bloco.querySelector('.campo-taxa').value);
-        const campo = bloco.querySelector('.campo-motivo');
-        const select = campo.querySelector('select');
-        const isento = taxa === 0;
-        campo.hidden = !isento;
-        select.required = isento;
-        if (!isento) select.value = '';
-    }
-
-    function criarSelect(nome, opcoes, texto, classe) {
-        const label = document.createElement('label');
-        label.className = 'text-xs sm:col-span-6';
-        label.textContent = texto;
-        const select = document.createElement('select');
-        select.name = nome;
-        select.required = true;
-        select.className = classe + ' mt-1 w-full rounded-lg border-slate-300 dark:bg-zinc-800';
-        Object.entries(opcoes).forEach(([valor, descricao]) => {
-            const option = document.createElement('option');
-            option.value = valor;
-            option.textContent = descricao;
-            select.appendChild(option);
-        });
-        label.appendChild(select);
-        return label;
-    }
-
-    document.querySelectorAll('.linha-orcamento').forEach(bloco => {
-        bloco.querySelector('.campo-taxa').addEventListener('change', () => sincronizarMotivo(bloco));
-        sincronizarMotivo(bloco);
-    });
-
-    document.getElementById('adicionar-linha').addEventListener('click', () => {
-        if (lista.querySelectorAll('.linha-orcamento').length >= 100) return;
-        const bloco = document.createElement('div');
-        bloco.className = 'linha-orcamento grid grid-cols-1 gap-2 rounded-lg border border-slate-200 p-3 sm:grid-cols-12 dark:border-zinc-700';
-
-        const campos = [
-            ['descricao', 'text', 'Descrição', 'sm:col-span-5'],
-            ['quantidade', 'number', 'Qtd.', 'sm:col-span-2'],
-            ['preco_unitario', 'number', 'Preço unitário', 'sm:col-span-3']
-        ];
-        campos.forEach(([nome, tipo, placeholder, classe]) => {
-            const input = document.createElement('input');
-            input.name = 'linhas[' + indice + '][' + nome + ']';
-            input.type = tipo;
-            input.placeholder = placeholder;
-            input.required = true;
-            input.className = classe + ' rounded-lg border-slate-300 dark:bg-zinc-800';
-            if (nome === 'quantidade') { input.min = '0.001'; input.step = '0.001'; input.value = '1'; }
-            if (nome === 'preco_unitario') { input.min = '0'; input.step = '0.01'; }
-            bloco.appendChild(input);
-        });
-
-        const taxa = document.createElement('select');
-        taxa.name = 'linhas[' + indice + '][taxa_iva]';
-        taxa.className = 'campo-taxa rounded-lg border-slate-300 dark:bg-zinc-800 sm:col-span-2';
-        taxasIva.forEach(valor => {
-            const option = document.createElement('option');
-            option.value = valor;
-            option.textContent = valor + '% IVA';
-            if (Number(valor) === Number(@json($taxaPadrao))) option.selected = true;
-            taxa.appendChild(option);
-        });
-        bloco.appendChild(taxa);
-
-        const operacoes = {};
-        tiposOperacaoAgt.forEach(tipo => { operacoes[tipo] = tipo; });
-        const campoOperacao = criarSelect('linhas[' + indice + '][operation_type]', operacoes, 'Tipo de operação AGT', 'campo-operacao');
-        campoOperacao.querySelector('select').value = 'SG';
-        bloco.appendChild(campoOperacao);
-
-        const motivos = {'': 'Selecionar motivo'};
-        Object.entries(motivosIsencao).forEach(([codigo, motivo]) => { motivos[codigo] = codigo + ' — ' + (motivo.mencao || codigo); });
-        const campoMotivo = criarSelect('linhas[' + indice + '][motivo_isencao]', motivos, 'Motivo de isenção (obrigatório para IVA 0%)', 'campo-motivo-select');
-        campoMotivo.classList.add('campo-motivo');
-        campoMotivo.hidden = true;
-        campoMotivo.querySelector('select').required = false;
-        bloco.appendChild(campoMotivo);
-
-        const remover = document.createElement('button');
-        remover.type = 'button';
-        remover.textContent = 'Remover linha';
-        remover.className = 'text-left text-sm text-red-600 sm:col-span-12';
-        remover.addEventListener('click', () => bloco.remove());
-        bloco.appendChild(remover);
-
-        lista.appendChild(bloco);
-        taxa.addEventListener('change', () => sincronizarMotivo(bloco));
-        sincronizarMotivo(bloco);
-        indice++;
-    });
-})();
-</script>
-@endpush
 @endsection

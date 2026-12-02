@@ -28,7 +28,7 @@
         </div>
 
         <form method="POST" action="{{ route('faturacao.recibos.guardar') }}" class="mt-6 space-y-5"
-              onsubmit="return confirm('Emitir este recibo? Depois de emitido não pode ser alterado nem apagado.');">
+              data-confirmacao="Emitir este recibo? Depois de emitido não pode ser alterado nem apagado.">
             @csrf
             <input type="hidden" name="fatura_id" value="{{ $fatura->id }}">
 

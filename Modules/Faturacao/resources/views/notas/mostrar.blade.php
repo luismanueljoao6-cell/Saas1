@@ -102,7 +102,7 @@
 
             <div class="mt-4 flex items-center justify-end border-t border-slate-200 pt-4 text-sm">
                 <form method="POST" action="{{ route('faturacao.notas.eliminar', $nota->id) }}"
-                      onsubmit="return confirm('Eliminar este rascunho? Esta ação não pode ser desfeita.');">
+                      data-confirmacao="Eliminar este rascunho? Esta ação não pode ser desfeita.">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="font-medium text-red-600 hover:text-red-500">Eliminar rascunho</button>

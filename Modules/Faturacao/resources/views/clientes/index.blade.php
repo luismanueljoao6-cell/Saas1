@@ -21,13 +21,14 @@
             </div>
         @endif
 
-        <div x-data="{ aFormulario: false }" class="mt-4">
-            <button type="button" @click="aFormulario = !aFormulario"
+        <div class="mt-4" data-faturacao-clientes>
+            <button type="button" data-acao="alternar-formulario-cliente"
+                    aria-controls="formulario-novo-cliente" aria-expanded="false"
                     class="text-sm font-medium text-indigo-600 hover:text-indigo-500">
-                <span x-text="aFormulario ? '− Fechar' : '+ Novo cliente'"></span>
+                <span data-rotulo-formulario-cliente>+ Novo cliente</span>
             </button>
 
-            <form x-show="aFormulario" x-cloak method="POST" action="{{ route('faturacao.clientes.store') }}"
+            <form id="formulario-novo-cliente" hidden method="POST" action="{{ route('faturacao.clientes.store') }}"
                   class="mt-3 grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-2 dark:bg-zinc-900 dark:border-zinc-800">
                 @csrf
                 <input name="nome" placeholder="Nome" required class="rounded-md border border-slate-300 px-3 py-2 text-sm sm:col-span-2 dark:border-zinc-700">

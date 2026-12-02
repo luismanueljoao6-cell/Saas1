@@ -85,6 +85,12 @@ function inicializarSelecaoServicos() {
 
 document.addEventListener('click', (evento) => {
     if (!(evento.target instanceof Element)) return;
+    const imprimirProforma = evento.target.closest('[data-acao="imprimir-proforma"]');
+    if (imprimirProforma) window.print();
+
+    const removerLinhaOrcamento = evento.target.closest('[data-acao="remover-linha-orcamento"]');
+    if (removerLinhaOrcamento) removerLinhaOrcamento.closest('.linha-orcamento')?.remove();
+
     const botaoTema = evento.target.closest('[data-acao="alternar-tema"]');
     if (botaoTema) alternarTema();
 
@@ -124,3 +130,424 @@ document.addEventListener('submit', (evento) => {
 inicializarMenuCore();
 inicializarSelecaoServicos();
 inicializarConvitesCore();
+
+
+function inicializarFormulariosOrcamento() {
+    document.querySelectorAll('[data-faturacao-orcamento]').forEach((raiz) => {
+        const lista = raiz.querySelector('#linhas');
+        const botaoAdicionar = raiz.querySelector('#adicionar-linha');
+        if (!lista || !botaoAdicionar) return;
+
+        let config;
+        try { config = JSON.parse(raiz.dataset.config || '{}'); } catch { return; }
+        let indice = Number(config.indiceInicial ?? lista.querySelectorAll('.linha-orcamento, .grid').length);
+        const taxas = config.taxasIva || [];
+        const motivos = config.motivosIsencao || {};
+        const tipos = config.tiposOperacaoAgt || [];
+
+        const sincronizarMotivo = (bloco) => {
+            const taxa = bloco.querySelector('.campo-taxa');
+            const campo = bloco.querySelector('.campo-motivo');
+            const select = campo?.querySelector('select');
+            if (!taxa || !campo || !select) return;
+            const isento = Number(taxa.value) === 0;
+            campo.hidden = !isento;
+            select.required = isento;
+            if (!isento) select.value = '';
+        };
+
+        lista.querySelectorAll('.linha-orcamento, .grid').forEach((bloco) => {
+            const taxa = bloco.querySelector('.campo-taxa');
+            if (!taxa) return;
+            taxa.addEventListener('change', () => sincronizarMotivo(bloco));
+            sincronizarMotivo(bloco);
+        });
+
+        botaoAdicionar.addEventListener('click', () => {
+            if (lista.querySelectorAll('.linha-orcamento, .grid').length >= 100) return;
+            const bloco = document.createElement('div');
+            bloco.className = 'linha-orcamento grid grid-cols-1 gap-2 rounded-lg border border-slate-200 p-3 sm:grid-cols-12 dark:border-zinc-700';
+
+            const campo = (nome, tipo, placeholder, classe) => {
+                const el = document.createElement('input');
+                el.name = 'linhas[' + indice + '][' + nome + ']';
+                el.type = tipo;
+                el.placeholder = placeholder;
+                el.className = classe + ' rounded-lg border-slate-300 dark:bg-zinc-800';
+                el.required = true;
+                if (nome === 'quantidade') { el.min = '0.001'; el.step = '0.001'; el.value = '1'; }
+                if (nome === 'preco_unitario') { el.min = '0'; el.step = '0.01'; }
+                return el;
+            };
+            bloco.append(
+                campo('descricao', 'text', 'Descrição', 'sm:col-span-5'),
+                campo('quantidade', 'number', 'Qtd.', 'sm:col-span-2'),
+                campo('preco_unitario', 'number', 'Preço unitário', 'sm:col-span-3')
+            );
+
+            const taxa = document.createElement('select');
+            taxa.name = 'linhas[' + indice + '][taxa_iva]';
+            taxa.className = 'campo-taxa sm:col-span-2 rounded-lg border-slate-300 dark:bg-zinc-800';
+            taxas.forEach((valor) => {
+                const opcao = document.createElement('option');
+                opcao.value = valor;
+                opcao.textContent = valor + '% IVA';
+                if (Number(valor) === Number(config.taxaPadrao)) opcao.selected = true;
+                taxa.appendChild(opcao);
+            });
+            bloco.appendChild(taxa);
+
+            const operacao = document.createElement('input');
+            operacao.type = 'hidden';
+            operacao.name = 'linhas[' + indice + '][operation_type]';
+            operacao.value = 'SG';
+            bloco.appendChild(operacao);
+
+            if (tipos.length) {
+                const label = document.createElement('label');
+                label.className = 'text-xs sm:col-span-6';
+                label.textContent = 'Tipo de operação AGT';
+                const select = document.createElement('select');
+                select.name = operacao.name;
+                select.required = true;
+                select.className = 'campo-operacao mt-1 w-full rounded-lg border-slate-300 dark:bg-zinc-800';
+                tipos.forEach((tipo) => {
+                    const option = document.createElement('option');
+                    option.value = tipo;
+                    option.textContent = tipo;
+                    select.appendChild(option);
+                });
+                select.value = 'SG';
+                label.appendChild(select);
+                bloco.appendChild(label);
+                operacao.remove();
+            }
+
+            const labelMotivo = document.createElement('label');
+            labelMotivo.className = 'campo-motivo text-xs sm:col-span-6';
+            labelMotivo.hidden = true;
+            labelMotivo.textContent = 'Motivo de isenção (obrigatório para IVA 0%)';
+            const selectMotivo = document.createElement('select');
+            selectMotivo.name = 'linhas[' + indice + '][motivo_isencao]';
+            selectMotivo.className = 'mt-1 w-full rounded-lg border-slate-300 dark:bg-zinc-800';
+            const vazio = document.createElement('option');
+            vazio.value = '';
+            vazio.textContent = 'Selecionar motivo';
+            selectMotivo.appendChild(vazio);
+            Object.entries(motivos).forEach(([codigo, valor]) => {
+                const option = document.createElement('option');
+                option.value = codigo;
+                option.textContent = codigo + ' — ' + (typeof valor === 'string' ? valor : (valor.mencao || codigo));
+                selectMotivo.appendChild(option);
+            });
+            labelMotivo.appendChild(selectMotivo);
+            bloco.appendChild(labelMotivo);
+
+            const remover = document.createElement('button');
+            remover.type = 'button';
+            remover.dataset.acao = 'remover-linha-orcamento';
+            remover.className = 'text-left text-sm text-red-600 sm:col-span-12';
+            remover.textContent = 'Remover linha';
+            bloco.appendChild(remover);
+
+            taxa.addEventListener('change', () => sincronizarMotivo(bloco));
+            sincronizarMotivo(bloco);
+            lista.appendChild(bloco);
+            indice++;
+        });
+    });
+}
+inicializarFormulariosOrcamento();
+
+
+function inicializarFormularioNota() {
+    document.querySelectorAll('[data-faturacao-nota]').forEach((raiz) => {
+        const formulario = raiz.querySelector('[data-nota-form]');
+        const lista = raiz.querySelector('[data-nota-linhas]');
+        const botaoAdicionar = raiz.querySelector('[data-acao="adicionar-linha-nota"]');
+        if (!formulario || !lista) return;
+
+        const credito = raiz.dataset.credito === 'true';
+        const comTaxa = raiz.dataset.comTaxa === 'true';
+        let indice = [...lista.querySelectorAll('[data-nota-linha]')]
+            .reduce((maior, linha) => Math.max(maior, Number(linha.dataset.indice) || 0), -1) + 1;
+
+        const formatar = (valor) => (Number(valor) || 0).toLocaleString('pt-PT', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        }) + ' AOA';
+
+        const atualizarTotais = () => {
+            let subtotal = 0;
+            let iva = 0;
+            lista.querySelectorAll('[data-nota-linha]').forEach((linha) => {
+                const quantidade = Number(linha.querySelector('[name$="[quantidade]"]')?.value) || 0;
+                const preco = Number(linha.querySelector('[name$="[preco_unitario]"]')?.value) || 0;
+                const taxa = Number(linha.querySelector('[name$="[taxa_iva]"]')?.value) || 0;
+                const base = quantidade * preco;
+                subtotal += base;
+                iva += base * (taxa / 100);
+            });
+            const campoSubtotal = raiz.querySelector('[data-total-subtotal]');
+            const campoIva = raiz.querySelector('[data-total-iva]');
+            const campoTotal = raiz.querySelector('[data-total-geral]');
+            if (campoSubtotal) campoSubtotal.textContent = formatar(subtotal);
+            if (campoIva) campoIva.textContent = formatar(iva);
+            if (campoTotal) campoTotal.textContent = formatar(subtotal + (comTaxa ? iva : 0));
+        };
+
+        const criarCampo = (tipo, nome, valor, placeholder, classe, atributos = {}) => {
+            const campo = document.createElement('input');
+            campo.type = tipo;
+            campo.name = 'linhas[' + indice + '][' + nome + ']';
+            campo.value = valor;
+            campo.placeholder = placeholder;
+            campo.className = classe;
+            Object.entries(atributos).forEach(([chave, atributo]) => {
+                campo.setAttribute(chave, String(atributo));
+            });
+            return campo;
+        };
+
+        const adicionarLinha = () => {
+            if (credito || lista.querySelectorAll('[data-nota-linha]').length >= 100) return;
+            const linha = document.createElement('div');
+            linha.className = 'grid grid-cols-12 gap-2 rounded-md border border-slate-200 p-2';
+            linha.dataset.notaLinha = '';
+            linha.dataset.indice = String(indice);
+
+            linha.append(
+                criarCampo('text', 'descricao', '', 'Descrição', 'col-span-12 sm:col-span-5 rounded-md border border-slate-300 px-2 py-1.5 text-sm', { required: true }),
+                criarCampo('number', 'quantidade', '1', 'Qtd', 'col-span-4 sm:col-span-2 rounded-md border border-slate-300 px-2 py-1.5 text-sm', { required: true, min: '0.001', step: '0.001' }),
+                criarCampo('number', 'preco_unitario', '0', 'Preço', 'col-span-4 sm:col-span-2 rounded-md border border-slate-300 px-2 py-1.5 text-sm', { required: true, min: '0', step: '0.01' }),
+                criarCampo('hidden', 'produto_id', '', '', ''),
+                criarCampo('hidden', 'motivo_isencao', '', '', '')
+            );
+
+            if (comTaxa) {
+                linha.insertBefore(
+                    criarCampo('number', 'taxa_iva', '0', 'IVA %', 'col-span-3 sm:col-span-2 rounded-md border border-slate-300 px-2 py-1.5 text-sm', { min: '0', max: '100', step: '0.01' }),
+                    linha.children[3]
+                );
+            }
+
+            const remover = document.createElement('button');
+            remover.type = 'button';
+            remover.dataset.acao = 'remover-linha-nota';
+            remover.className = 'col-span-1 text-red-500 hover:text-red-700';
+            remover.title = 'Remover';
+            remover.textContent = '✕';
+            linha.appendChild(remover);
+            lista.appendChild(linha);
+            indice++;
+            atualizarTotais();
+        };
+
+        botaoAdicionar?.addEventListener('click', adicionarLinha);
+
+        raiz.addEventListener('click', (evento) => {
+            if (!(evento.target instanceof Element)) return;
+            const remover = evento.target.closest('[data-acao="remover-linha-nota"]');
+            if (!remover || !raiz.contains(remover)) return;
+            remover.closest('[data-nota-linha]')?.remove();
+            atualizarTotais();
+        });
+
+        raiz.addEventListener('input', (evento) => {
+            if (evento.target instanceof HTMLInputElement && evento.target.closest('[data-nota-linha]')) {
+                atualizarTotais();
+            }
+        });
+
+        // Os valores finais são sempre calculados no servidor.
+        atualizarTotais();
+    });
+}
+
+inicializarFormularioNota();
+
+
+function inicializarFormularioFatura() {
+    document.querySelectorAll('[data-faturacao-fatura]').forEach((raiz) => {
+        const formulario = raiz.querySelector('[data-fatura-form]');
+        const lista = raiz.querySelector('[data-fatura-linhas]');
+        const modelo = raiz.querySelector('template[data-fatura-template]');
+        const botaoAdicionar = raiz.querySelector('[data-acao="adicionar-linha-fatura"]');
+        if (!formulario || !lista || !modelo || !botaoAdicionar) return;
+
+        const taxaPadrao = Number(raiz.dataset.taxaPadrao) || 0;
+        const aceitaIsencao = raiz.dataset.aceitaIsencao === 'true';
+        let indice = [...lista.querySelectorAll('[data-fatura-linha]')]
+            .reduce((maior, linha) => Math.max(maior, Number(linha.dataset.indice) || 0), -1) + 1;
+
+        const formatar = (valor) => (Number(valor) || 0).toLocaleString('pt-PT', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        }) + ' AOA';
+
+        const campo = (linha, nome) => linha.querySelector('[name$="[' + nome + ']"]');
+        const sincronizarMotivo = (linha) => {
+            const taxa = campo(linha, 'taxa_iva');
+            const grupo = linha.querySelector('[data-fatura-motivo]');
+            const select = grupo?.querySelector('select');
+            if (!taxa || !grupo || !select) return;
+
+            const isento = Number(taxa.value) === 0;
+            grupo.hidden = !isento;
+            select.disabled = !isento;
+            select.required = isento && aceitaIsencao;
+            if (!isento) select.value = '';
+        };
+
+        const atualizarTotais = () => {
+            let subtotal = 0;
+            let descontos = 0;
+            let iva = 0;
+
+            lista.querySelectorAll('[data-fatura-linha]').forEach((linha) => {
+                const quantidade = Number(campo(linha, 'quantidade')?.value) || 0;
+                const precoFinal = Number(campo(linha, 'preco_unitario')?.value) || 0;
+                const valorBase = campo(linha, 'preco_unitario_base')?.value;
+                const precoBase = valorBase === '' || valorBase === null || valorBase === undefined
+                    ? precoFinal
+                    : (Number(valorBase) || 0);
+                const taxa = Number(campo(linha, 'taxa_iva')?.value) || 0;
+                const base = quantidade * precoFinal;
+
+                subtotal += base;
+                descontos += Math.max(0, precoBase - precoFinal) * quantidade;
+                iva += base * (taxa / 100);
+                sincronizarMotivo(linha);
+            });
+
+            const totalSubtotal = raiz.querySelector('[data-fatura-total-subtotal]');
+            const totalDescontos = raiz.querySelector('[data-fatura-total-descontos]');
+            const totalIva = raiz.querySelector('[data-fatura-total-iva]');
+            const totalGeral = raiz.querySelector('[data-fatura-total-geral]');
+            if (totalSubtotal) totalSubtotal.textContent = formatar(subtotal);
+            if (totalDescontos) totalDescontos.textContent = formatar(descontos);
+            if (totalIva) totalIva.textContent = formatar(iva);
+            if (totalGeral) totalGeral.textContent = formatar(subtotal + iva);
+
+            const submeter = formulario.querySelector('[data-fatura-submeter]');
+            if (submeter) submeter.disabled = lista.querySelectorAll('[data-fatura-linha]').length === 0;
+        };
+
+        const adicionarLinha = () => {
+            if (lista.querySelectorAll('[data-fatura-linha]').length >= 100) return;
+            const fragmento = modelo.content.cloneNode(true);
+            const linha = fragmento.querySelector('[data-fatura-linha]');
+            if (!linha) return;
+
+            linha.dataset.indice = String(indice);
+            linha.querySelectorAll('[name]').forEach((elemento) => {
+                elemento.name = elemento.name.replaceAll('__INDICE__', String(indice));
+            });
+
+            const taxa = campo(linha, 'taxa_iva');
+            if (taxa) taxa.value = String(taxaPadrao);
+            const operacao = campo(linha, 'operation_type');
+            if (operacao) operacao.value = 'SG';
+
+            lista.appendChild(fragmento);
+            indice++;
+            atualizarTotais();
+        };
+
+        botaoAdicionar.addEventListener('click', adicionarLinha);
+
+        raiz.addEventListener('click', (evento) => {
+            if (!(evento.target instanceof Element)) return;
+            const remover = evento.target.closest('[data-acao="remover-linha-fatura"]');
+            if (!remover || !raiz.contains(remover)) return;
+            remover.closest('[data-fatura-linha]')?.remove();
+            atualizarTotais();
+        });
+
+        raiz.addEventListener('input', (evento) => {
+            if (evento.target instanceof HTMLInputElement && evento.target.closest('[data-fatura-linha]')) {
+                atualizarTotais();
+            }
+        });
+
+        raiz.addEventListener('change', (evento) => {
+            if (evento.target instanceof HTMLSelectElement || evento.target instanceof HTMLInputElement) {
+                if (evento.target.closest('[data-fatura-linha]')) atualizarTotais();
+            }
+        });
+
+        // A pré-visualização não substitui os cálculos e validações fiscais do servidor.
+        atualizarTotais();
+    });
+}
+
+inicializarFormularioFatura();
+
+
+function inicializarFormularioCliente() {
+    document.querySelectorAll('[data-faturacao-clientes]').forEach((raiz) => {
+        const botao = raiz.querySelector('[data-acao="alternar-formulario-cliente"]');
+        const formulario = raiz.querySelector('#formulario-novo-cliente');
+        const rotulo = raiz.querySelector('[data-rotulo-formulario-cliente]');
+        if (!botao || !formulario || !rotulo) return;
+
+        const definirAberto = (aberto) => {
+            formulario.hidden = !aberto;
+            botao.setAttribute('aria-expanded', String(aberto));
+            rotulo.textContent = aberto ? '− Fechar' : '+ Novo cliente';
+        };
+
+        botao.addEventListener('click', () => definirAberto(formulario.hidden));
+    });
+}
+
+inicializarFormularioCliente();
+
+
+function inicializarFormularioCompra() {
+    document.querySelectorAll('[data-form-compra]').forEach((formulario) => {
+        formulario.addEventListener('change', (evento) => {
+            const checkbox = evento.target;
+            if (!(checkbox instanceof HTMLInputElement) || !checkbox.matches('[data-linha-toggle]')) return;
+
+            const linha = checkbox.closest('[data-compra-linha]');
+            if (!linha) return;
+
+            linha.querySelectorAll('input:not([type="checkbox"])').forEach((campo) => {
+                campo.disabled = !checkbox.checked;
+            });
+        });
+
+        // Mantém os campos não selecionados fora do envio, inclusive após repor o formulário.
+        formulario.querySelectorAll('[data-linha-toggle]').forEach((checkbox) => {
+            const linha = checkbox.closest('[data-compra-linha]');
+            if (!linha) return;
+            linha.querySelectorAll('input:not([type="checkbox"])').forEach((campo) => {
+                campo.disabled = !checkbox.checked;
+            });
+        });
+    });
+}
+
+function inicializarConfirmacoesFaturacao() {
+    document.addEventListener('submit', (evento) => {
+        if (!(evento.target instanceof HTMLFormElement)) return;
+        const mensagem = evento.target.dataset.confirmacao;
+        if (mensagem && !window.confirm(mensagem)) evento.preventDefault();
+    }, true);
+
+    document.addEventListener('click', (evento) => {
+        if (!(evento.target instanceof Element)) return;
+        const botao = evento.target.closest('button[data-confirmacao]');
+        if (!botao) return;
+
+        const mensagem = botao.dataset.confirmacao;
+        if (mensagem && !window.confirm(mensagem)) {
+            evento.preventDefault();
+            evento.stopImmediatePropagation();
+        }
+    }, true);
+}
+
+inicializarFormularioCompra();
+inicializarConfirmacoesFaturacao();

@@ -552,4 +552,14 @@ class CompraFornecedorTest extends TestCase
             'quantidade' => '2.000',
         ]);
     }
+
+    public function test_formulario_de_compra_usa_layout_core_e_nao_tem_script_inline(): void
+    {
+        $this->actingAs($this->utilizador)
+            ->get(route('faturacao.compras.criar'))
+            ->assertOk()
+            ->assertSee('data-form-compra')
+            ->assertDontSee("document.querySelectorAll('[data-linha-toggle]')")
+            ->assertDontSee('onchange=');
+    }
 }

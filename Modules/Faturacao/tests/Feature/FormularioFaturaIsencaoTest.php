@@ -110,6 +110,11 @@ class FormularioFaturaIsencaoTest extends TestCase
     {
         $this->actingAs($this->admin)->get(route('faturacao.faturas.criar'))
             ->assertOk()
+            ->assertSee('data-faturacao-fatura')
+            ->assertDontSee('x-data')
+            ->assertDontSee('x-for')
+            ->assertDontSee('x-model')
+            ->assertDontSee('x-show')
             ->assertSee('Motivo de isenção (Anexo 6.4 AGT)')
             ->assertSee('M13')
             ->assertSee('M24')
@@ -131,7 +136,12 @@ class FormularioFaturaIsencaoTest extends TestCase
 
         $this->actingAs($this->admin)->get(route('faturacao.faturas.editar', $fatura->id))
             ->assertOk()
-            ->assertSee('\u0022motivo_isencao\u0022:\u0022M13\u0022', false); // @js() escapa as aspas como \u0022
+            ->assertSee('data-faturacao-fatura')
+            ->assertSee('data-fatura-linha')
+            ->assertSee('value="M13"', false)
+            ->assertDontSee('x-data')
+            ->assertDontSee('x-for')
+            ->assertDontSee('x-model');
     }
 
     public function test_atualizar_o_rascunho_guarda_o_novo_motivo_de_isencao(): void

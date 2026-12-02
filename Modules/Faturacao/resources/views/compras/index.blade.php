@@ -1,6 +1,6 @@
-@extends('layouts.app')
+@extends('core::layouts.app')
 
-@section('content')
+@section('conteudo')
 <div class="mx-auto max-w-7xl space-y-5 px-4 py-6">
     <div class="flex flex-wrap items-center justify-between gap-3"><div><h1 class="text-2xl font-bold text-slate-900 dark:text-zinc-100">Compras</h1><p class="text-sm text-slate-500">Regista documentos de fornecedores e acompanha a receção de mercadorias.</p></div><div class="flex gap-2"><a href="{{ route('faturacao.fornecedores.index') }}" class="rounded-md border px-4 py-2 text-sm">Fornecedores</a><a href="{{ route('faturacao.compras.criar') }}" class="rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white">Nova compra</a></div></div>
     @if (session('sucesso'))<div class="rounded-md bg-emerald-50 p-3 text-sm text-emerald-700">{{ session('sucesso') }}</div>@endif

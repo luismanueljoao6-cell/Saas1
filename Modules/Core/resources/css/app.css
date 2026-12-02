@@ -6,6 +6,7 @@
  * são incluídas no CSS final (escrito para Tailwind CSS 4.x).
  */
 @source "../views/**/*.blade.php";
+@source "../../../Faturacao/resources/views/**/*.blade.php";
 
 /* Cada módulo compila o seu próprio CSS (ver vite.config.js na raiz do
    projeto) para que, por exemplo, o CSS do Estúdio de Música não seja
@@ -77,4 +78,16 @@
 .dark .core-progresso,
 .dark .core-progresso::-webkit-progress-bar {
     background-color: #27272a;
+}
+
+/* Impressão de proformas: regras fora do HTML para cumprir a CSP. */
+@media print {
+    @page {
+        size: A4;
+        margin: 15mm;
+    }
+
+    body {
+        background: #fff !important;
+    }
 }

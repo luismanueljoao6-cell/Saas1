@@ -3,7 +3,20 @@
 @section('titulo', $tipo === 'credito' ? 'Nova nota de crédito' : 'Nova nota de débito')
 
 @section('conteudo')
-    <div class="w-full max-w-3xl" x-data="novaNota(@js($linhasIniciais), @js($tipo === 'credito'), @js($taxaNaInterface), @js($motivosIsencao))">
+    @php
+        $linhasParaMostrar = $linhasIniciais !== [] ? $linhasIniciais : [[
+            'produto_id' => null,
+            'descricao' => '',
+            'quantidade' => 1,
+            'preco_unitario' => 0,
+            'taxa_iva' => 0,
+            'motivo_isencao' => '',
+        ]];
+    @endphp
+    <div class="w-full max-w-3xl"
+         data-faturacao-nota
+         data-credito="{{ $tipo === 'credito' ? 'true' : 'false' }}"
+         data-com-taxa="{{ $taxaNaInterface ? 'true' : 'false' }}">
         <h1 class="text-xl font-semibold text-slate-900">{{ $tipo === 'credito' ? 'Nova nota de crédito' : 'Nova nota de débito' }}</h1>
         <p class="mt-1 text-sm text-slate-500">
             @if ($tipo === 'credito')
@@ -23,7 +36,7 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route('faturacao.notas.guardar') }}" class="mt-6 space-y-6">
+        <form method="POST" action="{{ route('faturacao.notas.guardar') }}" class="mt-6 space-y-6" data-nota-form>
             @csrf
             <input type="hidden" name="tipo" value="{{ $tipo }}">
 
@@ -54,84 +67,48 @@
             <div>
                 <div class="flex items-center justify-between">
                     <label class="block text-sm font-medium text-slate-700">Linhas</label>
-                    <button type="button" x-show="!credito" @click="adicionarLinha()" class="text-sm font-medium text-indigo-600 hover:text-indigo-500">+ Linha</button>
+                    @if ($tipo === 'debito')
+                        <button type="button" data-acao="adicionar-linha-nota" class="text-sm font-medium text-indigo-600 hover:text-indigo-500">+ Linha</button>
+                    @endif
                 </div>
 
-                <div class="mt-2 space-y-2">
-                    <template x-for="(linha, indice) in linhas" :key="indice">
-                        <div class="grid grid-cols-12 gap-2 rounded-md border border-slate-200 p-2">
-                            <input type="text" :name="`linhas[${indice}][descricao]`" x-model="linha.descricao" placeholder="Descrição" required
+                <div class="mt-2 space-y-2" data-nota-linhas>
+                    @foreach ($linhasParaMostrar as $indice => $linha)
+                        <div class="grid grid-cols-12 gap-2 rounded-md border border-slate-200 p-2" data-nota-linha data-indice="{{ $indice }}">
+                            <input type="text" name="linhas[{{ $indice }}][descricao]" value="{{ $linha['descricao'] ?? '' }}" placeholder="Descrição" required
                                    class="col-span-12 sm:col-span-5 rounded-md border border-slate-300 px-2 py-1.5 text-sm">
-                            <input type="number" step="0.001" min="0.001" :name="`linhas[${indice}][quantidade]`" x-model.number="linha.quantidade" placeholder="Qtd"
+                            <input type="number" step="0.001" min="0.001" name="linhas[{{ $indice }}][quantidade]" value="{{ $linha['quantidade'] ?? 1 }}" placeholder="Qtd" required
                                    class="col-span-4 sm:col-span-2 rounded-md border border-slate-300 px-2 py-1.5 text-sm">
-                            <input type="number" step="0.01" min="0" :name="`linhas[${indice}][preco_unitario]`" x-model.number="linha.preco_unitario" placeholder="Preço"
+                            <input type="number" step="0.01" min="0" name="linhas[{{ $indice }}][preco_unitario]" value="{{ $linha['preco_unitario'] ?? 0 }}" placeholder="Preço" required
                                    class="col-span-4 sm:col-span-2 rounded-md border border-slate-300 px-2 py-1.5 text-sm">
-                            <template x-if="comTaxa">
-                                {{-- Na nota de crédito a taxa é a da fatura: só leitura (segue no pedido). --}}
-                                <input type="number" step="0.01" min="0" max="100" :name="`linhas[${indice}][taxa_iva]`" x-model.number="linha.taxa_iva" placeholder="IVA %"
-                                       :readonly="credito" :class="credito ? 'bg-slate-100 text-slate-500' : ''"
-                                       class="col-span-3 sm:col-span-2 rounded-md border border-slate-300 px-2 py-1.5 text-sm">
-                            </template>
-                            <input type="hidden" :name="`linhas[${indice}][produto_id]`" :value="linha.produto_id ?? ''">
-                            <input type="hidden" :name="`linhas[${indice}][motivo_isencao]`" :value="linha.motivo_isencao ?? ''">
-                            <p x-show="credito && linha.motivo_isencao" x-text="rotuloMotivo(linha.motivo_isencao)" class="col-span-12 text-xs text-slate-500"></p>
-                            <button type="button" @click="removerLinha(indice)" class="col-span-1 text-red-500 hover:text-red-700" title="Remover">✕</button>
+                            @if ($taxaNaInterface)
+                                <input type="number" step="0.01" min="0" max="100" name="linhas[{{ $indice }}][taxa_iva]" value="{{ $linha['taxa_iva'] ?? 0 }}" placeholder="IVA %"
+                                       @readonly($tipo === 'credito')
+                                       @class(['col-span-3 sm:col-span-2 rounded-md border border-slate-300 px-2 py-1.5 text-sm', 'bg-slate-100 text-slate-500' => $tipo === 'credito'])>
+                            @endif
+                            <input type="hidden" name="linhas[{{ $indice }}][produto_id]" value="{{ $linha['produto_id'] ?? '' }}">
+                            <input type="hidden" name="linhas[{{ $indice }}][motivo_isencao]" value="{{ $linha['motivo_isencao'] ?? '' }}">
+                            @if ($tipo === 'credito' && !empty($linha['motivo_isencao']))
+                                <p class="col-span-12 text-xs text-slate-500">{{ $motivosIsencao[$linha['motivo_isencao']] ?? $linha['motivo_isencao'] }}</p>
+                            @endif
+                            <button type="button" data-acao="remover-linha-nota" class="col-span-1 text-red-500 hover:text-red-700" title="Remover">✕</button>
                         </div>
-                    </template>
+                    @endforeach
                 </div>
             </div>
 
-            <div class="rounded-md bg-slate-50 border border-slate-200 p-4 text-sm">
-                <div class="flex justify-between"><span>Subtotal</span><span x-text="formatar(totalSemIva())"></span></div>
-                <div class="flex justify-between" x-show="comTaxa"><span>IVA</span><span x-text="formatar(totalIva())"></span></div>
-                <div class="mt-1 flex justify-between border-t border-slate-200 pt-1 font-semibold"><span>Total</span><span x-text="formatar(totalGeral())"></span></div>
+            <div class="rounded-md bg-slate-50 border border-slate-200 p-4 text-sm" data-nota-totais>
+                <div class="flex justify-between"><span>Subtotal</span><span data-total-subtotal>0,00 AOA</span></div>
+                @if ($taxaNaInterface)
+                    <div class="flex justify-between"><span>IVA</span><span data-total-iva>0,00 AOA</span></div>
+                @endif
+                <div class="mt-1 flex justify-between border-t border-slate-200 pt-1 font-semibold"><span>Total</span><span data-total-geral>0,00 AOA</span></div>
                 <p class="mt-2 text-xs text-slate-500">Valores só para conferência: quem calcula e grava é sempre o servidor.</p>
             </div>
 
-            <button type="submit" :disabled="linhas.length === 0"
-                    class="w-full rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:opacity-50">
+            <button type="submit" class="w-full rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500">
                 Guardar rascunho
             </button>
         </form>
     </div>
-
-    <script>
-        function novaNota(linhasIniciais = [], credito = false, comTaxa = false, motivosIsencao = {}) {
-            const vazia = () => ({ descricao: '', quantidade: 1, preco_unitario: 0, taxa_iva: 0, motivo_isencao: '' });
-
-            return {
-                credito,
-                comTaxa,
-                motivosIsencao,
-                rotuloMotivo(codigo) {
-                    return this.motivosIsencao[codigo] ?? codigo;
-                },
-                linhas: linhasIniciais.length > 0 ? linhasIniciais : [vazia()],
-                adicionarLinha() {
-                    this.linhas.push(vazia());
-                },
-                removerLinha(indice) {
-                    this.linhas.splice(indice, 1);
-                },
-                totalSemIva() {
-                    return this.linhas.reduce((soma, l) => soma + (Number(l.quantidade) || 0) * (Number(l.preco_unitario) || 0), 0);
-                },
-                totalIva() {
-                    if (!this.comTaxa) {
-                        return 0;
-                    }
-                    return this.linhas.reduce((soma, l) => {
-                        const base = (Number(l.quantidade) || 0) * (Number(l.preco_unitario) || 0);
-                        return soma + base * ((Number(l.taxa_iva) || 0) / 100);
-                    }, 0);
-                },
-                totalGeral() {
-                    return this.totalSemIva() + this.totalIva();
-                },
-                formatar(valor) {
-                    return valor.toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' AOA';
-                },
-            };
-        }
-    </script>
 @endsection
