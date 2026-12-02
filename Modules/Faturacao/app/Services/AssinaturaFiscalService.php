@@ -34,6 +34,10 @@ class AssinaturaFiscalService
         DateTimeInterface $dataHoraSistema,
         ?string $hashAnterior,
     ): void {
+        // A validação é central e cobre FT/FA, NC/ND e recibos sem depender
+        // do controller ou do módulo chamador.
+        ConfiguracaoFiscalEmpresa::garantirRegimeGeral($documento->getEmpresaId());
+
         $documento->prepararParaEmissao($numeroSequencial, $numeroDocumento, $dataHoraSistema, $hashAnterior);
 
         // Congela NIF, nome e país do cliente no documento antes de construir o objecto assinado.
