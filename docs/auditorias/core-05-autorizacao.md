@@ -82,6 +82,17 @@ Efeito visível: o super admin deixa de ver "Serviços" e "Utilizadores" no menu
 
 **Passo 3b (concluído em 2026-12-02):** no único ambiente ativo, `core:permissoes-sincronizar` reportou `Empresas sincronizadas: 1. Falhas: 0.` e `core:permissoes-verificar` confirmou `Todas as 1 empresas têm as permissões do Core no papel Administrador.` Esta PR remove o fallback; os testes cobrem Administrador sem permissões (403) e Administrador provisionado (acesso mantido).
 
+## Atualização (2026-12-02) — proteção de segurança da conta
+
+- A permissão `core.utilizadores.2fa.repor` foi separada de `core.utilizadores.gerir`.
+  A gestão operacional pode ativar/desativar utilizadores; repor os fatores de autenticação
+  de outra conta fica reservado a Administrador.
+- A nova capacidade é incluída em `PapeisCore::PERMISSOES` e no provisionamento aditivo.
+  A rota, a Policy e a revalidação dentro da transação usam a mesma capacidade.
+- Testes cobrem Gestor sem autorização de reposição e Administrador provisionado com acesso.
+- A alteração exige sincronização aditiva das permissões nas empresas existentes após integração:
+  `php artisan core:permissoes-sincronizar`, seguida de `php artisan core:permissoes-verificar`.
+
 ## Atualização (2026-12-01)
 
 - #123 (integrado): a verificação de permissões passou a usar a equipa Spatie da empresa.
