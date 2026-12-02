@@ -165,4 +165,28 @@ class IsolamentoEPermissoesFaturacaoTest extends TestCase
 
         $this->actingAs($misto)->get(route('faturacao.clientes.index'))->assertOk();
     }
+
+    public function test_utilizador_comum_acede_as_areas_correntes_mas_nao_as_operacoes_de_administrador(): void
+    {
+        $utilizador = $this->criarUtilizador($this->empresaA, 'utilizador@a.ao', null);
+
+        foreach ([
+            'faturacao.clientes.index',
+            'faturacao.produtos.index',
+            'faturacao.faturas.index',
+            'faturacao.orcamentos.index',
+        ] as $rota) {
+            $this->actingAs($utilizador)->get(route($rota))->assertOk();
+        }
+
+        foreach ([
+            'faturacao.fornecedores.index',
+            'faturacao.compras.index',
+            'faturacao.stock.index',
+            'faturacao.recibos.criar',
+            'faturacao.saft.criar',
+        ] as $rota) {
+            $this->actingAs($utilizador)->get(route($rota))->assertForbidden();
+        }
+    }
 }
