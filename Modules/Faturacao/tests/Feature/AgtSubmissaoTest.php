@@ -48,6 +48,7 @@ class AgtSubmissaoTest extends TestCase
             'faturacao.chave_privada_path' => $privadaEmpresa,
             'faturacao.chaves_dir' => $this->instalarChaveDaEmpresa($privadaEmpresa),
             'faturacao.agt.ativo' => true,
+            'faturacao.agt.rg_alocacao_homologada' => true,
             'faturacao.agt.ambiente' => 'homologacao',
             'faturacao.agt.utilizador' => 'produtor',
             'faturacao.agt.palavra_passe' => 's3nh@',
@@ -198,6 +199,28 @@ class AgtSubmissaoTest extends TestCase
         $this->expectExceptionMessage('tipo RG');
 
         app(ReciboService::class)->emitir($this->empresa->id, $this->cliente->id, '500.00', 'dinheiro', $fatura->id);
+    }
+
+    public function test_rg_fica_bloqueado_ate_homologacao_da_alocacao(): void
+    {
+        $fatura = $this->emitirFatura();
+        app(AgtSerieService::class)->solicitar($this->empresa, 'RG', now()->year);
+        config(['faturacao.agt.rg_alocacao_homologada' => false]);
+
+        try {
+            app(ReciboService::class)->emitirRegularizacao(
+                $this->empresa->id,
+                $this->cliente->id,
+                '100.00',
+                'transferencia',
+                $fatura->id,
+            );
+            $this->fail('RG não deve ser emitido para a AGT antes da homologação da alocação.');
+        } catch (\DomainException $exception) {
+            $this->assertStringContainsString('aguarda homologação', $exception->getMessage());
+        }
+
+        $this->assertDatabaseMissing('recibos', ['fatura_id' => $fatura->id, 'tipo_documento' => 'RG']);
     }
 
     public function test_rg_envia_payment_receipt_com_alocacao_de_todas_as_linhas(): void
