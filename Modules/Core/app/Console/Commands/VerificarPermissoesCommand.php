@@ -84,7 +84,14 @@ class VerificarPermissoesCommand extends Command
                 if ($papelOperador === null) {
                     $faltas[] = 'papel Operador inexistente';
                 } else {
-                    $indevidasOperador = array_values(array_intersect(PapeisCore::PERMISSOES, $permissoesOperador));
+                    $emFaltaOperador = array_values(array_diff(PapeisCore::PERMISSOES_OPERADOR, $permissoesOperador));
+                    $indevidasOperador = array_values(array_diff(
+                        array_intersect(PapeisCore::PERMISSOES, $permissoesOperador),
+                        PapeisCore::PERMISSOES_OPERADOR,
+                    ));
+                    if ($emFaltaOperador !== []) {
+                        $faltas[] = 'Operador: faltam '.implode(', ', $emFaltaOperador);
+                    }
                     if ($indevidasOperador !== []) {
                         $faltas[] = 'Operador: permissões Core de gestão indevidas '.implode(', ', $indevidasOperador);
                     }
