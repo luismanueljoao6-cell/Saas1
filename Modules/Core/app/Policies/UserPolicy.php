@@ -18,7 +18,7 @@ final class UserPolicy
     {
         return $ator->empresa_id !== null
             && (int) $ator->empresa_id === (int) $alvo->empresa_id
-            && Acesso::pode($ator, PapeisCore::UTILIZADORES_2FA_REPOR);
+            && Acesso::pode($ator, PapeisCore::UTILIZADORES_GERIR);
     }
 
     public function resetTwoFactors(User $ator, User $alvo): bool
@@ -26,6 +26,6 @@ final class UserPolicy
         return $ator->isNot($alvo)
             && $ator->empresa_id !== null
             && (int) $ator->empresa_id === (int) $alvo->empresa_id
-            && Acesso::pode($ator, PapeisCore::UTILIZADORES_GERIR);
+            && Acesso::pode($ator, PapeisCore::UTILIZADORES_2FA_REPOR);
     }
 }
