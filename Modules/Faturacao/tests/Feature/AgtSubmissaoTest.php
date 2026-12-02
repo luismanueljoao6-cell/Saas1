@@ -12,6 +12,7 @@ use Modules\Faturacao\Exceptions\AgtException;
 use Modules\Faturacao\Models\AgtSubmissao;
 use Modules\Faturacao\Models\Cliente;
 use Modules\Faturacao\Models\Fatura;
+use Modules\Faturacao\Models\Recibo;
 use Modules\Faturacao\Services\AgtDocumentoBuilder;
 use Modules\Faturacao\Services\AgtSerieService;
 use Modules\Faturacao\Services\AgtSubmissaoService;
@@ -897,7 +898,7 @@ class AgtSubmissaoTest extends TestCase
 
         $this->assertSame(
             14,
-            \Modules\Faturacao\Models\Recibo::withoutGlobalScopes()
+            Recibo::withoutGlobalScopes()
                 ->where('empresa_id', $this->empresa->id)
                 ->where('fatura_id', $fatura->id)
                 ->where('tipo_documento', 'RG')
