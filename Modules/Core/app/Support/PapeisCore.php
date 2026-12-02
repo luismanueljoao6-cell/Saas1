@@ -30,12 +30,15 @@ final class PapeisCore
 
     public const UTILIZADORES_GERIR = 'core.utilizadores.gerir';
 
+    public const UTILIZADORES_2FA_REPOR = 'core.utilizadores.2fa.repor';
+
     public const PERMISSOES = [
         self::EMPRESA_GERIR,
         self::SERVICOS_GERIR,
         self::UTILIZADORES_VER,
         self::UTILIZADORES_CONVIDAR,
         self::UTILIZADORES_GERIR,
+        self::UTILIZADORES_2FA_REPOR,
     ];
 
     public static function provisionar(int $empresaId): void
