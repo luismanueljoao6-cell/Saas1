@@ -102,12 +102,17 @@ Antes de a executar no ambiente-alvo:
    caminhos partilhados por empresas diferentes.
 5. Executar a migração uma vez, através do processo normal de deployment.
 6. Repetir o inventário e confirmar existência e checksum de cada destino.
-7. Só remover originais numa operação posterior, separada, com retenção,
-   aprovação e backup verificado.
+7. A migration de limpeza não remove ficheiros. Executar primeiro
+   `php artisan atelier:fotos-legadas-limpar` (simulação) e rever o inventário.
+8. Só depois de aprovação operacional, backup restaurável e janela de manutenção,
+   executar `php artisan atelier:fotos-legadas-limpar --confirmar`. O comando
+   valida os checksums e coloca ficheiros sem referência em quarentena privada
+   antes de retirar os originais da área pública.
 
-Não usar `migrate:fresh` nem apagar ficheiros de origem como parte desta
-migração. Um ensaio no Codespace não substitui o inventário e backup do
-ambiente-alvo.
+Não usar `migrate:fresh` nem apagar ficheiros de origem durante `php artisan migrate`.
+A opção `--confirmar` autoriza uma operação destrutiva e não deve ser incluída
+em scripts automáticos de deployment. Um ensaio no Codespace não substitui o
+inventário e backup do ambiente-alvo.
 
 ## Testes de notificações sem destinatários reais
 

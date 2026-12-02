@@ -3,6 +3,7 @@
 namespace Modules\Atelier\Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Modules\Atelier\Models\Pedido;
@@ -15,7 +16,7 @@ class MigracaoFotosEmpresaIdempotenciaTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_migracao_e_idempotente_e_separa_o_mesmo_nome_de_ficheiro_por_empresa(): void
+    public function test_isolamento_e_limpeza_confirmada_sao_idempotentes_por_empresa(): void
     {
         Storage::fake('local');
         Storage::fake('public');
@@ -46,6 +47,10 @@ class MigracaoFotosEmpresaIdempotenciaTest extends TestCase
         $migracao = require base_path('Modules/Atelier/database/migrations/2026_12_01_000001_atelier_isolar_fotos_por_empresa.php');
 
         $migracao->up();
+        Storage::disk('public')->assertExists($caminhoLegado);
+        $this->assertSame(0, Artisan::call('atelier:fotos-legadas-limpar'));
+        Storage::disk('public')->assertExists($caminhoLegado);
+        $this->assertSame(0, Artisan::call('atelier:fotos-legadas-limpar', ['--confirmar' => true]));
 
         $destinoA = 'atelier/empresas/'.$empresaA['empresa']->id.'/pedidos/'.$caminhoLegado;
         $destinoB = 'atelier/empresas/'.$empresaB['empresa']->id.'/pedidos/'.$caminhoLegado;
@@ -57,16 +62,67 @@ class MigracaoFotosEmpresaIdempotenciaTest extends TestCase
         Storage::disk('local')->assertExists($destinoB);
         $this->assertSame($conteudo, Storage::disk('local')->get($destinoA));
         $this->assertSame($conteudo, Storage::disk('local')->get($destinoB));
-        Storage::disk('public')->assertExists($caminhoLegado);
+        Storage::disk('public')->assertMissing($caminhoLegado);
+        Storage::disk('local')->assertMissing('atelier/legado-sem-referencia/'.$caminhoLegado);
 
-        // Repetir a migração não deve alterar os caminhos nem apagar a origem.
+        // Repetir ambas as operações mantém os destinos e a área pública limpa.
         $migracao->up();
+        $this->assertSame(0, Artisan::call('atelier:fotos-legadas-limpar', ['--confirmar' => true]));
 
         $this->assertSame($destinoA, DB::table('atelier_pedido_fotos')->where('pedido_id', $empresaA['pedido']->id)->value('caminho'));
         $this->assertSame($destinoB, DB::table('atelier_pedido_fotos')->where('pedido_id', $empresaB['pedido']->id)->value('caminho'));
         Storage::disk('local')->assertExists($destinoA);
         Storage::disk('local')->assertExists($destinoB);
-        Storage::disk('public')->assertExists($caminhoLegado);
+        Storage::disk('public')->assertMissing($caminhoLegado);
+    }
+
+    public function test_ficheiros_publicos_sem_registo_sao_preservados_em_quarentena_privada(): void
+    {
+        Storage::fake('local');
+        Storage::fake('public');
+
+        $caminho = 'atelier/pedidos/foto-sem-registo.jpg';
+        $conteudo = 'fotografia sem registo associado';
+        Storage::disk('public')->put($caminho, $conteudo);
+
+        $this->assertSame(0, Artisan::call('atelier:fotos-legadas-limpar'));
+        Storage::disk('public')->assertExists($caminho);
+        $this->assertSame(0, Artisan::call('atelier:fotos-legadas-limpar', ['--confirmar' => true]));
+
+        $quarentena = 'atelier/legado-sem-referencia/'.$caminho;
+        Storage::disk('local')->assertExists($quarentena);
+        Storage::disk('public')->assertMissing($caminho);
+        $this->assertSame($conteudo, Storage::disk('local')->get($quarentena));
+
+        // A segunda execução não duplica nem perde o arquivo preservado.
+        $this->assertSame(0, Artisan::call('atelier:fotos-legadas-limpar', ['--confirmar' => true]));
+        $this->assertSame($conteudo, Storage::disk('local')->get($quarentena));
+    }
+
+    public function test_limpeza_nao_remove_original_quando_checksum_privado_nao_corresponde(): void
+    {
+        Storage::fake('local');
+        Storage::fake('public');
+
+        $empresa = $this->criarEmpresaComPedido('Atelier Limpeza Inconsistente', '400009923');
+        $origem = 'atelier/pedidos/foto-inconsistente.jpg';
+        $destino = 'atelier/empresas/'.$empresa['empresa']->id.'/pedidos/'.$origem;
+
+        DB::table('atelier_pedido_fotos')->insert([
+            'pedido_id' => $empresa['pedido']->id,
+            'caminho' => $destino,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        Storage::disk('public')->put($origem, 'original');
+        Storage::disk('local')->put($destino, 'copia diferente');
+
+        $this->assertSame(1, Artisan::call('atelier:fotos-legadas-limpar', ['--confirmar' => true]));
+        $this->assertStringContainsString('Checksum divergente', Artisan::output());
+
+        Storage::disk('public')->assertExists($origem);
+        Storage::disk('local')->assertExists($destino);
     }
 
     /**

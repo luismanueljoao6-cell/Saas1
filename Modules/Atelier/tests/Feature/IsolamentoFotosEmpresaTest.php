@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
 use Modules\Atelier\Http\Controllers\Admin\FotoController;
 use Modules\Atelier\Http\Controllers\Admin\PedidoController;
@@ -90,7 +91,7 @@ class IsolamentoFotosEmpresaTest extends TestCase
         app(FotoController::class)->mostrar($this->requestComAdministrador(), (int) $foto->id);
     }
 
-    public function test_migracao_copia_foto_legada_com_checksum_e_preserva_original(): void
+    public function test_migracao_isola_foto_e_comando_confirmado_remove_original_publico(): void
     {
         Storage::fake('local');
         Storage::fake('public');
@@ -107,12 +108,18 @@ class IsolamentoFotosEmpresaTest extends TestCase
 
         $migracao = require base_path('Modules/Atelier/database/migrations/2026_12_01_000001_atelier_isolar_fotos_por_empresa.php');
         $migracao->up();
+        $migrationLimpeza = require base_path('Modules/Atelier/database/migrations/2026_12_02_000001_remover_fotos_legadas_publicas.php');
+        $migrationLimpeza->up();
+        Storage::disk('public')->assertExists($caminhoAntigo);
+        $this->assertSame(0, Artisan::call('atelier:fotos-legadas-limpar'));
+        Storage::disk('public')->assertExists($caminhoAntigo);
+        $this->assertSame(0, Artisan::call('atelier:fotos-legadas-limpar', ['--confirmar' => true]));
 
         $novoCaminho = 'atelier/empresas/'.$empresa->id.'/pedidos/'.$caminhoAntigo;
 
         $this->assertSame($novoCaminho, PedidoFoto::query()->where('pedido_id', $pedido->id)->value('caminho'));
         Storage::disk('local')->assertExists($novoCaminho);
-        Storage::disk('public')->assertExists($caminhoAntigo);
+        Storage::disk('public')->assertMissing($caminhoAntigo);
         $this->assertSame($conteudo, Storage::disk('local')->get($novoCaminho));
         $this->assertSame(
             hash('sha256', $conteudo),

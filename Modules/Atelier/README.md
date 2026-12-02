@@ -102,9 +102,11 @@ disparam quando preencheres as credenciais em `.env` (ver `config/config.php`).
 ```bash
 composer dump-autoload
 php artisan migrate
-php artisan storage:link   # fotos de pedidos e portfólio
+php artisan storage:link   # apenas ficheiros públicos, como o portfólio
 npm run build              # compila Modules/Atelier/resources/css/app.css
 ```
+
+**Fotografias de pedidos:** ficam exclusivamente no disco privado `local` e são servidas pela rota autenticada. O `storage:link` não deve expor fotografias de pedidos. A migration `2026_12_02_000001_remover_fotos_legadas_publicas` não altera ficheiros. A limpeza é separada: `php artisan atelier:fotos-legadas-limpar` faz apenas simulação e valida checksums; só `php artisan atelier:fotos-legadas-limpar --confirmar` move ficheiros sem referência para quarentena privada e remove originais públicos após validar todas as cópias. Antes da confirmação em produção, exige backup restaurável, inventário e janela de manutenção.
 
 Garante que `config/atelier.php` (ou as variáveis `ATELIER_*` no `.env`) tem
 o que precisares para WhatsApp/SMS — sem isso, esses canais ficam

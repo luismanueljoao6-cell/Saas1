@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Modules\Atelier\Console\EliminarDadosClienteCommand;
 use Modules\Atelier\Console\ExportarDadosClienteCommand;
+use Modules\Atelier\Console\LimparFotosLegadasCommand;
 use Modules\Atelier\Console\ReativarNotificacoesClienteCommand;
 use Modules\Atelier\Console\ReconciliarCampanhasCommand;
 use Modules\Atelier\Events\PedidoMudouEstado;
@@ -91,6 +92,7 @@ class AtelierServiceProvider extends ServiceProvider
             $this->commands([
                 ExportarDadosClienteCommand::class,
                 EliminarDadosClienteCommand::class,
+                LimparFotosLegadasCommand::class,
                 ReconciliarCampanhasCommand::class,
                 ReativarNotificacoesClienteCommand::class,
             ]);
