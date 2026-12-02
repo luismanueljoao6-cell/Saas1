@@ -118,6 +118,41 @@ class AcessoCoreTest extends TestCase
         $this->actingAs($admin)->get(route('core.empresa.editar', $empresa))->assertOk();
     }
 
+    public function test_provisionamento_dos_papeis_gestor_e_operador_respeita_o_teto_core(): void
+    {
+        [$empresa] = $this->utilizador('610000013', 'Administrador');
+        PapeisCore::provisionar($empresa->id);
+
+        $gestor = User::create([
+            'empresa_id' => $empresa->id,
+            'name' => 'Gestor',
+            'email' => 'gestor-provisionado@teste.test',
+            'password' => 'Senha-Forte-123!',
+            'ativo' => true,
+        ]);
+        $operador = User::create([
+            'empresa_id' => $empresa->id,
+            'name' => 'Operador',
+            'email' => 'operador-provisionado@teste.test',
+            'password' => 'Senha-Forte-123!',
+            'ativo' => true,
+        ]);
+
+        app(PermissionRegistrar::class)->setPermissionsTeamId($empresa->id);
+        $gestor->assignRole(Role::query()->where('empresa_id', $empresa->id)->where('name', 'Gestor')->firstOrFail());
+        $operador->assignRole(Role::query()->where('empresa_id', $empresa->id)->where('name', 'Operador')->firstOrFail());
+
+        $this->assertTrue($gestor->fresh()->can(PapeisCore::UTILIZADORES_VER));
+        $this->assertTrue($gestor->fresh()->can(PapeisCore::UTILIZADORES_CONVIDAR));
+        $this->assertTrue($gestor->fresh()->can(PapeisCore::UTILIZADORES_GERIR));
+        $this->assertTrue($gestor->fresh()->can(PapeisCore::UTILIZADORES_PERMISSOES_DELEGAR));
+        $this->assertFalse($gestor->fresh()->can(PapeisCore::EMPRESA_GERIR));
+        $this->assertFalse($gestor->fresh()->can(PapeisCore::SERVICOS_GERIR));
+        $this->assertFalse($gestor->fresh()->can(PapeisCore::UTILIZADORES_2FA_REPOR));
+        $this->assertFalse($operador->fresh()->can(PapeisCore::UTILIZADORES_GERIR));
+        $this->assertFalse($operador->fresh()->can(PapeisCore::UTILIZADORES_PERMISSOES_DELEGAR));
+    }
+
     public function test_sem_papel_nem_permissoes_e_recusado_em_todo_o_core(): void
     {
         [$empresa, $sem] = $this->utilizador('610000004', null);
