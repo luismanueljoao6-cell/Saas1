@@ -56,7 +56,7 @@ class SafTPreValidacao
                 ->where('empresa_id', $empresa->id)
                 ->where('estado', 'emitida')
                 ->where('data_emissao', '>=', $de)
-                ->where('data_emissao', '<', Carbon::parse($ate)->addDay()->toDateString())
+            ->where('data_emissao', '<', Carbon::parse($ate)->addDay()->toDateString())
                 ->with('linhas')
                 ->orderBy('serie_id')
                 ->orderBy('numero_sequencial')
