@@ -43,3 +43,45 @@ da AGT (captura ou JSON). Corre `php artisan faturacao:agt-sincronizar` para env
 - [ ] XSD oficial do SAF-T em `FATURACAO_SAFT_XSD_PATH` e exportações a passar na validação.
 - [ ] Migrações e testes corridos na base de dados de produção (MySQL), incluindo concorrência de emissões.
 - [ ] Monitorização do `faturacao:agt-sincronizar`, cópias de segurança testadas, `faturacao:verificar-chaves` limpo.
+
+
+## Recibos Schema 2 — alocação por linha
+
+No Schema 2 actualmente publicado no Portal do Parceiro, paymentReceipt é obrigatório
+para AR e RG; RC segue a estrutura lines. Não reutilizar a tabela de tipos da
+documentação antiga do Schema 1 para decidir a estrutura do Schema 2.
+
+O RG implementado nesta fase só pode ser submetido quando:
+
+- refere uma factura emitida da mesma empresa;
+- cada linha da factura tem uma alocação líquida congelada no recibo;
+- a soma das alocações coincide exactamente com o netTotal assinado;
+- as linhas usam uma única taxa de IVA;
+- não existem notas de crédito/débito nem abatimentos associados à factura;
+- todos os recibos anteriores da factura têm snapshots completos e consistentes.
+
+A repartição líquida é proporcional ao valor sem IVA das linhas ainda não regularizadas.
+Os cêntimos residuais são distribuídos pelo método dos maiores restos, com desempate
+pela ordem fiscal original. O snapshot é guardado no próprio recibo antes da emissão e
+fica protegido pela imutabilidade do documento.
+
+**Limites deliberados:** RC continua bloqueado com AGT activa até serem construídas as
+suas lines próprias. RG com taxas mistas, rectificativos, abatimentos ou recibos
+anteriores sem snapshot também fica bloqueado. Não se deve remover estes bloqueios
+apenas para aumentar a cobertura funcional.
+
+Cenários adicionais obrigatórios em homologação:
+
+| # | Cenário | Resultado a confirmar |
+|---|---|---|
+| 15 | RG sobre factura com duas ou mais linhas e taxa única | cada linha surge uma vez em sourceDocuments, com lineNo correcto; soma de creditAmount igual ao netTotal |
+| 16 | Dois ou mais RG parciais para a mesma factura | as alocações acumuladas nunca excedem o líquido de cada linha |
+| 17 | RG sobre factura com taxas de IVA diferentes | emissão/submissão bloqueada até validação da repartição fiscal |
+| 18 | RG sobre factura com NC, ND ou abatimento | emissão/submissão bloqueada até existir mapeamento por linha homologado |
+| 19 | RG legado sem snapshot ou snapshot adulterado/incompleto | submissão bloqueada localmente, sem chamada à AGT |
+| 20 | RC com AGT activa | emissão bloqueada enquanto não existirem lines próprias para RC |
+
+A distribuição proporcional é uma regra técnica explícita do produto, não uma afirmação
+de que a AGT já a homologou. Guardar a resposta real de homologação para pagamentos
+parciais, arredondamentos por linha e documentos com várias taxas antes de habilitar
+estes cenários em produção.
