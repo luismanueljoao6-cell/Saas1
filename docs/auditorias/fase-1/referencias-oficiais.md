@@ -1,7 +1,7 @@
 # Referências oficiais e técnicas — Fase 1
 
-**Datas de consulta:** 2026-11-17 e 2026-11-18  
-**Commit analisado:** `87c854322e255e79195fcd20c8ae7df881f79fbf` (head da PR #58 nesta data)  
+**Datas de consulta:** 2026-11-17, 2026-11-18 e 2026-12-02  
+**Commit analisado:** `87c854322e255e79195fcd20c8ae7df881f79fbf` (head da PR #58 na primeira auditoria; actualizações documentais posteriores identificam a consulta de 02/12/2026)  
 **Regra:** só se regista aqui o que foi efectivamente consultado. Nada é inferido nem inventado.
 
 Hierarquia aplicável (missão da Fase 1): 1) legislação angolana; 2) especificações e documentação oficial da AGT; 3) repositórios oficiais da AGT; 4) testes e comportamentos comprovados no SaaS1; 5) referências comerciais.
@@ -71,3 +71,25 @@ Limitações conhecidas (leitura de `.github/workflows/ci.yml`):
 ## 6. Referência comercial (Vendus)
 
 Não consultada. Quando for, registar só como comparação de boas práticas (nível 5), nunca como regra fiscal.
+
+## 7. Código do IVA — Lei n.º 14/23, de 28 de Dezembro (consulta em 2026-12-02)
+
+Texto consultado: https://lex.ao/docs/assembleia-nacional/2023/lei-n-o-14-23-de-28-de-dezembro/  
+A página identifica a publicação no Diário da República, I Série, n.º 246, de 28 de Dezembro de 2023. A consulta foi feita à reprodução do diploma na Lex.AO; **não foi obtida nesta revisão uma cópia oficial autenticada do Diário da República**, pelo que a implementação fiscal continua a exigir validação documental/contabilística.
+
+Disposições relevantes confirmadas no texto consultado:
+
+- **Artigo 19.º, n.º 1:** taxa geral de 14%; taxa de 7% para o regime simplificado. O mesmo artigo prevê taxas específicas para operações/sectores determinados, que não devem ser confundidas com uma taxa geral da empresa.
+- **Artigo 34.º, n.º 4:** a liquidação do IVA na factura compete exclusivamente aos sujeitos passivos do regime geral.
+- **Artigos 69.º-A a 69.º-C:** definem o enquadramento e obrigações do regime simplificado; as facturas devem conter a menção «IVA - Regime Simplificado» e o imposto do regime é apurado sobre o volume de negócios efectivamente recebido, incluindo adiantamentos/pagamentos antecipados.
+- **Artigo 64.º, n.º 4:** as facturas dos sujeitos passivos do regime de exclusão devem conter a menção «IVA - Regime de Exclusão».
+- **Artigo 62.º:** o regime geral depende dos critérios de enquadramento e dos requisitos cumulativos ali previstos; não basta uma preferência escolhida no software.
+
+Consequência técnica observada na `main` em 2026-12-02:
+
+- `ConfiguracaoFiscalEmpresa::obter()` lê `regime_iva`, mas devolve-o como preferência sem o aplicar à emissão.
+- `ValidacaoLinhas::validarTaxa()` valida a taxa contra `faturacao.taxas_iva_permitidas` global e, com AGT activa, contra o mapa de códigos; não verifica o regime fiscal da empresa.
+- `FaturaService` chama a validação comum das linhas, pelo que a configuração do regime não impede, por si só, que uma empresa configurada como simplificada/exclusão emita uma linha com taxa geral, se a taxa estiver globalmente permitida.
+- A interface e o pedido do Core permitem guardar `geral`, `simplificado`, `exclusao` e `transitorio`; a emissão não transforma essas escolhas em regras fiscais efectivas.
+
+**Conclusão:** existe uma lacuna P0 de conformidade. Não corrigir com a regra simplista «bloquear toda a emissão» nem aplicando automaticamente 7% como IVA de linha: o texto consultado distingue a liquidação na factura (regime geral) do apuramento do regime simplificado sobre recebimentos. A solução exige modelo fiscal próprio por regime, menções obrigatórias, cálculo/reconciliação dos recebimentos e confirmação do enquadramento actual de `transitorio` com contabilista/documentação oficial. Até lá, não declarar a emissão fiscalmente conforme para esses regimes.
