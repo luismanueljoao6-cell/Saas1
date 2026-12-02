@@ -5,6 +5,7 @@ namespace Modules\Core\Tests\Feature;
 use DomainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Modules\Core\Models\Convite;
 use Modules\Core\Models\Empresa;
 use Modules\Core\Models\User;
@@ -15,7 +16,6 @@ use Modules\Core\Support\PapeisCore;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
-use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class ConvitesAdministracaoTest extends TestCase
