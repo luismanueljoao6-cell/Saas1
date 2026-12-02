@@ -124,12 +124,11 @@ class UtilizadorController extends Controller
                     ->lockForUpdate()
                     ->findOrFail($admin->empresa_id);
 
-                // Relê quem atua sob o bloqueio da empresa. Dois administradores a
-                // desativarem-se um ao outro em simultâneo passam ambos pelo middleware;
-                // sem esta releitura o 2.º (já desativado pelo 1.º) desativava o outro e a
-                // empresa ficava sem nenhum administrador ativo. Quem atua nunca é o alvo
+                // Relê quem atua sob o bloqueio da empresa. Dois utilizadores com permissão para gerir contas podem atuar em simultâneo;
+                // sem esta releitura o segundo, já desativado pelo primeiro, ainda poderia
+                // desativar o outro. Quem atua nunca é o alvo
                 // (desativar a própria conta é recusado acima), por isso fica sempre um.
-                $administradorAtual = User::query()
+                $atorAtual = User::query()
                     ->where('empresa_id', $empresa->id)
                     ->lockForUpdate()
                     ->find($admin->id);
