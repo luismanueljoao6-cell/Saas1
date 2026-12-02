@@ -7,8 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
-use Modules\Core\Support\Acesso;
-use Modules\Core\Support\PapeisCore;
+use Modules\Core\Models\Empresa;
 
 class AtualizarEmpresaRequest extends FormRequest
 {
@@ -17,11 +16,9 @@ class AtualizarEmpresaRequest extends FormRequest
         $utilizador = $this->user();
         $empresa = $this->route('empresa');
 
-        // Só um administrador da própria empresa pode editar as definições.
         return $utilizador !== null
-            && $empresa !== null
-            && (int) $utilizador->empresa_id === (int) $empresa->id
-            && Acesso::pode($utilizador, PapeisCore::EMPRESA_GERIR);
+            && $empresa instanceof Empresa
+            && $utilizador->can('update', $empresa);
     }
 
     public function rules(): array

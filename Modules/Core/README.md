@@ -112,5 +112,5 @@ Em aberto por fase (detalhe em `docs/auditorias/`):
 
 - **CORE-02:** decidir o modo `bloquear` para escritas sem contexto (`CORE_TENANT_ESCRITAS_SEM_CONTEXTO`); jobs por empresa e uploads do Atelier seguem na CORE-07 (PR #131).
 - **CORE-03:** CSP nas páginas dos outros módulos e validação no browser; 2FA obrigatório por papel ou empresa; o registo e os convites ainda revelam se um e-mail já tem conta.
-- **CORE-05:** passo 3b (retirar o fallback de Administrador em `Acesso`, depois de `core:permissoes-verificar` passar em cada ambiente), Policies do Core, testes da cache do Spatie e migração dos módulos de `papel:` para `permission:`.
+- **CORE-05:** passo 3b (retirar o fallback de Administrador em `Acesso`, depois de `core:permissoes-sincronizar` e `core:permissoes-verificar` passarem em cada ambiente); Policies de empresa, utilizadores e convites e testes de cache em revisão na branch `core/05-policies-core-20261202`; continua pendente a migração dos módulos de `papel:` para `permission:`.
 - **CORE-06:** versionar a API (`/api/v1`), DTOs e eventos entre módulos e a primeira rota de negócio com `api.permissao`.

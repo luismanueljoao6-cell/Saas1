@@ -2,6 +2,7 @@
 
 namespace Modules\Core\Http\Controllers;
 
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -16,9 +17,14 @@ use Throwable;
 
 class ServicoController extends Controller
 {
+    use AuthorizesRequests;
+
     public function index(): View
     {
-        return view('core::servicos.index', ['empresa' => $this->empresa()]);
+        $empresa = $this->empresa();
+        $this->authorize('manageServices', $empresa);
+
+        return view('core::servicos.index', ['empresa' => $empresa]);
     }
 
     public function atualizar(Request $request): RedirectResponse
@@ -33,6 +39,7 @@ class ServicoController extends Controller
         ]);
 
         $empresa = $this->empresa();
+        $this->authorize('manageServices', $empresa);
 
         try {
             // Tudo ou nada: se um provisionador falhar, a adesão também é desfeita.

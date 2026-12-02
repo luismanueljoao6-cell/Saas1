@@ -88,6 +88,15 @@ Administrador à mão (`Role::firstOrCreate` + `assignRole`) para usarem `Papeis
 ## Atualização (2026-12-01)
 
 - #123 (integrado): a verificação de permissões passou a usar a equipa Spatie da empresa.
-- Por fazer: passo 3b (retirar o fallback de Administrador em `Acesso`, só depois de
-  `core:permissoes-verificar` passar em cada ambiente), Policies do Core, testes da cache do
-  Spatie e migração dos módulos de `papel:` para `permission:`.
+- Passo 3b continua pendente: retirar o fallback de Administrador só depois de
+  `core:permissoes-sincronizar` e `core:permissoes-verificar` serem executados em cada ambiente.
+- A implementação do passo 4 está em revisão na branch `core/05-policies-core-20261202`:
+  `EmpresaPolicy`, `UserPolicy` e `ConvitePolicy` estão registadas no Gate e aplicadas
+  nos controladores/FormRequests do Core. As verificações explícitas de empresa e as
+  revalidações dentro das transações foram mantidas como defesa em profundidade.
+- Testes novos cobrem o registo efetivo das Policies no Gate, permissões específicas,
+  isolamento entre empresas e invalidação da cache Spatie ao conceder/revogar permissões.
+- `ContratosPublicosTest::test_contrato_de_autorizacao_delega_no_gate_do_laravel` já cobre
+  o contrato `AuthorizationInterface`; foi mantido sem duplicar essa cobertura.
+- A validação CI ainda é necessária antes de marcar os passos 4 e 5 como concluídos.
+- Continua pendente a migração dos módulos de `papel:` para `permission:`.
