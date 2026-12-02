@@ -2,6 +2,7 @@
 
 namespace Modules\Core\Tests\Feature;
 
+use DomainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Modules\Core\Models\Convite;
@@ -204,4 +205,28 @@ class ConvitesAdministracaoTest extends TestCase
             'administrador' => false,
         ]);
     }
+
+ 
+    public function test_servico_revalida_autorizacao_antes_de_emitir_ou_revogar_convites(): void
+    {
+        $empresa = $this->criarEmpresa('530000010');
+        $admin = $this->criarUtilizador($empresa);
+        $normal = $this->criarUtilizador($empresa, 'Utilizador');
+        $convite = $this->emitir($admin, 'existente@teste.ao');
+
+        try {
+            app(ConviteService::class)->convidar($normal, 'nao-autorizado@teste.ao', null, false);
+            self::fail('O serviço deveria recusar a emissão por utilizador sem permissão.');
+        } catch (DomainException) {
+            $this->assertDatabaseMissing('convites', ['email' => 'nao-autorizado@teste.ao']);
+        }
+
+        try {
+            app(ConviteService::class)->revogar($normal, $convite);
+            self::fail('O serviço deveria recusar a revogação por utilizador sem permissão.');
+        } catch (DomainException) {
+            $this->assertNull(Convite::withoutGlobalScopes()->find($convite->id)->revogado_em);
+        }
+    }
+
 }
