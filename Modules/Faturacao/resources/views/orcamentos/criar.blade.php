@@ -1,7 +1,7 @@
 @extends('core::layouts.app')
 @section('titulo', 'Novo orçamento')
 @section('conteudo')
-<div class="mx-auto max-w-4xl space-y-6" data-faturacao-orcamento data-config="{{ \Illuminate\Support\Js::encode(['taxasIva' => array_values($taxasIva->all()), 'taxaPadrao' => $taxaPadrao, 'motivosIsencao' => $motivosIsencao->map(fn (array $motivo) => $motivo['mencao'])->all()]) }}">
+<div class="mx-auto max-w-4xl space-y-6" data-faturacao-orcamento data-config="{{ \Illuminate\Support\Js::encode(['taxasIva' => collect($taxasIva)->values()->all(), 'taxaPadrao' => $taxaPadrao, 'motivosIsencao' => $motivosIsencao->map(fn (array $motivo) => $motivo['mencao'])->all()]) }}">
     <div><h1 class="text-2xl font-semibold">Novo orçamento</h1><p class="mt-1 text-sm text-slate-500">O orçamento não é um documento fiscal e não consome numeração fiscal.</p></div>
     @if($errors->any())<div class="rounded-lg bg-red-50 p-3 text-sm text-red-700">{{ $errors->first() }}</div>@endif
     <form method="POST" action="{{ route('faturacao.orcamentos.guardar') }}" class="space-y-5 rounded-xl border border-slate-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
