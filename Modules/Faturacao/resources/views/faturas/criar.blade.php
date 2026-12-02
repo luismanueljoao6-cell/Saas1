@@ -98,7 +98,7 @@
                                     <span class="sr-only">Motivo de isenção</span>
                                     <select name="linhas[{{ $indice }}][motivo_isencao]"
                                             @disabled((float) $taxaLinha !== 0.0)
-                                            @required((float) $taxaLinha === 0.0)
+                                            @if ((float) $taxaLinha === 0.0) required @endif
                                             class="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm">
                                         <option value="">Motivo de isenção (Anexo 6.4 AGT)...</option>
                                         @foreach ($motivosIsencao as $codigo => $rotulo)
