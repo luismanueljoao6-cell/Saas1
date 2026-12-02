@@ -57,9 +57,13 @@ class ConvitesAdministracaoTest extends TestCase
         return $utilizador;
     }
 
-    protected function emitir(User $admin, string $email): Convite
-    {
-        return app(ConviteService::class)->convidar($admin, $email, null, false);
+    protected function emitir(
+        User $admin,
+        string $email,
+        bool $administrador = false,
+        ?string $papel = null,
+    ): Convite {
+        return app(ConviteService::class)->convidar($admin, $email, null, $administrador, $papel);
     }
 
     public function test_administrador_emite_o_convite_sem_criar_utilizador(): void
