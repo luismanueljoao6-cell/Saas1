@@ -33,6 +33,7 @@ class Recibo extends Model implements DocumentoFiscalInterface
         'valor',
         'moeda',
         'meio_pagamento',
+        'alocacoes_fiscais',
         'hash',
         'hash_anterior',
         'chave_versao',
@@ -44,6 +45,7 @@ class Recibo extends Model implements DocumentoFiscalInterface
             'data_emissao' => 'date',
             'data_hora_sistema' => 'datetime',
             'valor' => 'decimal:2',
+            'alocacoes_fiscais' => 'array',
         ];
     }
 
