@@ -258,3 +258,117 @@ function inicializarFormulariosOrcamento() {
     });
 }
 inicializarFormulariosOrcamento();
+
+
+function inicializarFormularioNota() {
+    document.querySelectorAll('[data-faturacao-nota]').forEach((raiz) => {
+        const formulario = raiz.querySelector('[data-nota-form]');
+        const lista = raiz.querySelector('[data-nota-linhas]');
+        const botaoAdicionar = raiz.querySelector('[data-acao="adicionar-linha-nota"]');
+        if (!formulario || !lista) return;
+
+        const credito = raiz.dataset.credito === 'true';
+        const comTaxa = raiz.dataset.comTaxa === 'true';
+        let motivos = {};
+        try {
+            motivos = JSON.parse(raiz.dataset.motivos || '{}');
+        } catch {
+            motivos = {};
+        }
+        let indice = [...lista.querySelectorAll('[data-nota-linha]')]
+            .reduce((maior, linha) => Math.max(maior, Number(linha.dataset.indice) || 0), -1) + 1;
+
+        const formatar = (valor) => (Number(valor) || 0).toLocaleString('pt-PT', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        }) + ' AOA';
+
+        const atualizarTotais = () => {
+            let subtotal = 0;
+            let iva = 0;
+            lista.querySelectorAll('[data-nota-linha]').forEach((linha) => {
+                const quantidade = Number(linha.querySelector('[name$="[quantidade]"]')?.value) || 0;
+                const preco = Number(linha.querySelector('[name$="[preco_unitario]"]')?.value) || 0;
+                const taxa = Number(linha.querySelector('[name$="[taxa_iva]"]')?.value) || 0;
+                const base = quantidade * preco;
+                subtotal += base;
+                iva += base * (taxa / 100);
+            });
+            const campoSubtotal = raiz.querySelector('[data-total-subtotal]');
+            const campoIva = raiz.querySelector('[data-total-iva]');
+            const campoTotal = raiz.querySelector('[data-total-geral]');
+            if (campoSubtotal) campoSubtotal.textContent = formatar(subtotal);
+            if (campoIva) campoIva.textContent = formatar(iva);
+            if (campoTotal) campoTotal.textContent = formatar(subtotal + (comTaxa ? iva : 0));
+        };
+
+        const criarCampo = (tipo, nome, valor, placeholder, classe, atributos = {}) => {
+            const campo = document.createElement('input');
+            campo.type = tipo;
+            campo.name = 'linhas[' + indice + '][' + nome + ']';
+            campo.value = valor;
+            campo.placeholder = placeholder;
+            campo.className = classe;
+            Object.entries(atributos).forEach(([chave, atributo]) => {
+                campo.setAttribute(chave, String(atributo));
+            });
+            return campo;
+        };
+
+        const adicionarLinha = () => {
+            if (credito || lista.querySelectorAll('[data-nota-linha]').length >= 100) return;
+            const linha = document.createElement('div');
+            linha.className = 'grid grid-cols-12 gap-2 rounded-md border border-slate-200 p-2';
+            linha.dataset.notaLinha = '';
+            linha.dataset.indice = String(indice);
+
+            linha.append(
+                criarCampo('text', 'descricao', '', 'Descrição', 'col-span-12 sm:col-span-5 rounded-md border border-slate-300 px-2 py-1.5 text-sm', { required: true }),
+                criarCampo('number', 'quantidade', '1', 'Qtd', 'col-span-4 sm:col-span-2 rounded-md border border-slate-300 px-2 py-1.5 text-sm', { required: true, min: '0.001', step: '0.001' }),
+                criarCampo('number', 'preco_unitario', '0', 'Preço', 'col-span-4 sm:col-span-2 rounded-md border border-slate-300 px-2 py-1.5 text-sm', { required: true, min: '0', step: '0.01' }),
+                criarCampo('hidden', 'produto_id', '', '', ''),
+                criarCampo('hidden', 'motivo_isencao', '', '', '')
+            );
+
+            if (comTaxa) {
+                linha.insertBefore(
+                    criarCampo('number', 'taxa_iva', '0', 'IVA %', 'col-span-3 sm:col-span-2 rounded-md border border-slate-300 px-2 py-1.5 text-sm', { min: '0', max: '100', step: '0.01' }),
+                    linha.children[3]
+                );
+            }
+
+            const remover = document.createElement('button');
+            remover.type = 'button';
+            remover.dataset.acao = 'remover-linha-nota';
+            remover.className = 'col-span-1 text-red-500 hover:text-red-700';
+            remover.title = 'Remover';
+            remover.textContent = '✕';
+            linha.appendChild(remover);
+            lista.appendChild(linha);
+            indice++;
+            atualizarTotais();
+        };
+
+        botaoAdicionar?.addEventListener('click', adicionarLinha);
+
+        raiz.addEventListener('click', (evento) => {
+            if (!(evento.target instanceof Element)) return;
+            const remover = evento.target.closest('[data-acao="remover-linha-nota"]');
+            if (!remover || !raiz.contains(remover)) return;
+            remover.closest('[data-nota-linha]')?.remove();
+            atualizarTotais();
+        });
+
+        raiz.addEventListener('input', (evento) => {
+            if (evento.target instanceof HTMLInputElement && evento.target.closest('[data-nota-linha]')) {
+                atualizarTotais();
+            }
+        });
+
+        // Motivos e taxas de linhas importadas são preservados; os valores finais são sempre calculados no servidor.
+        void motivos;
+        atualizarTotais();
+    });
+}
+
+inicializarFormularioNota();
