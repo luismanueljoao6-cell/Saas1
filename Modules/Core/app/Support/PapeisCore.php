@@ -55,6 +55,16 @@ final class PapeisCore
         self::UTILIZADORES_PERMISSOES_DELEGAR,
     ];
 
+    public const PERMISSOES_OPERADOR = [
+        self::UTILIZADORES_VER,
+    ];
+
+    public const PERMISSOES_POR_PAPEL = [
+        'Gestor' => self::PERMISSOES_GESTOR,
+        'Operador' => self::PERMISSOES_OPERADOR,
+        'Utilizador' => [self::UTILIZADORES_VER],
+    ];
+
     public const PERMISSOES_RESERVADAS = [
         self::EMPRESA_GERIR,
         self::SERVICOS_GERIR,
@@ -106,11 +116,12 @@ final class PapeisCore
             ]);
             $gestor->givePermissionTo(self::PERMISSOES_GESTOR);
 
-            Role::firstOrCreate([
+            $operador = Role::firstOrCreate([
                 'name' => 'Operador',
                 'guard_name' => 'web',
                 'empresa_id' => $empresaId,
             ]);
+            $operador->givePermissionTo(self::PERMISSOES_OPERADOR);
         } finally {
             // Nunca deixa a equipa/cache desta empresa "vazar" para o chamador.
             $registrar->setPermissionsTeamId($equipaAnterior);
