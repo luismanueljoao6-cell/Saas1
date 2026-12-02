@@ -3,6 +3,7 @@
 namespace Modules\Core\Http\Controllers;
 
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
@@ -13,6 +14,8 @@ use Throwable;
 
 class EmpresaController extends Controller
 {
+    use AuthorizesRequests;
+
     public function __construct(protected EmpresaRepositoryInterface $empresaRepository) {}
 
     public function editar(Empresa $empresa): View
