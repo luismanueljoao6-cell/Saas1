@@ -154,7 +154,7 @@ class PoliciesCoreTest extends TestCase
         $this->assertTrue($gate->allows('setActive', $alvoA));
         $this->assertFalse($gate->allows('setActive', $alvoB));
         $this->assertFalse($gate->allows('resetTwoFactors', $gestorA));
-        $this->assertTrue($gate->allows('resetTwoFactors', $alvoA));
+        $this->assertFalse($gate->allows('resetTwoFactors', $alvoA));
     }
 
     public function test_convites_respeitam_permissao_e_empresa_proprietaria(): void
@@ -212,6 +212,40 @@ class PoliciesCoreTest extends TestCase
         $this->assertFalse($gate->allows('viewAny', User::class));
         $this->assertFalse($gate->allows('viewAny', Convite::class));
         $this->assertFalse($gate->allows('create', Convite::class));
+    }
+
+    public function test_administrador_com_permissao_provisionada_pode_repor_2fa_de_outro_utilizador(): void
+    {
+        $empresa = Empresa::create([
+            'nome_comercial' => 'Empresa 620000013',
+            'nif' => '620000013',
+        ]);
+        $admin = User::create([
+            'empresa_id' => $empresa->id,
+            'name' => 'Administrador',
+            'email' => 'admin-2fa@teste.test',
+            'password' => 'Senha-Forte-123!',
+            'ativo' => true,
+        ]);
+        $alvo = User::create([
+            'empresa_id' => $empresa->id,
+            'name' => 'Utilizador',
+            'email' => 'alvo-2fa@teste.test',
+            'password' => 'Senha-Forte-123!',
+            'ativo' => true,
+        ]);
+
+        $registrar = app(PermissionRegistrar::class);
+        $registrar->setPermissionsTeamId($empresa->id);
+        $admin->assignRole(Role::firstOrCreate([
+            'name' => 'Administrador',
+            'guard_name' => 'web',
+            'empresa_id' => $empresa->id,
+        ]));
+        PapeisCore::provisionar($empresa->id);
+        $this->selecionarEquipa($admin);
+
+        $this->assertTrue(Gate::forUser($admin)->allows('resetTwoFactors', $alvo));
     }
 
     public function test_permissao_de_consulta_nao_concede_gestao_de_utilizadores_ou_convites(): void
