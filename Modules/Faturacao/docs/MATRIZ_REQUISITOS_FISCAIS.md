@@ -31,6 +31,33 @@ Presidencial 71/25, Decreto Executivo 683/25) antes de se afirmar conformidade.
 | Tipos FR, FA, FG, GF, AC, AR, TV, RG, RE, AF, RP, RA, CS, LD | — | — | — | — | — | ⛔ |
 | QR Code | `QrCodeAgt` | — | — | — | QrCodeAgtTest | ✅ |
 
+## Regimes de IVA por empresa
+
+A configuração do regime é distinta da taxa aplicada a uma operação. O módulo só permite
+a emissão fiscal no Regime Geral. Regimes Simplificado, de Exclusão ou valores de regime
+desconhecidos ficam bloqueados na fronteira central de assinatura, mesmo quando a AGT
+não está activa, até existir mapeamento legal, documental e de apuramento completo.
+
+- **Regime Geral:** emissão actualmente suportada, limitada às taxas/códigos configurados
+  e aos restantes bloqueios desta matriz.
+- **Regime Simplificado:** não aplicar 7% como IVA em cada linha. A AGT esclarece que
+  não se liquida IVA nas facturas destas operações; o imposto do regime é apurado sobre
+  o volume de negócios efectivamente recebido. As facturas devem conter a menção
+  «IVA - Regime Simplificado». O apuramento de recebimentos, retenções, declarações e
+  menção própria ainda não está implementado.
+- **Regime de Exclusão:** não usar a taxa geral como fallback nem representar o regime
+  como uma isenção individual comum. A factura deve conter a menção
+  «IVA - Regime de Exclusão»; o modelo próprio e os limites/obrigações aplicáveis ainda
+  não estão implementados.
+- **M00** é um código de enquadramento do Regime Simplificado, não um motivo de isenção
+  por linha. **M04** não deve ser usado automaticamente como substituto da menção de
+  regime sem validação da estrutura exacta exigida pela AGT.
+
+A configuração da empresa pode guardar o regime para referência, mas isso não significa
+que o módulo já o suporte para emissão. A interface de emissão de facturas apresenta o
+bloqueio e o serviço de assinatura volta a validar o regime para impedir bypass por API,
+job ou chamada directa de outro módulo.
+
 ## Motivos de isenção de IVA — Anexo 6.4
 
 A tabela de códigos e menções foi atualizada a partir do portal oficial de Facturação Electrónica da AGT: https://portaldoparceiro.minfin.gov.ao/doc-agt/doc-agt/2/anexos.html. M02 e M04 são tratados como não sujeição (NS); os códigos de isenção são tratados como IVA/ISE. M00 consta do anexo como enquadramento do Regime Simplificado, mas não é oferecido como motivo individual de linha a 0%. M94 foi removido por não constar da tabela oficial consultada. A flag `FATURACAO_MOTIVOS_ISENCAO_CONFIRMADOS` permanece falsa por omissão: a transcrição da tabela não substitui os testes de homologação da classificação `taxType`/`taxCode` na AGT.
