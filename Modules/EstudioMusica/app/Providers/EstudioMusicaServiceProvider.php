@@ -27,8 +27,8 @@ use Modules\EstudioMusica\Notifications\Channels\WhatsAppCloudApiChannel;
 use Modules\EstudioMusica\Notifications\Outbox\EstudioEmailOutboxChannel;
 use Modules\EstudioMusica\Notifications\Outbox\EstudioSmsOutboxChannel;
 use Modules\EstudioMusica\Notifications\Outbox\EstudioWhatsAppOutboxChannel;
-use Modules\EstudioMusica\Support\PapeisEstudio;
 use Modules\Core\Support\Acesso;
+use Modules\EstudioMusica\Support\PapeisEstudio;
 use RuntimeException;
 
 class EstudioMusicaServiceProvider extends ServiceProvider
