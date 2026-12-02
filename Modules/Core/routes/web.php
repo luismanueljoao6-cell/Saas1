@@ -151,7 +151,7 @@ Route::view('/subscricao/expirada', 'core::subscricao.expirada')
 | O middleware tenant valida a conta e mantém o contexto sem empresa
 | para superadministradores. Estas rotas ficam fora das rotas de negócio.
 */
-Route::middleware(['auth', 'tenant'])
+Route::middleware(['auth', 'tenant', 'can:core.plataforma.empresas.gerir'])
     ->prefix('plataforma/empresas')
     ->name('core.plataforma.empresas.')
     ->group(function () {
