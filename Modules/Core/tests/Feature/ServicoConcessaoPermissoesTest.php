@@ -1,0 +1,163 @@
+<?php
+
+namespace Modules\Core\Tests\Feature;
+
+use DomainException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Modules\Core\Models\ConcessaoPermissao;
+use Modules\Core\Models\Empresa;
+use Modules\Core\Models\User;
+use Modules\Core\Services\ServicoConcessaoPermissoes;
+use Modules\Core\Support\PapeisCore;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
+use Tests\TestCase;
+
+class ServicoConcessaoPermissoesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function criarEmpresa(string $nif): Empresa
+    {
+        $empresa = Empresa::create([
+            'nome_comercial' => 'Empresa '.$nif,
+            'nif' => $nif,
+        ]);
+
+        PapeisCore::provisionar((int) $empresa->id);
+
+        return $empresa;
+    }
+
+    protected function criarUtilizador(Empresa $empresa, string $papel): User
+    {
+        $utilizador = User::create([
+            'empresa_id' => $empresa->id,
+            'name' => 'Utilizador '.$papel,
+            'email' => strtolower($papel).'-'.uniqid().'@teste.ao',
+            'password' => 'Senha-Forte-123!',
+            'ativo' => true,
+        ]);
+
+        app(PermissionRegistrar::class)->setPermissionsTeamId($empresa->id);
+        $utilizador->assignRole(Role::query()
+            ->where('empresa_id', $empresa->id)
+            ->where('name', $papel)
+            ->firstOrFail());
+
+        return $utilizador;
+    }
+
+    public function test_gestor_concede_e_revoga_permissao_dentro_do_teto_do_operador(): void
+    {
+        $empresa = $this->criarEmpresa('640000001');
+        $gestor = $this->criarUtilizador($empresa, 'Gestor');
+        $operador = $this->criarUtilizador($empresa, 'Operador');
+        $servico = app(ServicoConcessaoPermissoes::class);
+
+        $concessao = $servico->conceder(
+            $gestor,
+            $operador,
+            PapeisCore::UTILIZADORES_VER,
+            'Acesso de consulta temporário',
+        );
+
+        $this->assertInstanceOf(ConcessaoPermissao::class, $concessao);
+        $this->assertTrue($concessao->ativa);
+        $this->assertSame($gestor->id, $concessao->concedida_por_id);
+        $this->assertDatabaseHas('activity_log', [
+            'description' => 'permissao.individual.concedida',
+            'subject_id' => $concessao->id,
+            'subject_type' => ConcessaoPermissao::class,
+        ]);
+
+        app(PermissionRegistrar::class)->setPermissionsTeamId($empresa->id);
+        $this->assertTrue($operador->fresh()->can(PapeisCore::UTILIZADORES_VER));
+
+        $servico->revogar($gestor, $concessao);
+
+        app(PermissionRegistrar::class)->setPermissionsTeamId($empresa->id);
+        $this->assertFalse($operador->fresh()->can(PapeisCore::UTILIZADORES_VER));
+        $this->assertDatabaseHas('concessoes_permissoes', [
+            'id' => $concessao->id,
+            'ativa' => false,
+            'revogada_por_id' => $gestor->id,
+        ]);
+        $this->assertDatabaseHas('activity_log', [
+            'description' => 'permissao.individual.revogada',
+            'subject_id' => $concessao->id,
+            'subject_type' => ConcessaoPermissao::class,
+        ]);
+    }
+
+    public function test_gestor_nao_concede_permissao_acima_do_teto_do_operador(): void
+    {
+        $empresa = $this->criarEmpresa('640000002');
+        $gestor = $this->criarUtilizador($empresa, 'Gestor');
+        $operador = $this->criarUtilizador($empresa, 'Operador');
+
+        try {
+            app(ServicoConcessaoPermissoes::class)->conceder(
+                $gestor,
+                $operador,
+                PapeisCore::UTILIZADORES_GERIR,
+            );
+            self::fail('O serviço devia recusar uma capacidade acima do teto do Operador.');
+        } catch (DomainException) {
+            $this->assertDatabaseMissing('concessoes_permissoes', [
+                'empresa_id' => $empresa->id,
+                'utilizador_id' => $operador->id,
+            ]);
+        }
+    }
+
+    public function test_gestor_nao_concede_capacidades_reservadas_ou_nao_delegaveis(): void
+    {
+        $empresa = $this->criarEmpresa('640000003');
+        $gestor = $this->criarUtilizador($empresa, 'Gestor');
+        $operador = $this->criarUtilizador($empresa, 'Operador');
+
+        foreach ([PapeisCore::EMPRESA_GERIR, PapeisCore::UTILIZADORES_PERMISSOES_DELEGAR] as $permissao) {
+            try {
+                app(ServicoConcessaoPermissoes::class)->conceder($gestor, $operador, $permissao);
+                self::fail('O serviço devia recusar uma capacidade reservada ou não delegável.');
+            } catch (DomainException) {
+                $this->assertDatabaseMissing('concessoes_permissoes', [
+                    'empresa_id' => $empresa->id,
+                    'utilizador_id' => $operador->id,
+                ]);
+            }
+        }
+    }
+
+    public function test_operador_nao_pode_delegar_permissoes(): void
+    {
+        $empresa = $this->criarEmpresa('640000004');
+        $operador = $this->criarUtilizador($empresa, 'Operador');
+        $destinatario = $this->criarUtilizador($empresa, 'Utilizador');
+
+        $this->expectException(DomainException::class);
+
+        app(ServicoConcessaoPermissoes::class)->conceder(
+            $operador,
+            $destinatario,
+            PapeisCore::UTILIZADORES_VER,
+        );
+    }
+
+    public function test_nao_e_possivel_conceder_permissao_a_outro_tenant_ou_a_si_proprio(): void
+    {
+        $empresaA = $this->criarEmpresa('640000005');
+        $empresaB = $this->criarEmpresa('640000006');
+        $gestor = $this->criarUtilizador($empresaA, 'Gestor');
+        $outroTenant = $this->criarUtilizador($empresaB, 'Operador');
+
+        $this->expectException(DomainException::class);
+
+        app(ServicoConcessaoPermissoes::class)->conceder(
+            $gestor,
+            $outroTenant,
+            PapeisCore::UTILIZADORES_VER,
+        );
+    }
+}
