@@ -4,6 +4,7 @@ namespace Modules\Core\Http\Controllers;
 
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -16,6 +17,8 @@ use Throwable;
 
 class ServicoController extends Controller
 {
+    use AuthorizesRequests;
+
     public function index(): View
     {
         $empresa = $this->empresa();
