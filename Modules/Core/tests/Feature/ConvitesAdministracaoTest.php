@@ -10,6 +10,7 @@ use Modules\Core\Models\User;
 use Modules\Core\Notifications\ConviteDeUtilizador;
 use Modules\Core\Services\ConviteService;
 use Modules\Core\Support\PapeisCore;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
@@ -147,4 +148,60 @@ class ConvitesAdministracaoTest extends TestCase
         $this->assertNull(Convite::withoutGlobalScopes()->find($convite->id)->revogado_em);
         $this->assertDatabaseMissing('convites', ['email' => 'outro@teste.ao']);
     }
+    public function test_gestor_com_permissao_de_convidar_nao_pode_promover_a_administrador(): void
+    {
+        $empresa = $this->criarEmpresa('530000008');
+        $gestor = $this->criarUtilizador($empresa, 'Gestor');
+
+        app(PermissionRegistrar::class)->setPermissionsTeamId($empresa->id);
+        $permissao = Permission::firstOrCreate([
+            'name' => PapeisCore::UTILIZADORES_CONVIDAR,
+            'guard_name' => 'web',
+        ]);
+        Role::query()
+            ->where('name', 'Gestor')
+            ->where('empresa_id', $empresa->id)
+            ->firstOrFail()
+            ->givePermissionTo($permissao);
+
+        $this->actingAs($gestor)
+            ->post(route('core.utilizadores.store'), [
+                'email' => 'promocao@teste.ao',
+                'administrador' => true,
+            ])
+            ->assertSessionHas('erro');
+
+        $this->assertDatabaseMissing('convites', ['email' => 'promocao@teste.ao']);
+    }
+
+    public function test_gestor_com_permissao_de_convidar_pode_convidar_utilizador_operacional(): void
+    {
+        $empresa = $this->criarEmpresa('530000009');
+        $gestor = $this->criarUtilizador($empresa, 'Gestor');
+
+        app(PermissionRegistrar::class)->setPermissionsTeamId($empresa->id);
+        $permissao = Permission::firstOrCreate([
+            'name' => PapeisCore::UTILIZADORES_CONVIDAR,
+            'guard_name' => 'web',
+        ]);
+        Role::query()
+            ->where('name', 'Gestor')
+            ->where('empresa_id', $empresa->id)
+            ->firstOrFail()
+            ->givePermissionTo($permissao);
+
+        $this->actingAs($gestor)
+            ->post(route('core.utilizadores.store'), [
+                'email' => 'operacional@teste.ao',
+                'administrador' => false,
+            ])
+            ->assertSessionHas('sucesso');
+
+        $this->assertDatabaseHas('convites', [
+            'email' => 'operacional@teste.ao',
+            'empresa_id' => $empresa->id,
+            'administrador' => false,
+        ]);
+    }
+}
 }
