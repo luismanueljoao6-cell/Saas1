@@ -32,7 +32,10 @@ class ConvitesAdministracaoTest extends TestCase
 
     protected function criarEmpresa(string $nif): Empresa
     {
-        return Empresa::create(['nome_comercial' => 'Empresa '.$nif, 'nif' => $nif]);
+        $empresa = Empresa::create(['nome_comercial' => 'Empresa '.$nif, 'nif' => $nif]);
+        PapeisCore::provisionar((int) $empresa->id);
+
+        return $empresa;
     }
 
     protected function criarUtilizador(Empresa $empresa, string $papel = 'Administrador'): User
