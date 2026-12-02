@@ -184,6 +184,63 @@ class AgtDocumentoBuilder
             throw AgtException::configuracaoInvalida("o recibo {$documento->numero_documento} não refere uma fatura; recibos de adiantamento ainda não são suportados.");
         }
 
+        // O Schema 2 só permite paymentReceipt em AR/RG. Este modelo emite RG
+        // para regularização; RC exige lines próprias e continua bloqueado.
+        if ($documento->tipoDocumentoFiscal() !== 'RG') {
+            throw AgtException::configuracaoInvalida("o recibo {$documento->numero_documento} não é RG; o caminho paymentReceipt só suporta AR/RG.");
+        }
+
+        // Até existir alocação fiscal persistida e validada em homologação,
+        // só aceitamos o caso inequívoco: uma linha, pagamento integral,
+        // sem notas rectificativas, abatimentos ou recibos anteriores.
+        $linhas = $fatura->linhas()->get();
+
+        if ($linhas->count() !== 1) {
+            throw AgtException::configuracaoInvalida("o recibo RG {$documento->numero_documento} refere uma factura com várias linhas; a alocação por linha ainda não foi homologada.");
+        }
+
+        $totalFatura = Dinheiro::centimos($fatura->valor_total);
+
+        if (Dinheiro::centimos($documento->valor) !== $totalFatura) {
+            throw AgtException::configuracaoInvalida("o recibo RG {$documento->numero_documento} não liquida integralmente a factura; pagamentos parciais aguardam alocação fiscal por linha.");
+        }
+
+        $recibosAnteriores = Recibo::withoutGlobalScopes()
+            ->where('empresa_id', $documento->empresa_id)
+            ->where('fatura_id', $fatura->id)
+            ->where('estado', 'emitido')
+            ->where('id', '<>', $documento->id)
+            ->exists();
+
+        $notasRectificativas = NotaCreditoDebito::withoutGlobalScopes()
+            ->where('empresa_id', $documento->empresa_id)
+            ->where('fatura_id', $fatura->id)
+            ->where('estado', 'emitida')
+            ->exists();
+
+        $abatimentos = DB::table('adiantamento_abatimentos')
+            ->where('empresa_id', $documento->empresa_id)
+            ->where('fatura_final_id', $fatura->id)
+            ->exists();
+
+        if ($recibosAnteriores || $notasRectificativas || $abatimentos) {
+            throw AgtException::configuracaoInvalida("o recibo RG {$documento->numero_documento} refere uma factura com movimentos anteriores; a regularização exige reconciliação por linha ainda não homologada.");
+        }
+
+        $linha = $linhas->first();
+        $net = Dinheiro::centimos($linha->valor_sem_iva);
+        $tax = Dinheiro::centimos($linha->valor_iva);
+        $gross = Dinheiro::centimos($linha->valor_total);
+
+        if (
+            $net !== Dinheiro::centimos($totais['netTotal'])
+            || $tax !== Dinheiro::centimos($totais['taxPayable'])
+            || $gross !== $totalFatura
+            || $gross !== $net + $tax
+        ) {
+            throw AgtException::configuracaoInvalida("os totais da linha de origem não coincidem com os totais assinados do recibo RG {$documento->numero_documento}.");
+        }
+
         return [
             'sourceDocuments' => [[
                 'lineNo' => 1,
@@ -191,7 +248,7 @@ class AgtDocumentoBuilder
                     'OriginatingON' => (string) $fatura->numero_documento,
                     'documentDate' => $fatura->data_emissao->format('Y-m-d'),
                 ],
-                'creditAmount' => $this->numero($totais['netTotal']),
+                'creditAmount' => $this->numero($net),
             ]],
         ];
     }
