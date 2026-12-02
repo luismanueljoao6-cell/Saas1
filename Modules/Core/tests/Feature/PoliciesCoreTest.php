@@ -91,21 +91,46 @@ class PoliciesCoreTest extends TestCase
 
         $this->selecionarEquipa($gestor);
 
-        $this->assertTrue(Gate::forUser($gestor)->allows('view', $empresa));
-        $this->assertTrue(Gate::forUser($gestor)->allows('update', $empresa));
+        $this->assertFalse(Gate::forUser($gestor)->allows('view', $empresa));
+        $this->assertFalse(Gate::forUser($gestor)->allows('update', $empresa));
         $this->assertTrue(Gate::forUser($gestor)->allows('viewAny', User::class));
         $this->assertTrue(Gate::forUser($gestor)->allows('viewAny', Convite::class));
         $this->assertTrue(Gate::forUser($gestor)->allows('create', Convite::class));
     }
 
-    public function test_empresa_so_pode_ser_consultada_e_alterada_pela_propria_empresa_com_permissao(): void
+    public function test_gestor_nao_gerencia_empresa_mesmo_com_permissao_herdada(): void
     {
-        [$empresaA, $gestorA] = $this->utilizador('620000001', [PapeisCore::EMPRESA_GERIR]);
-        [$empresaB] = $this->utilizador('620000002', [PapeisCore::EMPRESA_GERIR]);
+        [$empresa, $gestor] = $this->utilizador('620000001', [PapeisCore::EMPRESA_GERIR]);
 
-        $this->selecionarEquipa($gestorA);
-        $gate = Gate::forUser($gestorA);
+        $this->selecionarEquipa($gestor);
+        $gate = Gate::forUser($gestor);
 
+        $this->assertFalse($gate->allows('view', $empresa));
+        $this->assertFalse($gate->allows('update', $empresa));
+    }
+
+    public function test_administrador_provisionado_so_gerencia_a_propria_empresa(): void
+    {
+        $empresaA = Empresa::create(['nome_comercial' => 'Empresa A', 'nif' => '620000014']);
+        $empresaB = Empresa::create(['nome_comercial' => 'Empresa B', 'nif' => '620000015']);
+        $admin = User::create([
+            'empresa_id' => $empresaA->id,
+            'name' => 'Administrador A',
+            'email' => 'admin-a-empresa@teste.test',
+            'password' => 'Senha-Forte-123!',
+            'ativo' => true,
+        ]);
+
+        app(PermissionRegistrar::class)->setPermissionsTeamId($empresaA->id);
+        $admin->assignRole(Role::firstOrCreate([
+            'name' => 'Administrador',
+            'guard_name' => 'web',
+            'empresa_id' => $empresaA->id,
+        ]));
+        PapeisCore::provisionar($empresaA->id);
+        $this->selecionarEquipa($admin);
+
+        $gate = Gate::forUser($admin);
         $this->assertTrue($gate->allows('view', $empresaA));
         $this->assertTrue($gate->allows('update', $empresaA));
         $this->assertFalse($gate->allows('view', $empresaB));
