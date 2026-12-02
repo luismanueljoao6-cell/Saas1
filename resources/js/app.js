@@ -482,3 +482,23 @@ function inicializarFormularioFatura() {
 }
 
 inicializarFormularioFatura();
+
+
+function inicializarFormularioCliente() {
+    document.querySelectorAll('[data-faturacao-clientes]').forEach((raiz) => {
+        const botao = raiz.querySelector('[data-acao="alternar-formulario-cliente"]');
+        const formulario = raiz.querySelector('#formulario-novo-cliente');
+        const rotulo = raiz.querySelector('[data-rotulo-formulario-cliente]');
+        if (!botao || !formulario || !rotulo) return;
+
+        const definirAberto = (aberto) => {
+            formulario.hidden = !aberto;
+            botao.setAttribute('aria-expanded', String(aberto));
+            rotulo.textContent = aberto ? '− Fechar' : '+ Novo cliente';
+        };
+
+        botao.addEventListener('click', () => definirAberto(formulario.hidden));
+    });
+}
+
+inicializarFormularioCliente();
