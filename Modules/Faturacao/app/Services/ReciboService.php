@@ -90,11 +90,9 @@ class ReciboService
             throw new \InvalidArgumentException('Um recibo de regularização (RG) tem de referir a fatura que regulariza.');
         }
 
-        // O modelo Recibo emite RC. A especificação AGT exige "lines" para RC,
-        // enquanto "paymentReceipt" só é permitido para AR/RG. Como este modelo
-        // ainda não guarda linhas fiscais próprias nem selecciona RG, bloquear a
-        // emissão com AGT activa é mais seguro do que criar um documento impossível
-        // de submeter ou enviar um payload estruturalmente inválido.
+        // RC exige `lines` próprias; este fluxo ainda não constrói essas linhas.
+        // RG usa `paymentReceipt` e só avança abaixo quando consegue congelar a
+        // alocação por linha da factura de origem. Nunca converter RC em RG implicitamente.
         if ($tipo === 'RC' && config('faturacao.agt.ativo')) {
             throw new \DomainException('A emissão de recibos RC ainda não está habilitada com a AGT ativa: é necessário implementar a estrutura RC (linhas) ou o tipo RG (paymentReceipt) conforme a especificação AGT.');
         }
@@ -113,6 +111,10 @@ class ReciboService
                     $this->validarFatura($empresaId, $clienteId, $faturaId, $centimos);
                 }
 
+                $alocacoesFiscais = $tipo === 'RG' && config('faturacao.agt.ativo')
+                    ? $this->construirAlocacoesFiscais($empresaId, (int) $faturaId, $centimos)
+                    : null;
+
                 $recibo = Recibo::create([
                     'empresa_id' => $empresaId,
                     'tipo_documento' => $tipo,
@@ -123,6 +125,7 @@ class ReciboService
                     'valor' => Dinheiro::formatar($centimos),
                     'moeda' => 'AOA',
                     'meio_pagamento' => $meioPagamento,
+                    'alocacoes_fiscais' => $alocacoesFiscais,
                 ]);
 
                 $resultado = $this->numeracaoService->proximoNumero($empresaId, $tipo);
@@ -186,6 +189,72 @@ class ReciboService
         if ($jaRecebido + $centimos > Dinheiro::centimos($fatura->valor_total) + $debitado - $creditado - $abatido) {
             throw new \DomainException('O total recebido excede o valor em dívida da fatura (já deduzidas as notas de crédito).');
         }
+    }
+
+    /**
+     * Congela a repartição do valor líquido recebido pelas linhas da factura.
+     *
+     * A repartição é proporcional ao valor líquido de cada linha; os cêntimos
+     * residuais são distribuídos por maiores restos, com desempate pela ordem
+     * fiscal da factura. Enquanto não existir mapeamento por linha homologado
+     * para rectificativos/abatimentos, esses cenários ficam bloqueados na AGT.
+     *
+     * @return array<int, array{lineNo: int, sourceDocumentNo: string, sourceDocumentDate: string, valor_sem_iva_centimos: int}>
+     */
+    protected function construirAlocacoesFiscais(int $empresaId, int $faturaId, int $valorBrutoCentimos): array
+    {
+        $fatura = Fatura::withoutGlobalScopes()
+            ->where('empresa_id', $empresaId)
+            ->with('linhas')
+            ->lockForUpdate()
+            ->find($faturaId);
+
+        if (! $fatura || ! $fatura->estaEmitido()) {
+            throw new \DomainException('A factura de origem do recibo tem de estar emitida na mesma empresa.');
+        }
+
+        $temRectificativos = NotaCreditoDebito::withoutGlobalScopes()
+            ->where('empresa_id', $empresaId)
+            ->where('fatura_id', $faturaId)
+            ->where('estado', 'emitida')
+            ->exists();
+
+        $temAbatimentos = DB::table('adiantamento_abatimentos')
+            ->where('empresa_id', $empresaId)
+            ->where('fatura_final_id', $faturaId)
+            ->exists();
+
+        if ($temRectificativos || $temAbatimentos) {
+            throw new \DomainException('A submissão AGT de recibos RG com notas de crédito/débito ou abatimentos fica bloqueada até existir alocação fiscal por linha homologada para esses documentos.');
+        }
+
+        $totalBruto = Dinheiro::centimos($fatura->valor_total);
+        $totalLiquido = Dinheiro::centimos($fatura->valor_sem_iva);
+        $totalImposto = Dinheiro::centimos($fatura->valor_iva);
+        $linhas = $fatura->linhas->values();
+
+        if ($totalBruto <= 0 || $valorBrutoCentimos > $totalBruto || $linhas->isEmpty()) {
+            throw new \DomainException('A factura não tem linhas ou totais válidos para alocação fiscal do recibo.');
+        }
+
+        $pesos = $linhas->map(fn ($linha): int => Dinheiro::centimos($linha->valor_sem_iva))->all();
+
+        if (array_sum($pesos) !== $totalLiquido || $totalLiquido <= 0) {
+            throw new \DomainException('A soma líquida das linhas não coincide com o total líquido da factura; a alocação do recibo foi bloqueada.');
+        }
+
+        $impostoRecebido = Dinheiro::multiplicarDividirPorExcesso($valorBrutoCentimos, $totalImposto, $totalBruto);
+        $liquidoRecebido = $valorBrutoCentimos - $impostoRecebido;
+        $valoresPorLinha = Dinheiro::distribuirProporcionalmente($liquidoRecebido, $pesos);
+        $dataDocumento = $fatura->data_emissao->format('Y-m-d');
+        $numeroDocumento = (string) $fatura->numero_documento;
+
+        return $linhas->map(fn ($linha, int $indice): array => [
+            'lineNo' => $indice + 1,
+            'sourceDocumentNo' => $numeroDocumento,
+            'sourceDocumentDate' => $dataDocumento,
+            'valor_sem_iva_centimos' => $valoresPorLinha[$indice],
+        ])->all();
     }
 
     /**
