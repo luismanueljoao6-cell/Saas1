@@ -562,5 +562,4 @@ class CompraFornecedorTest extends TestCase
             ->assertSee('data-linha-toggle')
             ->assertDontSee("document.querySelectorAll('[data-linha-toggle]')");
     }
-
 }
