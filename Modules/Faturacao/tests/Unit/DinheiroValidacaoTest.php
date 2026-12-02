@@ -58,7 +58,7 @@ class DinheiroValidacaoTest extends TestCase
 
     public function test_distribuicao_proporcional_rejeita_pesos_invalidos(): void
     {
-        $this->expectException(\\InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
 
         Dinheiro::distribuirProporcionalmente(10, [0, -1]);
     }
