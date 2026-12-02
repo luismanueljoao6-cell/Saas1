@@ -196,7 +196,8 @@ class AgtDocumentoBuilder
 
         $numeroOrigem = (string) $fatura->numero_documento;
         $dataOrigem = $fatura->data_emissao->format('Y-m-d');
-        $numeroLinhas = $fatura->linhas()->count();
+        $linhasOrigem = $fatura->linhas()->get()->values();
+        $numeroLinhas = $linhasOrigem->count();
         $linhasVistas = [];
         $somaLiquida = 0;
         $sourceDocuments = [];
@@ -217,6 +218,7 @@ class AgtDocumentoBuilder
                 || $data !== $dataOrigem
                 || ! is_int($valorLiquido)
                 || $valorLiquido < 0
+                || $valorLiquido > Dinheiro::centimos($linhasOrigem[$lineNo - 1]->valor_sem_iva)
                 || $valorLiquido > PHP_INT_MAX - $somaLiquida) {
                 throw AgtException::configuracaoInvalida("o recibo RG {$documento->numero_documento} contém referências ou montantes de linha inválidos.");
             }
