@@ -103,12 +103,12 @@ class PoliciesCoreTest extends TestCase
         [$empresaB] = $this->utilizador('620000002', [PapeisCore::EMPRESA_GERIR]);
 
         $this->selecionarEquipa($gestorA);
-        $policy = app(EmpresaPolicy::class);
+        $gate = Gate::forUser($gestorA);
 
-        $this->assertTrue($policy->view($gestorA, $empresaA));
-        $this->assertTrue($policy->update($gestorA, $empresaA));
-        $this->assertFalse($policy->view($gestorA, $empresaB));
-        $this->assertFalse($policy->update($gestorA, $empresaB));
+        $this->assertTrue($gate->allows('view', $empresaA));
+        $this->assertTrue($gate->allows('update', $empresaA));
+        $this->assertFalse($gate->allows('view', $empresaB));
+        $this->assertFalse($gate->allows('update', $empresaB));
     }
 
     public function test_gestao_de_servicos_exige_permissao_especifica_e_tenant_proprietario(): void
@@ -117,10 +117,10 @@ class PoliciesCoreTest extends TestCase
         [$empresaB] = $this->utilizador('620000004', [PapeisCore::SERVICOS_GERIR]);
 
         $this->selecionarEquipa($gestorA);
-        $policy = app(EmpresaPolicy::class);
+        $gate = Gate::forUser($gestorA);
 
-        $this->assertTrue($policy->manageServices($gestorA, $empresaA));
-        $this->assertFalse($policy->manageServices($gestorA, $empresaB));
+        $this->assertTrue($gate->allows('manageServices', $empresaA));
+        $this->assertFalse($gate->allows('manageServices', $empresaB));
     }
 
     public function test_utilizadores_exigem_permissao_e_nao_podem_ser_geridos_fora_do_tenant(): void
@@ -133,13 +133,13 @@ class PoliciesCoreTest extends TestCase
         [, $alvoB] = $this->utilizador('620000007', []);
 
         $this->selecionarEquipa($gestorA);
-        $policy = app(UserPolicy::class);
+        $gate = Gate::forUser($gestorA);
 
-        $this->assertTrue($policy->viewAny($gestorA));
-        $this->assertTrue($policy->setActive($gestorA, $alvoA));
-        $this->assertFalse($policy->setActive($gestorA, $alvoB));
-        $this->assertFalse($policy->resetTwoFactors($gestorA, $gestorA));
-        $this->assertTrue($policy->resetTwoFactors($gestorA, $alvoA));
+        $this->assertTrue($gate->allows('viewAny', User::class));
+        $this->assertTrue($gate->allows('setActive', $alvoA));
+        $this->assertFalse($gate->allows('setActive', $alvoB));
+        $this->assertFalse($gate->allows('resetTwoFactors', $gestorA));
+        $this->assertTrue($gate->allows('resetTwoFactors', $alvoA));
     }
 
     public function test_convites_respeitam_permissao_e_empresa_proprietaria(): void
@@ -151,14 +151,14 @@ class PoliciesCoreTest extends TestCase
         [$empresaB] = $this->utilizador('620000009', [PapeisCore::UTILIZADORES_CONVIDAR]);
 
         $this->selecionarEquipa($gestorA);
-        $policy = app(ConvitePolicy::class);
+        $gate = Gate::forUser($gestorA);
         $conviteA = new Convite(['empresa_id' => $empresaA->id]);
         $conviteB = new Convite(['empresa_id' => $empresaB->id]);
 
-        $this->assertTrue($policy->viewAny($gestorA));
-        $this->assertTrue($policy->create($gestorA));
-        $this->assertTrue($policy->revoke($gestorA, $conviteA));
-        $this->assertFalse($policy->revoke($gestorA, $conviteB));
+        $this->assertTrue($gate->allows('viewAny', Convite::class));
+        $this->assertTrue($gate->allows('create', Convite::class));
+        $this->assertTrue($gate->allows('revoke', $conviteA));
+        $this->assertFalse($gate->allows('revoke', $conviteB));
     }
 
     public function test_permissao_de_consulta_nao_concede_gestao_de_utilizadores_ou_convites(): void
@@ -166,7 +166,9 @@ class PoliciesCoreTest extends TestCase
         [, $leitor] = $this->utilizador('620000010', [PapeisCore::UTILIZADORES_VER]);
 
         $this->selecionarEquipa($leitor);
-        $this->assertTrue(app(UserPolicy::class)->viewAny($leitor));
-        $this->assertFalse(app(ConvitePolicy::class)->create($leitor));
+        $gate = Gate::forUser($leitor);
+
+        $this->assertTrue($gate->allows('viewAny', User::class));
+        $this->assertFalse($gate->allows('create', Convite::class));
     }
 }
