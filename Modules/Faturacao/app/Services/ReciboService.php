@@ -237,17 +237,85 @@ class ReciboService
             throw new \DomainException('A factura não tem linhas ou totais válidos para alocação fiscal do recibo.');
         }
 
-        $pesos = $linhas->map(fn ($linha): int => Dinheiro::centimos($linha->valor_sem_iva))->all();
+        $taxas = $linhas->map(fn ($linha): string => (string) $linha->taxa_iva)->unique()->values();
 
-        if (array_sum($pesos) !== $totalLiquido || $totalLiquido <= 0) {
+        if ($taxas->count() !== 1) {
+            throw new \DomainException('A submissão AGT de recibos RG com várias taxas de IVA na mesma factura fica bloqueada até homologação da repartição do imposto por linha.');
+        }
+
+        $pesosOriginais = $linhas->map(fn ($linha): int => Dinheiro::centimos($linha->valor_sem_iva))->all();
+
+        if (array_sum($pesosOriginais) !== $totalLiquido || $totalLiquido <= 0) {
             throw new \DomainException('A soma líquida das linhas não coincide com o total líquido da factura; a alocação do recibo foi bloqueada.');
+        }
+
+        $pesosRestantes = $pesosOriginais;
+        $numeroDocumento = (string) $fatura->numero_documento;
+        $dataDocumento = $fatura->data_emissao->format('Y-m-d');
+
+        // Recibos anteriores têm de possuir snapshot completo para que a
+        // repartição acumulada nunca ultrapasse o valor líquido de uma linha.
+        $recibosAnteriores = Recibo::withoutGlobalScopes()
+            ->where('empresa_id', $empresaId)
+            ->where('fatura_id', $faturaId)
+            ->where('estado', 'emitido')
+            ->get(['id', 'valor', 'alocacoes_fiscais']);
+
+        foreach ($recibosAnteriores as $reciboAnterior) {
+            $alocacoesAnteriores = $reciboAnterior->alocacoes_fiscais;
+
+            if (! is_array($alocacoesAnteriores) || count($alocacoesAnteriores) !== count($linhas)) {
+                throw new \DomainException('Já existem recibos sem alocação fiscal completa por linha; não é seguro submeter novos recibos RG para esta factura.');
+            }
+
+            $linhasAnteriores = [];
+
+            foreach ($alocacoesAnteriores as $alocacaoAnterior) {
+                if (! is_array($alocacaoAnterior)) {
+                    throw new \DomainException('Existe um recibo anterior com snapshot de alocação fiscal inválido.');
+                }
+
+                $lineNo = filter_var($alocacaoAnterior['lineNo'] ?? null, FILTER_VALIDATE_INT);
+                $origem = (string) ($alocacaoAnterior['sourceDocumentNo'] ?? '');
+                $data = (string) ($alocacaoAnterior['sourceDocumentDate'] ?? '');
+                $valorLiquidoAnterior = $alocacaoAnterior['valor_sem_iva_centimos'] ?? null;
+
+                if ($lineNo === false || $lineNo < 1 || $lineNo > count($linhas)
+                    || isset($linhasAnteriores[$lineNo])
+                    || $origem !== $numeroDocumento
+                    || $data !== $dataDocumento
+                    || ! is_int($valorLiquidoAnterior)
+                    || $valorLiquidoAnterior < 0
+                    || $valorLiquidoAnterior > $pesosRestantes[$lineNo - 1]) {
+                    throw new \DomainException('Existe um recibo anterior com alocação fiscal inválida ou acima do saldo da linha.');
+                }
+
+                $linhasAnteriores[$lineNo] = true;
+                $pesosRestantes[$lineNo - 1] -= $valorLiquidoAnterior;
+            }
+
+            $brutoAnterior = Dinheiro::centimos($reciboAnterior->valor);
+            $impostoAnterior = Dinheiro::multiplicarDividirPorExcesso($brutoAnterior, $totalImposto, $totalBruto);
+            $liquidoAnterior = $brutoAnterior - $impostoAnterior;
+            $somaAnterior = array_sum(array_map(
+                fn (array $alocacao): int => $alocacao['valor_sem_iva_centimos'],
+                $alocacoesAnteriores,
+            ));
+
+            if (count($linhasAnteriores) !== count($linhas) || $somaAnterior !== $liquidoAnterior) {
+                throw new \DomainException('Um recibo anterior não coincide com o total líquido assinado ou não cobre todas as linhas da factura.');
+            }
         }
 
         $impostoRecebido = Dinheiro::multiplicarDividirPorExcesso($valorBrutoCentimos, $totalImposto, $totalBruto);
         $liquidoRecebido = $valorBrutoCentimos - $impostoRecebido;
-        $valoresPorLinha = Dinheiro::distribuirProporcionalmente($liquidoRecebido, $pesos);
-        $dataDocumento = $fatura->data_emissao->format('Y-m-d');
-        $numeroDocumento = (string) $fatura->numero_documento;
+        $totalLiquidoRestante = array_sum($pesosRestantes);
+
+        if ($liquidoRecebido > $totalLiquidoRestante) {
+            throw new \DomainException('O valor líquido do recibo excede o saldo fiscal restante das linhas da factura.');
+        }
+
+        $valoresPorLinha = Dinheiro::distribuirProporcionalmente($liquidoRecebido, $pesosRestantes);
 
         return $linhas->map(fn ($linha, int $indice): array => [
             'lineNo' => $indice + 1,
