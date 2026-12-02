@@ -10,7 +10,9 @@ use Illuminate\Support\Facades\Http;
 use Modules\Core\Models\Empresa;
 use Modules\Faturacao\Models\AgtSubmissao;
 use Modules\Faturacao\Models\Cliente;
+use Modules\Faturacao\Exceptions\AgtException;
 use Modules\Faturacao\Models\Fatura;
+use Modules\Faturacao\Services\AgtDocumentoBuilder;
 use Modules\Faturacao\Services\AgtSerieService;
 use Modules\Faturacao\Services\AgtSubmissaoService;
 use Modules\Faturacao\Services\FaturaService;
@@ -361,10 +363,10 @@ class AgtSubmissaoTest extends TestCase
         );
         config(['faturacao.agt.ativo' => true]);
 
-        $this->expectException(\Modules\Faturacao\Exceptions\AgtException::class);
+        $this->expectException(AgtException::class);
         $this->expectExceptionMessage('snapshot imutável de alocação por linha');
 
-        app(\Modules\Faturacao\Services\AgtDocumentoBuilder::class)->construir($recibo);
+        app(AgtDocumentoBuilder::class)->construir($recibo);
     }
 
     public function test_tipo_de_operacao_da_linha_e_preservado_no_payload_agt(): void
