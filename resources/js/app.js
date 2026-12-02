@@ -85,6 +85,12 @@ function inicializarSelecaoServicos() {
 
 document.addEventListener('click', (evento) => {
     if (!(evento.target instanceof Element)) return;
+    const imprimirProforma = evento.target.closest('[data-acao="imprimir-proforma"]');
+    if (imprimirProforma) window.print();
+
+    const removerLinhaOrcamento = evento.target.closest('[data-acao="remover-linha-orcamento"]');
+    if (removerLinhaOrcamento) removerLinhaOrcamento.closest('.linha-orcamento')?.remove();
+
     const botaoTema = evento.target.closest('[data-acao="alternar-tema"]');
     if (botaoTema) alternarTema();
 
