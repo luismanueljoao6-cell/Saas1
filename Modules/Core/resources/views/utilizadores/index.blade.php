@@ -32,9 +32,16 @@
                        class="rounded-md border border-slate-300 px-3 py-2 text-sm">
                 <input name="email" type="email" value="{{ old('email') }}" placeholder="E-mail" required
                        class="rounded-md border border-slate-300 px-3 py-2 text-sm">
-                <label class="flex items-center gap-2 text-sm text-slate-600">
-                    <input type="checkbox" name="administrador" value="1" class="rounded border-slate-300" @checked(old('administrador'))>
-                    Também é administrador
+                <label class="grid gap-1 text-sm text-slate-600">
+                    Papel
+                    <select name="papel" required class="rounded-md border border-slate-300 px-3 py-2 text-sm">
+                        @if (auth()->user()->hasRole('Administrador'))
+                            <option value="Administrador" @selected(old('papel') === 'Administrador')>Administrador</option>
+                            <option value="Gestor" @selected(old('papel') === 'Gestor')>Gestor</option>
+                        @endif
+                        <option value="Operador" @selected(old('papel', 'Utilizador') === 'Operador')>Operador</option>
+                        <option value="Utilizador" @selected(old('papel', 'Utilizador') === 'Utilizador')>Utilizador</option>
+                    </select>
                 </label>
                 <p class="text-xs text-slate-400">O colega recebe um e-mail com uma ligação para escolher a própria palavra-passe. A ligação expira e só pode ser usada uma vez.</p>
                 <button type="submit" class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500">
@@ -51,9 +58,7 @@
                         <div>
                             <p class="text-sm font-medium text-slate-900">
                                 {{ $convite->email }}
-                                @if ($convite->administrador)
-                                    <span class="text-xs font-normal text-slate-400">(administrador)</span>
-                                @endif
+                                <span class="text-xs font-normal text-slate-400">({{ $convite->papel ?? ($convite->administrador ? 'Administrador' : 'Utilizador') }})</span>
                             </p>
                             <p class="text-xs text-slate-500">Expira a {{ $convite->expires_at->format('d/m/Y') }}</p>
                         </div>
