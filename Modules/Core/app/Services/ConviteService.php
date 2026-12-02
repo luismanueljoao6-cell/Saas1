@@ -33,8 +33,8 @@ class ConviteService
     /**
      * Emite (ou reemite) um convite. Convidar o mesmo e-mail outra vez
      * revoga o convite pendente anterior: nunca há dois pendentes.
-     * Revalida no próprio serviço a permissão de convidar e reserva a promoção
-     * a Administrador a quem já tem esse papel na empresa atual.
+     * Revalida no próprio serviço a permissão de convidar; só Administrador
+     * pode emitir convites para os papéis Gestor ou Administrador.
      */
     public function convidar(
         User $admin,
@@ -50,6 +50,10 @@ class ConviteService
 
         if (! in_array($papel, ['Administrador', 'Gestor', 'Operador', 'Utilizador'], true)) {
             throw new DomainException('O papel indicado para o convite não é válido.');
+        }
+
+        if ($administrador && $papel !== 'Administrador') {
+            throw new DomainException('Os dados do convite não podem combinar papéis diferentes.');
         }
 
         $administrador = $papel === 'Administrador';
@@ -113,6 +117,7 @@ class ConviteService
             'empresa_id' => $convite->empresa_id,
             'convite_id' => $convite->id,
             'convidado_por' => $admin->id,
+            'papel' => $papel,
         ]);
 
         return $convite;
