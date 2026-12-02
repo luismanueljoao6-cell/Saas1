@@ -82,6 +82,19 @@ Efeito visível: o super admin deixa de ver "Serviços" e "Utilizadores" no menu
 
 **Passo 3b (concluído em 2026-12-02):** no único ambiente ativo, `core:permissoes-sincronizar` reportou `Empresas sincronizadas: 1. Falhas: 0.` e `core:permissoes-verificar` confirmou `Todas as 1 empresas têm as permissões do Core no papel Administrador.` Esta PR remove o fallback; os testes cobrem Administrador sem permissões (403) e Administrador provisionado (acesso mantido).
 
+## Atualização (2026-12-02) — resolver central em implementação
+
+Na branch `core-05/resolver-permissoes-e-delegacao`:
+
+- `permission.register_permission_check_method` passa a `false` para impedir que o callback automático do Spatie aprove permissões diretas de utilizadores antes do Core.
+- `ResolverAutorizacao` é registado em `Gate::before`: só intercepta abilities com nome de permissão existente no catálogo Spatie; Policies e Gates sem permissão catalogada continuam no fluxo normal do Laravel.
+- A decisão catalogada exige conta ativa, team ID igual à empresa do utilizador e permissão herdada de um papel da empresa. Sem tenant, nega. Permissões atribuídas diretamente ao utilizador pelo Spatie não são aceites.
+- `core.empresa.gerir`, `core.servicos.gerir` e `core.utilizadores.2fa.repor` ficam reservadas ao papel Administrador, mesmo que sejam atribuídas indevidamente a outro papel.
+- Os menus Armazém e Estúdio já usam `Acesso::podeAlguma()`, evitando `hasAnyPermission()`, que não passa pelo Gate.
+- Testes adicionados para herança de papel, permissões diretas, capacidades reservadas, ausência de tenant, middleware `permission:` e Gates não catalogados.
+
+**Ainda pendente nesta branch:** tabela e serviço de concessões individuais, delegação com teto de permissões, interface, auditoria explícita das concessões, provisionamento dos papéis Gestor/Operador e regressão integral dos módulos. Não ativar em produção antes da conclusão e CI.
+
 ## Atualização (2026-12-02) — proteção de segurança da conta
 
 - A permissão `core.utilizadores.2fa.repor` foi separada de `core.utilizadores.gerir`.
