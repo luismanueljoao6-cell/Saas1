@@ -11,6 +11,7 @@ use Illuminate\Support\ServiceProvider;
 use Modules\Core\Notifications\NotificationChannelRegistry;
 use Modules\Core\Services\MenuRegistry;
 use Modules\Core\Services\TenantProvisionerRegistry;
+use Modules\Core\Support\Acesso;
 use Modules\EstudioMusica\Console\Commands\EnviarCampanhaGenericaCommand;
 use Modules\EstudioMusica\Console\Commands\ExportarDadosArtistaCommand;
 use Modules\EstudioMusica\Console\Commands\LimparDadosArtistaCommand;
@@ -27,7 +28,6 @@ use Modules\EstudioMusica\Notifications\Channels\WhatsAppCloudApiChannel;
 use Modules\EstudioMusica\Notifications\Outbox\EstudioEmailOutboxChannel;
 use Modules\EstudioMusica\Notifications\Outbox\EstudioSmsOutboxChannel;
 use Modules\EstudioMusica\Notifications\Outbox\EstudioWhatsAppOutboxChannel;
-use Modules\Core\Support\Acesso;
 use Modules\EstudioMusica\Support\PapeisEstudio;
 use RuntimeException;
 
