@@ -16,9 +16,7 @@ class EmpresaController extends Controller
 {
     use AuthorizesRequests;
 
-    public function __construct(protected EmpresaRepositoryInterface $empresaRepository)
-    {
-    }
+    public function __construct(protected EmpresaRepositoryInterface $empresaRepository) {}
 
     public function editar(Empresa $empresa): View
     {
