@@ -365,3 +365,120 @@ function inicializarFormularioNota() {
 }
 
 inicializarFormularioNota();
+
+
+function inicializarFormularioFatura() {
+    document.querySelectorAll('[data-faturacao-fatura]').forEach((raiz) => {
+        const formulario = raiz.querySelector('[data-fatura-form]');
+        const lista = raiz.querySelector('[data-fatura-linhas]');
+        const modelo = raiz.querySelector('template[data-fatura-template]');
+        const botaoAdicionar = raiz.querySelector('[data-acao="adicionar-linha-fatura"]');
+        if (!formulario || !lista || !modelo || !botaoAdicionar) return;
+
+        const taxaPadrao = Number(raiz.dataset.taxaPadrao) || 0;
+        const aceitaIsencao = raiz.dataset.aceitaIsencao === 'true';
+        let indice = [...lista.querySelectorAll('[data-fatura-linha]')]
+            .reduce((maior, linha) => Math.max(maior, Number(linha.dataset.indice) || 0), -1) + 1;
+
+        const formatar = (valor) => (Number(valor) || 0).toLocaleString('pt-PT', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        }) + ' AOA';
+
+        const campo = (linha, nome) => linha.querySelector('[name$="[' + nome + ']"]');
+        const sincronizarMotivo = (linha) => {
+            const taxa = campo(linha, 'taxa_iva');
+            const grupo = linha.querySelector('[data-fatura-motivo]');
+            const select = grupo?.querySelector('select');
+            if (!taxa || !grupo || !select) return;
+
+            const isento = Number(taxa.value) === 0;
+            grupo.hidden = !isento;
+            select.disabled = !isento;
+            select.required = isento && aceitaIsencao;
+            if (!isento) select.value = '';
+        };
+
+        const atualizarTotais = () => {
+            let subtotal = 0;
+            let descontos = 0;
+            let iva = 0;
+
+            lista.querySelectorAll('[data-fatura-linha]').forEach((linha) => {
+                const quantidade = Number(campo(linha, 'quantidade')?.value) || 0;
+                const precoFinal = Number(campo(linha, 'preco_unitario')?.value) || 0;
+                const valorBase = campo(linha, 'preco_unitario_base')?.value;
+                const precoBase = valorBase === '' || valorBase === null || valorBase === undefined
+                    ? precoFinal
+                    : (Number(valorBase) || 0);
+                const taxa = Number(campo(linha, 'taxa_iva')?.value) || 0;
+                const base = quantidade * precoFinal;
+
+                subtotal += base;
+                descontos += Math.max(0, precoBase - precoFinal) * quantidade;
+                iva += base * (taxa / 100);
+                sincronizarMotivo(linha);
+            });
+
+            const totalSubtotal = raiz.querySelector('[data-fatura-total-subtotal]');
+            const totalDescontos = raiz.querySelector('[data-fatura-total-descontos]');
+            const totalIva = raiz.querySelector('[data-fatura-total-iva]');
+            const totalGeral = raiz.querySelector('[data-fatura-total-geral]');
+            if (totalSubtotal) totalSubtotal.textContent = formatar(subtotal);
+            if (totalDescontos) totalDescontos.textContent = formatar(descontos);
+            if (totalIva) totalIva.textContent = formatar(iva);
+            if (totalGeral) totalGeral.textContent = formatar(subtotal + iva);
+
+            const submeter = formulario.querySelector('[data-fatura-submeter]');
+            if (submeter) submeter.disabled = lista.querySelectorAll('[data-fatura-linha]').length === 0;
+        };
+
+        const adicionarLinha = () => {
+            if (lista.querySelectorAll('[data-fatura-linha]').length >= 100) return;
+            const fragmento = modelo.content.cloneNode(true);
+            const linha = fragmento.querySelector('[data-fatura-linha]');
+            if (!linha) return;
+
+            linha.dataset.indice = String(indice);
+            linha.querySelectorAll('[name]').forEach((elemento) => {
+                elemento.name = elemento.name.replaceAll('__INDICE__', String(indice));
+            });
+
+            const taxa = campo(linha, 'taxa_iva');
+            if (taxa) taxa.value = String(taxaPadrao);
+            const operacao = campo(linha, 'operation_type');
+            if (operacao) operacao.value = 'SG';
+
+            lista.appendChild(fragmento);
+            indice++;
+            atualizarTotais();
+        };
+
+        botaoAdicionar.addEventListener('click', adicionarLinha);
+
+        raiz.addEventListener('click', (evento) => {
+            if (!(evento.target instanceof Element)) return;
+            const remover = evento.target.closest('[data-acao="remover-linha-fatura"]');
+            if (!remover || !raiz.contains(remover)) return;
+            remover.closest('[data-fatura-linha]')?.remove();
+            atualizarTotais();
+        });
+
+        raiz.addEventListener('input', (evento) => {
+            if (evento.target instanceof HTMLInputElement && evento.target.closest('[data-fatura-linha]')) {
+                atualizarTotais();
+            }
+        });
+
+        raiz.addEventListener('change', (evento) => {
+            if (evento.target instanceof HTMLSelectElement || evento.target instanceof HTMLInputElement) {
+                if (evento.target.closest('[data-fatura-linha]')) atualizarTotais();
+            }
+        });
+
+        // A pré-visualização não substitui os cálculos e validações fiscais do servidor.
+        atualizarTotais();
+    });
+}
+
+inicializarFormularioFatura();
