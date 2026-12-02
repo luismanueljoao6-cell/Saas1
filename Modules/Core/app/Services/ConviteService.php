@@ -5,6 +5,7 @@ namespace Modules\Core\Services;
 use DomainException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Modules\Core\Contracts\AuditLoggerInterface;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -28,6 +29,7 @@ class ConviteService
     public function __construct(
         protected TenantManager $tenants,
         protected LimitesDaEmpresa $limites,
+        protected AuditLoggerInterface $auditoria,
     ) {}
 
     /**
@@ -104,7 +106,7 @@ class ConviteService
                     );
                 }
 
-                return Convite::create([
+                $convite = Convite::create([
                     'empresa_id' => $empresa->id,
                     'email' => $email,
                     'name' => $nome,
@@ -114,6 +116,21 @@ class ConviteService
                     'convidado_por' => $admin->id,
                     'expires_at' => now()->addDays($validadeDias),
                 ]);
+
+                $this->auditoria->record(
+                    'convite.utilizador.criado',
+                    [
+                        'empresa_id' => $empresa->id,
+                        'convite_id' => $convite->id,
+                        'papel' => $papel,
+                        'convidado_por_id' => $admin->id,
+                    ],
+                    $convite,
+                    $admin,
+                    'autorizacao',
+                );
+
+                return $convite;
             });
         });
 
@@ -202,6 +219,19 @@ class ConviteService
 
                     $convite->forceFill(['aceite_em' => now()])->save();
 
+                    $this->auditoria->record(
+                        'convite.utilizador.aceite',
+                        [
+                            'empresa_id' => $empresa->id,
+                            'convite_id' => $convite->id,
+                            'utilizador_id' => $utilizador->id,
+                            'papel' => $papel,
+                        ],
+                        $convite,
+                        $utilizador,
+                        'autorizacao',
+                    );
+
                     Log::info('Convite aceite.', [
                         'empresa_id' => $empresa->id,
                         'convite_id' => $convite->id,
@@ -238,7 +268,25 @@ class ConviteService
                 throw new DomainException('Só um Administrador pode revogar convites de Gestor ou Administrador.');
             }
 
-            Convite::query()->whereKey($convite->id)->pendentes()->update(['revogado_em' => now()]);
+            $alterados = Convite::query()
+                ->whereKey($convite->id)
+                ->pendentes()
+                ->update(['revogado_em' => now()]);
+
+            if ($alterados > 0) {
+                $this->auditoria->record(
+                    'convite.utilizador.revogado',
+                    [
+                        'empresa_id' => $admin->empresa_id,
+                        'convite_id' => $convite->id,
+                        'papel' => $papel,
+                        'revogado_por_id' => $admin->id,
+                    ],
+                    $convite,
+                    $admin,
+                    'autorizacao',
+                );
+            }
         });
     }
 
