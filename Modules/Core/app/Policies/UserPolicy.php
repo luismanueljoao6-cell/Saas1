@@ -16,9 +16,15 @@ final class UserPolicy
 
     public function setActive(User $ator, User $alvo): bool
     {
-        return $ator->empresa_id !== null
-            && (int) $ator->empresa_id === (int) $alvo->empresa_id
-            && Acesso::pode($ator, PapeisCore::UTILIZADORES_GERIR);
+        if ($ator->empresa_id === null
+            || (int) $ator->empresa_id !== (int) $alvo->empresa_id
+            || ! Acesso::pode($ator, PapeisCore::UTILIZADORES_GERIR)) {
+            return false;
+        }
+
+        // Gestor só administra contas operacionais; nunca desativa Admin/Gestor.
+        return $ator->hasRole('Administrador')
+            || (! $alvo->hasRole('Administrador') && ! $alvo->hasRole('Gestor'));
     }
 
     public function resetTwoFactors(User $ator, User $alvo): bool
