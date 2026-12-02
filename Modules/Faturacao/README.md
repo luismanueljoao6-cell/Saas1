@@ -414,3 +414,23 @@ correção assistida de notas de crédito/débito e recibos rejeitados.
 ### Resolução segura de registos por empresa
 
 Em rotas protegidas pelo middleware `tenant`, os controladores devem receber os identificadores como valores escalares (`int`) e resolver os modelos com `Model::query()->findOrFail($id)` apenas dentro da ação. Evita-se assim o route model binding implícito antes da identificação do tenant. Esta regra aplica-se também a operações de compras e fornecedores; a validação de pertença à empresa permanece obrigatória nos serviços que executam alterações.
+
+
+## Recibos RG no Schema 2 — activação condicionada
+
+Os recibos RG usam paymentReceipt e referenciam as linhas da factura de origem.
+A aplicação guarda um snapshot imutável das alocações líquidas por linha e valida
+que a soma coincide com o netTotal assinado.
+
+Por segurança, a comunicação RG fica bloqueada por omissão. A flag
+FATURACAO_AGT_RG_ALOCACAO_HOMOLOGADA permanece false até os cenários de
+pagamento parcial, arredondamentos e múltiplas linhas terem sido confirmados
+no ambiente HML da AGT. Só depois dessa confirmação operacional deve ser
+definida como true.
+
+Mesmo com a flag activa, continuam bloqueados os RG com taxas de IVA mistas,
+notas de crédito/débito, abatimentos ou recibos anteriores sem snapshot
+completo. RC continua bloqueado porque exige lines próprias; não é convertido
+implicitamente em RG.
+
+Esta flag não representa certificação do software pela AGT.
