@@ -18,6 +18,7 @@ class Convite extends Model
         'email',
         'name',
         'administrador',
+        'papel',
         'token_hash',
         'convidado_por',
         'expires_at',
