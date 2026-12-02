@@ -24,6 +24,8 @@ class SuperAdminPainelTest extends TestCase
         $this->actingAs($superAdmin)
             ->get(route('core.painel'))
             ->assertOk()
-            ->assertSee('Conta de administração da plataforma');
+            ->assertSee('Conta de administração da plataforma')
+            ->assertSee('Gestão de empresas')
+            ->assertSee(route('core.plataforma.empresas.index'));
     }
 }

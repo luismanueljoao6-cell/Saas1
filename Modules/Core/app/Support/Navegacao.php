@@ -38,6 +38,7 @@ class Navegacao
                 'id' => 'core', 'rotulo' => 'Geral', 'servico' => null,
                 'itens' => [
                     ['rota' => 'core.painel', 'rotulo' => 'Dashboard geral', 'icone' => 'painel', 'ativo' => 'core.painel'],
+                    ['rota' => 'core.plataforma.empresas.index', 'rotulo' => 'Gestão de empresas', 'icone' => 'empresa', 'ativo' => 'core.plataforma.empresas.*', 'super_admin' => true],
                     ['rota' => 'core.empresa.editar', 'rotulo' => 'Definições da empresa', 'icone' => 'empresa', 'ativo' => 'core.empresa.*', 'params' => [$empresa?->id]],
                     ['rota' => 'core.utilizadores.index', 'rotulo' => 'Utilizadores e papéis', 'icone' => 'utilizadores', 'ativo' => 'core.utilizadores.*', 'acesso' => PapeisCore::UTILIZADORES_VER],
                     ['rota' => 'core.servicos.index', 'rotulo' => 'Serviços contratados', 'icone' => 'pacote', 'ativo' => 'core.servicos.*', 'acesso' => PapeisCore::SERVICOS_GERIR],
@@ -98,6 +99,10 @@ class Navegacao
                 $rotasDefinidas[] = $item['rota'];
                 $params = $item['params'] ?? [];
                 $disponivel = Route::has($item['rota']) && ! in_array(null, $params, true);
+
+                if (($item['super_admin'] ?? false) && ! $superAdmin) {
+                    continue;
+                }
 
                 if (($item['admin'] ?? false) && ! $administrador) {
                     continue;

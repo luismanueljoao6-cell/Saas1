@@ -9,6 +9,7 @@ use Modules\Core\Http\Controllers\Auth\NewPasswordController;
 use Modules\Core\Http\Controllers\Auth\PasswordResetLinkController;
 use Modules\Core\Http\Controllers\Auth\RegisteredTenantController;
 use Modules\Core\Http\Controllers\EmpresaController;
+use Modules\Core\Http\Controllers\GestaoEmpresasPlataformaController;
 use Modules\Core\Http\Controllers\PainelController;
 use Modules\Core\Http\Controllers\SegurancaContaController;
 use Modules\Core\Http\Controllers\ServicoController;
@@ -142,6 +143,24 @@ Route::middleware(['auth', 'tenant'])
 Route::view('/subscricao/expirada', 'core::subscricao.expirada')
     ->middleware(['auth', 'tenant'])
     ->name('core.subscricao.expirada');
+
+/*
+|--------------------------------------------------------------------------
+| Gestão global da plataforma (superadministrador)
+|--------------------------------------------------------------------------
+| O middleware tenant valida a conta e mantém o contexto sem empresa
+| para superadministradores. Estas rotas ficam fora das rotas de negócio.
+*/
+Route::middleware(['auth', 'tenant', 'can:core.plataforma.empresas.gerir'])
+    ->prefix('plataforma/empresas')
+    ->name('core.plataforma.empresas.')
+    ->group(function () {
+        Route::get('/', [GestaoEmpresasPlataformaController::class, 'index'])->name('index');
+        Route::post('/{empresa}/eliminar', [GestaoEmpresasPlataformaController::class, 'eliminar'])
+            ->whereNumber('empresa')->middleware('throttle:5,1')->name('eliminar');
+        Route::post('/{empresa}/restaurar', [GestaoEmpresasPlataformaController::class, 'restaurar'])
+            ->whereNumber('empresa')->middleware('throttle:5,1')->name('restaurar');
+    });
 
 /*
 |--------------------------------------------------------------------------
