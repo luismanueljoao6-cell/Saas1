@@ -190,6 +190,7 @@ class IsolamentoEPermissoesFaturacaoTest extends TestCase
             $this->actingAs($utilizador)->get(route($rota))->assertForbidden();
         }
     }
+
     public function test_conta_corrente_nao_resolve_cliente_de_outra_empresa(): void
     {
         $this->actingAs($this->adminB)
@@ -227,5 +228,4 @@ class IsolamentoEPermissoesFaturacaoTest extends TestCase
         $this->assertSame('rascunho', $fatura->fresh()->estado);
         $this->assertSame(0, Recibo::withoutGlobalScopes()->count());
     }
-
 }
