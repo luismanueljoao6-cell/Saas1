@@ -46,6 +46,8 @@ class MigracaoFotosEmpresaIdempotenciaTest extends TestCase
         $migracao = require base_path('Modules/Atelier/database/migrations/2026_12_01_000001_atelier_isolar_fotos_por_empresa.php');
 
         $migracao->up();
+        $limpeza = require base_path('Modules/Atelier/database/migrations/2026_12_02_000001_remover_fotos_legadas_publicas.php');
+        $limpeza->up();
 
         $destinoA = 'atelier/empresas/'.$empresaA['empresa']->id.'/pedidos/'.$caminhoLegado;
         $destinoB = 'atelier/empresas/'.$empresaB['empresa']->id.'/pedidos/'.$caminhoLegado;
@@ -57,16 +59,17 @@ class MigracaoFotosEmpresaIdempotenciaTest extends TestCase
         Storage::disk('local')->assertExists($destinoB);
         $this->assertSame($conteudo, Storage::disk('local')->get($destinoA));
         $this->assertSame($conteudo, Storage::disk('local')->get($destinoB));
-        Storage::disk('public')->assertExists($caminhoLegado);
+        Storage::disk('public')->assertMissing($caminhoLegado);
 
-        // Repetir a migração não deve alterar os caminhos nem apagar a origem.
+        // Repetir ambas as migrações mantém os destinos e a área pública limpa.
         $migracao->up();
+        $limpeza->up();
 
         $this->assertSame($destinoA, DB::table('atelier_pedido_fotos')->where('pedido_id', $empresaA['pedido']->id)->value('caminho'));
         $this->assertSame($destinoB, DB::table('atelier_pedido_fotos')->where('pedido_id', $empresaB['pedido']->id)->value('caminho'));
         Storage::disk('local')->assertExists($destinoA);
         Storage::disk('local')->assertExists($destinoB);
-        Storage::disk('public')->assertExists($caminhoLegado);
+        Storage::disk('public')->assertMissing($caminhoLegado);
     }
 
     /**
