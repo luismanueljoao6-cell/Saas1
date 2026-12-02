@@ -688,4 +688,82 @@ class AgtSubmissaoTest extends TestCase
         $this->assertSame('0', NumeroJson::deDecimal('0.000')->literal);
         $this->assertSame('1.25', NumeroJson::deDecimal('1.250')->literal);
     }
+    protected function emitirFaturaComDuasLinhas(): Fatura
+    {
+        app(AgtSerieService::class)->solicitar($this->empresa, 'FT', now()->year);
+
+        $servico = app(FaturaService::class);
+
+        return $servico->emitir($servico->criarRascunho($this->empresa, $this->cliente, [
+            ['descricao' => 'Serviço A', 'quantidade' => 1, 'preco_unitario' => '500.00', 'taxa_iva' => 14],
+            ['descricao' => 'Serviço B', 'quantidade' => 1, 'preco_unitario' => '500.00', 'taxa_iva' => 14],
+        ]));
+    }
+
+    public function test_rg_agt_so_monta_payment_receipt_para_fatura_de_uma_linha_paga_integralmente(): void
+    {
+        $fatura = $this->emitirFatura();
+        app(AgtSerieService::class)->solicitar($this->empresa, 'RG', now()->year);
+
+        $recibo = app(ReciboService::class)->emitirRegularizacao(
+            $this->empresa->id,
+            $this->cliente->id,
+            '1140.00',
+            'transferencia',
+            $fatura->id,
+        );
+
+        $documento = app(\\Modules\\Faturacao\\Services\\AgtDocumentoBuilder::class)->construir($recibo);
+
+        $this->assertSame('RG', $documento['documentType']);
+        $this->assertArrayHasKey('paymentReceipt', $documento);
+        $this->assertSame(1, $documento['paymentReceipt']['sourceDocuments'][0]['lineNo']);
+        $this->assertSame('1000', $documento['paymentReceipt']['sourceDocuments'][0]['creditAmount']->literal);
+        $this->assertSame(1000, $documento['documentTotals']['netTotal']->literal === '1000' ? 1000 : -1);
+        $this->assertSame(140, $documento['documentTotals']['taxPayable']->literal === '140' ? 140 : -1);
+        $this->assertSame(1140, $documento['documentTotals']['grossTotal']->literal === '1140' ? 1140 : -1);
+    }
+
+    public function test_rg_agt_bloqueia_pagamento_parcial_ate_existir_alocacao_por_linha_homologada(): void
+    {
+        $fatura = $this->emitirFatura();
+        app(AgtSerieService::class)->solicitar($this->empresa, 'RG', now()->year);
+
+        $recibo = app(ReciboService::class)->emitirRegularizacao(
+            $this->empresa->id,
+            $this->cliente->id,
+            '500.00',
+            'transferencia',
+            $fatura->id,
+        );
+
+        try {
+            app(\\Modules\\Faturacao\\Services\\AgtDocumentoBuilder::class)->construir($recibo);
+            $this->fail('Um pagamento parcial não pode ser enviado sem alocação fiscal por linha.');
+        } catch (\\Modules\\Faturacao\\Exceptions\\AgtException $e) {
+            $this->assertStringContainsString('pagamentos parciais aguardam alocação fiscal por linha', $e->getMessage());
+        }
+    }
+
+    public function test_rg_agt_bloqueia_fatura_com_varias_linhas_ate_existir_alocacao_homologada(): void
+    {
+        $fatura = $this->emitirFaturaComDuasLinhas();
+        app(AgtSerieService::class)->solicitar($this->empresa, 'RG', now()->year);
+
+        $recibo = app(ReciboService::class)->emitirRegularizacao(
+            $this->empresa->id,
+            $this->cliente->id,
+            '1140.00',
+            'transferencia',
+            $fatura->id,
+        );
+
+        try {
+            app(\\Modules\\Faturacao\\Services\\AgtDocumentoBuilder::class)->construir($recibo);
+            $this->fail('Uma factura com várias linhas não pode ser enviada sem alocação fiscal por linha.');
+        } catch (\\Modules\\Faturacao\\Exceptions\\AgtException $e) {
+            $this->assertStringContainsString('várias linhas', $e->getMessage());
+        }
+    }
+
 }
