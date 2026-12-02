@@ -112,5 +112,5 @@ Em aberto por fase (detalhe em `docs/auditorias/`):
 
 - **CORE-02:** decidir o modo `bloquear` para escritas sem contexto (`CORE_TENANT_ESCRITAS_SEM_CONTEXTO`); jobs por empresa e uploads do Atelier seguem na CORE-07 (PR #131).
 - **CORE-03:** CSP nas páginas dos outros módulos e validação no browser; 2FA obrigatório por papel ou empresa; o registo e os convites ainda revelam se um e-mail já tem conta.
-- **CORE-05:** permissões explícitas no Core, fallback por papel removido após sincronização e verificação bem-sucedidas no único ambiente ativo; Policies de empresa, utilizadores e convites integradas; continua pendente a migração dos módulos de `papel:` para `permission:`.
+- **CORE-05:** permissões explícitas no Core, fallback por papel removido e Policies integradas. Em implementação na branch `core-05/resolver-permissoes-e-delegacao`: resolver central do Gate, limites Admin, grants individuais, delegação, papéis Gestor/Operador e respetiva interface/auditoria. A migração de módulos de `papel:` para `permission:` continua separada e faseada.
 - **CORE-06:** versionar a API (`/api/v1`), DTOs e eventos entre módulos e a primeira rota de negócio com `api.permissao`.
