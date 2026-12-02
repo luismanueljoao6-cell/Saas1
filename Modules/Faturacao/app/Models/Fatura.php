@@ -67,7 +67,7 @@ class Fatura extends Model implements DocumentoFiscalInterface
 
     public function linhas(): HasMany
     {
-        return $this->hasMany(FaturaLinha::class)->orderBy('ordem');
+        return $this->hasMany(FaturaLinha::class)->orderBy('ordem')->orderBy('id');
     }
 
     public function recibos(): HasMany
