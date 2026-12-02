@@ -204,4 +204,3 @@ class ConvitesAdministracaoTest extends TestCase
         ]);
     }
 }
-}
