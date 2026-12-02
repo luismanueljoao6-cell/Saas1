@@ -197,7 +197,7 @@ class ConvitesAdministracaoTest extends TestCase
         $this->actingAs($gestor)
             ->post(route('core.utilizadores.store'), [
                 'email' => 'operacional@teste.ao',
-                'administrador' => false,
+                'papel' => 'Operador',
             ])
             ->assertSessionHas('sucesso');
 
@@ -205,10 +205,10 @@ class ConvitesAdministracaoTest extends TestCase
             'email' => 'operacional@teste.ao',
             'empresa_id' => $empresa->id,
             'administrador' => false,
+            'papel' => 'Operador',
         ]);
     }
 
- 
     public function test_gestor_nao_revoga_convite_de_administrador_ou_gestor(): void
     {
         $empresa = $this->criarEmpresa('530000014');
