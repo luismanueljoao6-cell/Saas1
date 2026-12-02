@@ -77,7 +77,7 @@ class AcessoCoreTest extends TestCase
 
     public function test_gestor_nao_gerencia_empresa_ou_servicos_mesmo_com_permissoes_herdadas(): void
     {
-        [$empresa, $gestor] = $this->utilizador('610000011', 'Gestor', [
+        [$empresa, $gestor] = $this->utilizador('610000012', 'Gestor', [
             PapeisCore::EMPRESA_GERIR,
             PapeisCore::SERVICOS_GERIR,
         ]);
@@ -129,11 +129,11 @@ class AcessoCoreTest extends TestCase
 
     public function test_a_permissao_de_uma_empresa_nao_vale_na_outra(): void
     {
-        [, $a] = $this->utilizador('610000005', 'Gestor', [PapeisCore::SERVICOS_GERIR]);
+        [, $a] = $this->utilizador('610000005', 'Gestor', [PapeisCore::UTILIZADORES_VER]);
         [, $b] = $this->utilizador('610000006', 'Gestor');
 
-        $this->actingAs($a)->get(route('core.servicos.index'))->assertOk();
-        $this->actingAs($b)->get(route('core.servicos.index'))->assertForbidden();
+        $this->actingAs($a)->get(route('core.utilizadores.index'))->assertOk();
+        $this->actingAs($b)->get(route('core.utilizadores.index'))->assertForbidden();
     }
 
     public function test_convidar_exige_a_permissao_de_convidar(): void
