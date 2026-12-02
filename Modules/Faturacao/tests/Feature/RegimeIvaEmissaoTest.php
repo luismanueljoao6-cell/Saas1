@@ -49,6 +49,7 @@ class RegimeIvaEmissaoTest extends TestCase
         foreach ([
             'simplificado' => 'Regime Simplificado não liquida IVA nas linhas das facturas',
             'exclusao' => 'Regime de Exclusão exige menção e tratamento fiscal próprios',
+            'transitorio' => 'Regime Transitório exige enquadramento e tratamento fiscal próprios',
         ] as $regime => $mensagem) {
             $this->empresa->forceFill([
                 'configuracoes' => ['faturacao' => ['regime_iva' => $regime]],
