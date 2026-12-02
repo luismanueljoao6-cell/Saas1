@@ -93,7 +93,12 @@ Na branch `core-05/resolver-permissoes-e-delegacao`:
 - Os menus Armazém e Estúdio já usam `Acesso::podeAlguma()`, evitando `hasAnyPermission()`, que não passa pelo Gate.
 - Testes adicionados para herança de papel, permissões diretas, capacidades reservadas, ausência de tenant, middleware `permission:` e Gates não catalogados.
 
-**Ainda pendente nesta branch:** tabela e serviço de concessões individuais, delegação com teto de permissões, interface, auditoria explícita das concessões, provisionamento dos papéis Gestor/Operador e regressão integral dos módulos. Não ativar em produção antes da conclusão e CI.
+- A tabela `concessoes_permissoes` guarda uma concessão atual por empresa/utilizador/permissão, com ator, motivo, estado e datas; o histórico de concessões/revogações é registado pelo `AuditLoggerInterface`.
+- `ServicoConcessaoPermissoes` revalida ator e destinatário sob bloqueio da empresa, exige que o ator possua a permissão e a capacidade de delegar, impede autoelevação, aplica teto do papel e recusa permissões reservadas/não delegáveis.
+- A interface de utilizadores permite conceder/revogar permissões; o convite passou a aceitar papéis Administrador, Gestor, Operador e Utilizador, com promoção para Gestor/Admin exclusiva de Administrador.
+- `PapeisCore::provisionar` cria Gestor e Operador por empresa; Gestor recebe gestão operacional e delegação limitada, Operador não recebe gestão por defeito. A capacidade de reposição 2FA permanece Admin-only.
+
+**Ainda pendente nesta branch:** validação real com PHPUnit/Pint e CI, revisão dos testes de integração e regressão dos módulos, e confirmar a sincronização no ambiente ativo após integração. Não ativar em produção antes de CI aprovada e sincronização/verificação das permissões.
 
 ## Atualização (2026-12-02) — proteção de segurança da conta
 
