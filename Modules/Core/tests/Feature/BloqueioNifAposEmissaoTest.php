@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Modules\Core\Models\Empresa;
 use Modules\Core\Models\User;
+use Modules\Core\Support\PapeisCore;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
@@ -44,6 +45,7 @@ class BloqueioNifAposEmissaoTest extends TestCase
             'guard_name' => 'web',
             'empresa_id' => $empresa->id,
         ]));
+        PapeisCore::provisionar($empresa->id);
 
         if ($comFaturaEmitida) {
             $serieId = DB::table('series')->insertGetId([

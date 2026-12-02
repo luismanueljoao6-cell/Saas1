@@ -1,6 +1,6 @@
 # CORE-05 — Permissões e autorização
 
-Estado: **em curso** (passos 1 a 3 concluídos; 3b, 4, 5 e 6 por fazer). A matriz completa, gerada do código, está em
+Estado: **em curso** (passos 1 a 5 concluídos; migração dos módulos, passo 6, por fazer). A matriz completa, gerada do código, está em
 [`core-05-matriz-autorizacao.md`](core-05-matriz-autorizacao.md).
 
 ## O que foi verificado na `main`
@@ -64,12 +64,11 @@ cada rota declara, sem assumir.
 - Os papéis por nome continuam em uso nos módulos até migrarem.
 - A baseline é gerada com `APP_ENV=testing`; rotas registadas condicionalmente por ambiente podem diferir.
 
-## Passo 3 — rotas, menu e controladores do Core por permissão (fallback transitório)
+## Passo 3 — rotas, menu e controladores do Core por permissão
 
-Padrão **expandir/contrair**, para nunca deixar um administrador antigo sem acesso:
+A transição foi feita em duas etapas para não deixar empresas antigas sem acesso:
 
-- `Support\Acesso::pode($utilizador, $permissao)` = `can($permissao)` **ou** papel Administrador.
-  O papel só entra enquanto o passo 3b não o retira.
+- `Support\Acesso::pode($utilizador, $permissao)` consulta exclusivamente `can($permissao)`. Não há autorização implícita por nome de papel.
 - Novo middleware `acesso:<permissão>` (`ExigirAcesso`). Rotas do Core: `/servicos` → `core.servicos.gerir`;
   `/utilizadores` → `ver`; convidar e revogar convite → `convidar`; ativar/desativar → `gerir`; definições da
   empresa → `core.empresa.gerir`. As verificações dentro dos controladores e dos `FormRequest` ficam
@@ -81,16 +80,13 @@ Padrão **expandir/contrair**, para nunca deixar um administrador antigo sem ace
 
 Efeito visível: o super admin deixa de ver "Serviços" e "Utilizadores" no menu; já recebia 403 nessas páginas.
 
-**Passo 3b (por fazer):** correr `core:permissoes-sincronizar` e `core:permissoes-verificar` em cada
-ambiente; quando passar, retirar `|| hasRole(Administrador)` de `Acesso` e alinhar os testes que criam o
-Administrador à mão (`Role::firstOrCreate` + `assignRole`) para usarem `PapeisCore::provisionar`.
+**Passo 3b (concluído em 2026-12-02):** no único ambiente ativo, `core:permissoes-sincronizar` reportou `Empresas sincronizadas: 1. Falhas: 0.` e `core:permissoes-verificar` confirmou `Todas as 1 empresas têm as permissões do Core no papel Administrador.` Esta PR remove o fallback; os testes cobrem Administrador sem permissões (403) e Administrador provisionado (acesso mantido).
 
 ## Atualização (2026-12-01)
 
 - #123 (integrado): a verificação de permissões passou a usar a equipa Spatie da empresa.
-- Passo 3b continua pendente: retirar o fallback de Administrador só depois de
-  `core:permissoes-sincronizar` e `core:permissoes-verificar` serem executados em cada ambiente.
-- A implementação do passo 4 está em revisão na branch `core/05-policies-core-20261202`:
+- Passo 3b concluído após execução bem-sucedida dos comandos de sincronização e verificação no único ambiente ativo; a alteração de código para remover o fallback está nesta PR.
+- A implementação dos passos 4 e 5 foi integrada na PR #134:
   `EmpresaPolicy`, `UserPolicy` e `ConvitePolicy` estão registadas no Gate e aplicadas
   nos controladores/FormRequests do Core. As verificações explícitas de empresa e as
   revalidações dentro das transações foram mantidas como defesa em profundidade.
@@ -98,5 +94,5 @@ Administrador à mão (`Role::firstOrCreate` + `assignRole`) para usarem `Papeis
   isolamento entre empresas e invalidação da cache Spatie ao conceder/revogar permissões.
 - `ContratosPublicosTest::test_contrato_de_autorizacao_delega_no_gate_do_laravel` já cobre
   o contrato `AuthorizationInterface`; foi mantido sem duplicar essa cobertura.
-- A validação CI ainda é necessária antes de marcar os passos 4 e 5 como concluídos.
-- Continua pendente a migração dos módulos de `papel:` para `permission:`.
+- A validação CI da PR #134 foi concluída com sucesso antes da integração.
+- Continua pendente a migração dos módulos de `papel:` para `permission:`; será feita por módulo e sem ampliar acessos.

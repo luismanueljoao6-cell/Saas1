@@ -9,6 +9,7 @@ use Modules\Core\Models\Empresa;
 use Modules\Core\Models\User;
 use Modules\Core\Notifications\VerificarEmail;
 use Modules\Core\Services\RegistoEmpresaService;
+use Modules\Core\Support\PapeisCore;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
@@ -53,6 +54,7 @@ class VerificacaoEmailTest extends TestCase
             'guard_name' => 'web',
             'empresa_id' => $empresa->id,
         ]));
+        PapeisCore::provisionar($empresa->id);
         $registrar->setPermissionsTeamId(null);
 
         return $utilizador;

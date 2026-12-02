@@ -15,8 +15,7 @@ use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 /**
- * Passo 3 do CORE-05: o Core decide por permissão, com o papel Administrador
- * como fallback transitório (ver Support\Acesso).
+ * CORE-05: o Core decide exclusivamente pelas permissões provisionadas por empresa.
  */
 class AcessoCoreTest extends TestCase
 {
@@ -81,13 +80,23 @@ class AcessoCoreTest extends TestCase
         $this->actingAs($gestor)->get(route('core.servicos.index'))->assertForbidden();
     }
 
-    public function test_administrador_antigo_sem_permissoes_continua_a_entrar_na_transicao(): void
+    public function test_administrador_sem_permissoes_explicitas_e_recusado(): void
     {
         [$empresa, $admin] = $this->utilizador('610000003', 'Administrador');
 
+        $this->actingAs($admin)->get(route('core.servicos.index'))->assertForbidden();
+        $this->actingAs($admin)->get(route('core.utilizadores.index'))->assertForbidden();
+        $this->actingAs($admin)->get(route('core.empresa.editar', $empresa))->assertForbidden();
+    }
+
+    public function test_administrador_com_permissoes_provisionadas_mantem_o_acesso(): void
+    {
+        [$empresa, $admin] = $this->utilizador('610000010', 'Administrador');
+        PapeisCore::provisionar($empresa->id);
+
         $this->actingAs($admin)->get(route('core.servicos.index'))->assertOk();
         $this->actingAs($admin)->get(route('core.utilizadores.index'))->assertOk();
-        $this->assertNotSame(403, $this->actingAs($admin)->get(route('core.empresa.editar', $empresa))->getStatusCode());
+        $this->actingAs($admin)->get(route('core.empresa.editar', $empresa))->assertOk();
     }
 
     public function test_sem_papel_nem_permissoes_e_recusado_em_todo_o_core(): void

@@ -5,6 +5,7 @@ namespace Modules\Core\Tests\Feature;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Core\Models\Empresa;
 use Modules\Core\Models\User;
+use Modules\Core\Support\PapeisCore;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
@@ -45,6 +46,9 @@ class DesativarUtilizadorRobustoTest extends TestCase
                 'guard_name' => 'web',
                 'empresa_id' => $empresa->id,
             ]));
+            if ($papel === 'Administrador') {
+                PapeisCore::provisionar($empresa->id);
+            }
         }
 
         return $utilizador;

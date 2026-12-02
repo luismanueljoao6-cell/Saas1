@@ -77,7 +77,7 @@ provisionador com a sua chave e indica o serviço no 3.º argumento de `register
 
 - Spatie Permission com Teams: os **papéis são por empresa** (`empresa_id`) e as permissões são globais. O que o Administrador da empresa A tem nunca vale na B.
 - Permissões do Core (`PapeisCore::PERMISSOES`): `core.empresa.gerir`, `core.servicos.gerir`, `core.utilizadores.ver`, `core.utilizadores.convidar` e `core.utilizadores.gerir`. São dadas ao papel Administrador no registo da empresa (`PapeisCore::provisionar`, aditivo e idempotente).
-- Rotas e menu do Core usam `acesso:<permissão>` (`Support\Acesso`). **Transitório:** `Acesso::pode()` aceita a permissão **ou** o papel Administrador, para não deixar sem acesso as empresas anteriores às permissões. O fallback sai no passo 3b.
+- Rotas, controladores, Policies e menu do Core exigem permissões explícitas através de `acesso:<permissão>` (`Support\Acesso`) e do Gate. Não existe fallback por nome de papel: Administrador recebe as permissões no provisionamento da empresa e nas sincronizações aditivas.
 - Comandos: `core:autorizacao-matriz` (inventário das rotas autenticadas e da verificação declarada na rota; `--atualizar-baseline` regenera `tests/Fixtures/autorizacao-baseline.json`, uma catraca que só deixa o número de rotas sem permissão descer), `core:permissoes-sincronizar [--empresa=ID]` (aditivo, para empresas existentes) e `core:permissoes-verificar` (só leitura).
 - Código novo de módulos: preferir `permission:<módulo>.<ação>` ou `can:` a autorizar só pelo nome do papel.
 - Estado e plano: `docs/auditorias/core-05-autorizacao.md`.
@@ -112,5 +112,5 @@ Em aberto por fase (detalhe em `docs/auditorias/`):
 
 - **CORE-02:** decidir o modo `bloquear` para escritas sem contexto (`CORE_TENANT_ESCRITAS_SEM_CONTEXTO`); jobs por empresa e uploads do Atelier seguem na CORE-07 (PR #131).
 - **CORE-03:** CSP nas páginas dos outros módulos e validação no browser; 2FA obrigatório por papel ou empresa; o registo e os convites ainda revelam se um e-mail já tem conta.
-- **CORE-05:** passo 3b (retirar o fallback de Administrador em `Acesso`, depois de `core:permissoes-sincronizar` e `core:permissoes-verificar` passarem em cada ambiente); Policies de empresa, utilizadores e convites e testes de cache em revisão na branch `core/05-policies-core-20261202`; continua pendente a migração dos módulos de `papel:` para `permission:`.
+- **CORE-05:** permissões explícitas no Core, fallback por papel removido após sincronização e verificação bem-sucedidas no único ambiente ativo; Policies de empresa, utilizadores e convites integradas; continua pendente a migração dos módulos de `papel:` para `permission:`.
 - **CORE-06:** versionar a API (`/api/v1`), DTOs e eventos entre módulos e a primeira rota de negócio com `api.permissao`.
