@@ -34,7 +34,7 @@ cada rota declara, sem assumir.
 ## Passo 2 — catálogo de permissões do Core e provisionamento aditivo (concluído)
 
 - `PapeisCore::PERMISSOES`: `core.empresa.gerir`, `core.servicos.gerir`, `core.utilizadores.ver`,
-  `core.utilizadores.convidar`, `core.utilizadores.gerir` e `core.utilizadores.2fa.repor` (capacidade de segurança reservada a Administrador). No Spatie com Teams as permissões são globais;
+  `core.utilizadores.convidar`, `core.utilizadores.gerir`, `core.utilizadores.2fa.repor` (reservada a Administrador) e `core.utilizadores.permissoes.delegar` (não delegável individualmente, provisionada para Administrador/Gestor). No Spatie com Teams as permissões são globais;
   quem as tem é decidido pelo papel **de cada empresa**, por isso o que o Administrador da empresa A tem
   nunca vale na B (teste `test_as_permissoes_do_core_nao_atravessam_empresas`).
 - `PapeisCore::provisionar($empresaId)`: cria as permissões e dá-as ao papel `Administrador` dessa empresa.
