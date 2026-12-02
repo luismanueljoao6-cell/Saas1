@@ -138,3 +138,13 @@ A pesquisa não identificou um repositório comunitário que possa substituir a 
 | https://github.com/Catxioca/vendaja-angola | Ideias de produto/POS e fluxos de negócio | Projecto pequeno, sem prova de homologação AGT; usar apenas como inspiração de UX/arquitectura, não como referência fiscal. |
 
 **Hierarquia final:** Diário da República e documentação técnica actual do Portal do Parceiro/AGT > documentação oficial de homologação e respostas formais da AGT > testes de integração próprios executados em HML > repositórios comunitários (apenas como comparação).
+
+
+## 10. Calendário de obrigatoriedade e validação do software (consulta em 2026-12-02)
+
+- **Decreto Presidencial n.º 71/25, artigos 16.º e 17.º:** os sujeitos passivos dos regimes Geral e Simplificado estão sujeitos à facturação electrónica; os contribuintes do regime de Exclusão podem aderir mediante pedido à AGT. O software deve ser validado ou disponibilizado pela AGT e deve transmitir os dados em tempo real. Uma falha de comunicação superior a 60 dias obriga o sistema a bloquear novas emissões.
+- **Fase 1:** desde 01-01-2026 para Grandes Contribuintes e fornecedores do Estado, independentemente do regime de IVA.
+- **Fase 2:** comunicado da AGT de 02-10-2026, reiterado publicamente em Novembro de 2026, indica 01-01-2027 para os restantes contribuintes dos regimes Geral e Simplificado. Fonte secundária de confirmação da notícia da AGT: RNA, 24-11-2026 — https://rna.ao/rna.ao/2026/11/24/facturacao-electronica-passa-a-ser-obrigatoria-em-angola-a-partir-de-janeiro-de-2027/
+- O Portal do Parceiro mantém a lista/documentação de software certificado e as actualizações Schema 2: https://portaldoparceiro.minfin.gov.ao/
+
+**Consequência para o SaaS1:** CI verde, payloads tecnicamente válidos e testes de homologação não equivalem a certificação. Antes de oferecer o produto como software de facturação electrónica validado, é necessário obter a validação AGT para o produto/versão, número de validação, credenciais de produção e prova documental. Não foi obtida nesta auditoria prova de certificação do SaaS1.
