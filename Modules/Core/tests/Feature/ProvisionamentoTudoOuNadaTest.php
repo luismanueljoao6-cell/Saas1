@@ -5,6 +5,7 @@ namespace Modules\Core\Tests\Feature;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Core\Models\Empresa;
 use Modules\Core\Models\User;
+use Modules\Core\Support\PapeisCore;
 use Modules\Core\Services\TenantProvisionerRegistry;
 use RuntimeException;
 use Spatie\Permission\Models\Role;
@@ -55,6 +56,7 @@ class ProvisionamentoTudoOuNadaTest extends TestCase
             'guard_name' => 'web',
             'empresa_id' => $empresa->id,
         ]));
+        PapeisCore::provisionar($empresa->id);
 
         return $utilizador;
     }
