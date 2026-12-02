@@ -58,6 +58,7 @@ class UtilizadorController extends Controller
                 ->get()
                 ->groupBy('utilizador_id'),
             'permissoesDelegaveis' => PapeisCore::PERMISSOES_DELEGAVEIS,
+            'permissoesPorPapel' => PapeisCore::PERMISSOES_POR_PAPEL,
         ]);
     }
 
