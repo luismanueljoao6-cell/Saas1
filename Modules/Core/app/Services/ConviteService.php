@@ -75,6 +75,15 @@ class ConviteService
                 throw new DomainException('Só um Administrador pode convidar Gestores ou Administradores.');
             }
 
+            if (in_array($papel, ['Gestor', 'Operador'], true)
+                && ! Role::query()
+                    ->where('name', $papel)
+                    ->where('guard_name', 'web')
+                    ->where('empresa_id', $admin->empresa_id)
+                    ->exists()) {
+                throw new DomainException('Os papéis operacionais ainda não foram provisionados nesta empresa. Sincroniza as permissões do Core.');
+            }
+
             return DB::transaction(function () use ($admin, $email, $nome, $administrador, $papel, $token, $validadeDias) {
                 // O bloqueio da empresa serializa pedidos simultâneos (última vaga do plano).
                 $empresa = Empresa::query()->lockForUpdate()->findOrFail($admin->empresa_id);
@@ -245,12 +254,26 @@ class ConviteService
             throw new DomainException('O papel do convite não é válido.');
         }
 
-        // 'empresa_id' explícito: sem ele o firstOrCreate reutilizaria o papel de outra empresa.
-        $papel = Role::firstOrCreate([
-            'name' => $nomePapel,
-            'guard_name' => 'web',
-            'empresa_id' => $empresaId,
-        ]);
+        // Gestor/Operador têm permissões provisionadas por empresa; nunca criar
+        // silenciosamente um destes papéis sem o respetivo conjunto de permissões.
+        if (in_array($nomePapel, ['Gestor', 'Operador'], true)) {
+            $papel = Role::query()
+                ->where('name', $nomePapel)
+                ->where('guard_name', 'web')
+                ->where('empresa_id', $empresaId)
+                ->first();
+
+            if ($papel === null) {
+                throw new DomainException('O papel operacional não está provisionado nesta empresa.');
+            }
+        } else {
+            // 'empresa_id' explícito: sem ele o firstOrCreate reutilizaria o papel de outra empresa.
+            $papel = Role::firstOrCreate([
+                'name' => $nomePapel,
+                'guard_name' => 'web',
+                'empresa_id' => $empresaId,
+            ]);
+        }
 
         // O team do Spatie já está definido por comEmpresa() e é reposto no fim.
         $utilizador->assignRole($papel);
