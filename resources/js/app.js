@@ -269,12 +269,6 @@ function inicializarFormularioNota() {
 
         const credito = raiz.dataset.credito === 'true';
         const comTaxa = raiz.dataset.comTaxa === 'true';
-        let motivos = {};
-        try {
-            motivos = JSON.parse(raiz.dataset.motivos || '{}');
-        } catch {
-            motivos = {};
-        }
         let indice = [...lista.querySelectorAll('[data-nota-linha]')]
             .reduce((maior, linha) => Math.max(maior, Number(linha.dataset.indice) || 0), -1) + 1;
 
@@ -365,8 +359,7 @@ function inicializarFormularioNota() {
             }
         });
 
-        // Motivos e taxas de linhas importadas são preservados; os valores finais são sempre calculados no servidor.
-        void motivos;
+        // Os valores finais são sempre calculados no servidor.
         atualizarTotais();
     });
 }
