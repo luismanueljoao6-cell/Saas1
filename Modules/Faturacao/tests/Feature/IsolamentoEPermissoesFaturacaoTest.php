@@ -189,5 +189,4 @@ class IsolamentoEPermissoesFaturacaoTest extends TestCase
             $this->actingAs($utilizador)->get(route($rota))->assertForbidden();
         }
     }
-
 }
