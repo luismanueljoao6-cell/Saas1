@@ -87,6 +87,45 @@
                         @elseif ($utilizador->two_factor_secret)
                             <p class="text-xs text-amber-600">Ativação 2FA pendente</p>
                         @endif
+
+                        @if (auth()->user()->can('core.utilizadores.permissoes.delegar') && $utilizador->id !== auth()->id() && ! $utilizador->hasRole('Administrador'))
+                            @php
+                                $papeisAlvo = $utilizador->getRoleNames()->all();
+                                $tetoAlvo = collect($papeisAlvo)
+                                    ->flatMap(fn ($papel) => $permissoesPorPapel[$papel] ?? [])
+                                    ->unique()
+                                    ->values();
+                                $permissoesAtivas = $concessoes->get($utilizador->id, collect());
+                                $permissoesDisponiveis = collect($permissoesDelegaveis)
+                                    ->intersect($tetoAlvo)
+                                    ->reject(fn ($permissao) => $utilizador->can($permissao))
+                                    ->values();
+                            @endphp
+
+                            @foreach ($permissoesAtivas as $concessao)
+                                <div class="mt-1 flex items-center gap-2 text-xs text-slate-500">
+                                    <span>{{ $concessao->permissao->name }}</span>
+                                    <form method="POST" action="{{ route('core.utilizadores.permissoes.revogar', $concessao) }}">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="font-medium text-red-600 hover:text-red-500">Revogar</button>
+                                    </form>
+                                </div>
+                            @endforeach
+
+                            @if ($permissoesDisponiveis->isNotEmpty())
+                                <form method="POST" action="{{ route('core.utilizadores.permissoes.conceder', $utilizador) }}" class="mt-2 flex flex-wrap items-center gap-2">
+                                    @csrf
+                                    <select name="permissao" required class="rounded-md border border-slate-300 px-2 py-1 text-xs">
+                                        @foreach ($permissoesDisponiveis as $permissao)
+                                            <option value="{{ $permissao }}">{{ $permissao }}</option>
+                                        @endforeach
+                                    </select>
+                                    <input name="motivo" maxlength="500" placeholder="Motivo (opcional)" class="w-40 rounded-md border border-slate-300 px-2 py-1 text-xs">
+                                    <button type="submit" class="text-xs font-medium text-indigo-600 hover:text-indigo-500">Conceder</button>
+                                </form>
+                            @endif
+                        @endif
                     </div>
 
                     @if ($utilizador->id !== auth()->id())
