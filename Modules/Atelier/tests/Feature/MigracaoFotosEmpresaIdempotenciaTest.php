@@ -72,6 +72,60 @@ class MigracaoFotosEmpresaIdempotenciaTest extends TestCase
         Storage::disk('public')->assertMissing($caminhoLegado);
     }
 
+    public function test_ficheiros_publicos_sem_registo_sao_preservados_em_quarentena_privada(): void
+    {
+        Storage::fake('local');
+        Storage::fake('public');
+
+        $caminho = 'atelier/pedidos/foto-sem-registo.jpg';
+        $conteudo = 'fotografia sem registo associado';
+        Storage::disk('public')->put($caminho, $conteudo);
+
+        $limpeza = require base_path('Modules/Atelier/database/migrations/2026_12_02_000001_remover_fotos_legadas_publicas.php');
+        $limpeza->up();
+
+        $quarentena = 'atelier/legado-sem-referencia/'.$caminho;
+        Storage::disk('local')->assertExists($quarentena);
+        Storage::disk('public')->assertMissing($caminho);
+        $this->assertSame($conteudo, Storage::disk('local')->get($quarentena));
+
+        // A segunda execução não duplica nem perde o arquivo preservado.
+        $limpeza->up();
+        $this->assertSame($conteudo, Storage::disk('local')->get($quarentena));
+    }
+
+    public function test_limpeza_nao_remove_original_quando_checksum_privado_nao_corresponde(): void
+    {
+        Storage::fake('local');
+        Storage::fake('public');
+
+        $empresa = $this->criarEmpresaComPedido('Atelier Limpeza Inconsistente', '400009923');
+        $origem = 'atelier/pedidos/foto-inconsistente.jpg';
+        $destino = 'atelier/empresas/'.$empresa['empresa']->id.'/pedidos/'.$origem;
+
+        DB::table('atelier_pedido_fotos')->insert([
+            'pedido_id' => $empresa['pedido']->id,
+            'caminho' => $destino,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        Storage::disk('public')->put($origem, 'original');
+        Storage::disk('local')->put($destino, 'copia diferente');
+
+        $limpeza = require base_path('Modules/Atelier/database/migrations/2026_12_02_000001_remover_fotos_legadas_publicas.php');
+
+        try {
+            $limpeza->up();
+            $this->fail('A limpeza devia recusar uma cópia privada com checksum diferente.');
+        } catch (\\RuntimeException $exception) {
+            $this->assertStringContainsString('não corresponde', $exception->getMessage());
+        }
+
+        Storage::disk('public')->assertExists($origem);
+        Storage::disk('local')->assertExists($destino);
+    }
+
     /**
      * @return array{empresa: Empresa, pedido: Pedido}
      */
