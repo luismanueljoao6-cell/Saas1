@@ -181,6 +181,21 @@ class PoliciesCoreTest extends TestCase
         $this->assertFalse($utilizador->fresh()->can('core.cache.regressao'));
     }
 
+    public function test_utilizador_sem_permissoes_especificas_nao_acede_aos_recursos_core(): void
+    {
+        [$empresa, $utilizador] = $this->utilizador('620000012', []);
+
+        $this->selecionarEquipa($utilizador);
+        $gate = Gate::forUser($utilizador);
+
+        $this->assertFalse($gate->allows('view', $empresa));
+        $this->assertFalse($gate->allows('update', $empresa));
+        $this->assertFalse($gate->allows('manageServices', $empresa));
+        $this->assertFalse($gate->allows('viewAny', User::class));
+        $this->assertFalse($gate->allows('viewAny', Convite::class));
+        $this->assertFalse($gate->allows('create', Convite::class));
+    }
+
     public function test_permissao_de_consulta_nao_concede_gestao_de_utilizadores_ou_convites(): void
     {
         [, $leitor] = $this->utilizador('620000010', [PapeisCore::UTILIZADORES_VER]);
