@@ -12,6 +12,7 @@ use Modules\Core\Models\Empresa;
 use Modules\Core\Models\User;
 use Modules\Core\Notifications\ConviteDeUtilizador;
 use Modules\Core\Services\ConviteService;
+use Modules\Core\Support\PapeisCore;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
@@ -31,7 +32,10 @@ class ConvitesServicoTest extends TestCase
 
     protected function criarEmpresa(string $nif): Empresa
     {
-        return Empresa::create(['nome_comercial' => 'Empresa '.$nif, 'nif' => $nif]);
+        $empresa = Empresa::create(['nome_comercial' => 'Empresa '.$nif, 'nif' => $nif]);
+        PapeisCore::provisionar((int) $empresa->id);
+
+        return $empresa;
     }
 
     protected function criarAdmin(Empresa $empresa): User
