@@ -377,6 +377,9 @@ class AgtDocumentoBuilder
 
     protected function numero(mixed $valor): NumeroJson
     {
-        return NumeroJson::deCentimos(Dinheiro::centimos($valor));
+        // O valor vem do JSON JWS já verificado; json_decode devolve floats
+        // para decimais. A representação decimal textual é novamente validada
+        // por Dinheiro, sem fazer operações monetárias em ponto flutuante.
+        return NumeroJson::deCentimos(Dinheiro::centimos((string) $valor));
     }
 }
