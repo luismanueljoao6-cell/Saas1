@@ -209,6 +209,31 @@ class ConvitesAdministracaoTest extends TestCase
     }
 
  
+    public function test_gestor_nao_revoga_convite_de_administrador_ou_gestor(): void
+    {
+        $empresa = $this->criarEmpresa('530000014');
+        $admin = $this->criarUtilizador($empresa);
+        $gestor = $this->criarUtilizador($empresa, 'Gestor');
+        $conviteAdmin = $this->emitir($admin, 'convite-admin@teste.ao', administrador: true);
+        $conviteGestor = app(ConviteService::class)->convidar(
+            $admin,
+            'convite-gestor@teste.ao',
+            'Novo Gestor',
+            false,
+            'Gestor',
+        );
+
+        $this->actingAs($gestor)
+            ->post(route('core.convites.revogar', $conviteAdmin))
+            ->assertForbidden();
+
+        $this->post(route('core.convites.revogar', $conviteGestor))
+            ->assertForbidden();
+
+        $this->assertNull(Convite::withoutGlobalScopes()->find($conviteAdmin->id)->revogado_em);
+        $this->assertNull(Convite::withoutGlobalScopes()->find($conviteGestor->id)->revogado_em);
+    }
+
     public function test_administrador_pode_convidar_gestor(): void
     {
         $admin = $this->criarUtilizador($this->criarEmpresa('530000011'));
