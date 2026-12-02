@@ -3,6 +3,7 @@
 namespace Modules\Faturacao\Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Storage;
 use Modules\Core\Models\Empresa;
 use Modules\Core\Models\User;
@@ -189,4 +190,42 @@ class IsolamentoEPermissoesFaturacaoTest extends TestCase
             $this->actingAs($utilizador)->get(route($rota))->assertForbidden();
         }
     }
+    public function test_conta_corrente_nao_resolve_cliente_de_outra_empresa(): void
+    {
+        $this->actingAs($this->adminB)
+            ->get(route('faturacao.clientes.conta-corrente', $this->clienteA->id))
+            ->assertNotFound();
+    }
+
+    public function test_utilizador_comum_nao_executa_mutacoes_reservadas_a_administrador(): void
+    {
+        $this->withoutMiddleware(ThrottleRequests::class);
+
+        $utilizador = $this->criarUtilizador($this->empresaA, 'comum-mutacoes@a.ao', null);
+        $fatura = $this->rascunhoDaEmpresaA();
+
+        $pedidos = [
+            fn () => $this->post(route('faturacao.faturas.emitir', $fatura->id)),
+            fn () => $this->post(route('faturacao.faturas.anular', $fatura->id)),
+            fn () => $this->post(route('faturacao.faturas.corrigir', $fatura->id)),
+            fn () => $this->post(route('faturacao.recibos.guardar'), [
+                'fatura_id' => $fatura->id,
+                'valor' => '100.00',
+                'meio_pagamento' => 'transferencia',
+            ]),
+            fn () => $this->post(route('faturacao.fornecedores.store'), []),
+            fn () => $this->post(route('faturacao.compras.guardar'), []),
+            fn () => $this->post(route('faturacao.stock.store'), []),
+            fn () => $this->post(route('faturacao.saft.despachar'), []),
+        ];
+
+        foreach ($pedidos as $pedido) {
+            $this->actingAs($utilizador);
+            $pedido()->assertForbidden();
+        }
+
+        $this->assertSame('rascunho', $fatura->fresh()->estado);
+        $this->assertSame(0, Recibo::withoutGlobalScopes()->count());
+    }
+
 }
