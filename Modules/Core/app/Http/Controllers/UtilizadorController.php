@@ -13,12 +13,14 @@ use Illuminate\View\View;
 use Modules\Core\Contracts\LimitesDaEmpresa;
 use Modules\Core\Http\Requests\ConfirmarPalavraPasseRequest;
 use Modules\Core\Http\Requests\ConvidarUtilizadorRequest;
+use Modules\Core\Models\ConcessaoPermissao;
 use Modules\Core\Models\Convite;
 use Modules\Core\Models\Empresa;
 use Modules\Core\Models\User;
 use Modules\Core\Services\ConviteService;
 use Modules\Core\Services\DoisFatoresService;
 use Modules\Core\Services\SessaoDispositivoService;
+use Modules\Core\Services\ServicoConcessaoPermissoes;
 use Modules\Core\Support\Acesso;
 use Modules\Core\Support\PapeisCore;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -50,6 +52,12 @@ class UtilizadorController extends Controller
             'utilizadores' => $request->user()->empresa->utilizadores()->orderBy('name')->get(),
             // A TenantScope do model restringe aos convites desta empresa.
             'convites' => Convite::query()->pendentes()->latest()->get(),
+            'concessoes' => ConcessaoPermissao::query()
+                ->with('permissao')
+                ->where('ativa', true)
+                ->get()
+                ->groupBy('utilizador_id'),
+            'permissoesDelegaveis' => PapeisCore::PERMISSOES_DELEGAVEIS,
         ]);
     }
 
@@ -95,6 +103,33 @@ class UtilizadorController extends Controller
         $this->convites->revogar($admin, $convite);
 
         return back()->with('sucesso', 'Convite revogado.');
+    }
+
+    public function concederPermissao(Request $request, User $utilizador, ServicoConcessaoPermissoes $servico): RedirectResponse
+    {
+        $dados = $request->validate([
+            'permissao' => ['required', 'string', \Illuminate\Validation\Rule::in(PapeisCore::PERMISSOES_DELEGAVEIS)],
+            'motivo' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        try {
+            $servico->conceder($request->user(), $utilizador, $dados['permissao'], $dados['motivo'] ?? null);
+        } catch (DomainException $e) {
+            return back()->with('erro', $e->getMessage());
+        }
+
+        return back()->with('sucesso', 'Permissão concedida ao utilizador.');
+    }
+
+    public function revogarPermissao(Request $request, ConcessaoPermissao $concessao, ServicoConcessaoPermissoes $servico): RedirectResponse
+    {
+        try {
+            $servico->revogar($request->user(), $concessao);
+        } catch (DomainException $e) {
+            return back()->with('erro', $e->getMessage());
+        }
+
+        return back()->with('sucesso', 'Permissão revogada.');
     }
 
     public function alternarAtivo(Request $request, User $utilizador): RedirectResponse
