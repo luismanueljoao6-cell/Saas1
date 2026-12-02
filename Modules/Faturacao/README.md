@@ -253,14 +253,14 @@ Com `FATURACAO_AGT_ATIVO=true` o módulo deixa de numerar localmente: só emite 
 2. Cada empresa adere à faturação eletrónica no Portal do Contribuinte e a sua chave
    privada vai para `storage/app/faturacao/chaves/{NIF}.pem`.
 3. Pede a série: `php artisan faturacao:agt-solicitar-serie <empresa> FT`
-   (repete para NC, ND e RC; repetir o pedido para uma série existente é uma extensão).
+   (repete para NC, ND e RG; RC continua bloqueado até ter linhas próprias. Repetir o pedido para uma série existente é uma extensão).
 
 Ainda **não** feito (Fase 2b): envio `registarFactura`, consulta de estado, QR Code.
 
 
 ## Envio à AGT (Fase 2b)
 
-Com `FATURACAO_AGT_ATIVO=true`, cada documento emitido (FT, NC, ND, RC) fica registado em
+Com `FATURACAO_AGT_ATIVO=true`, cada documento suportado emitido (FT, NC, ND, RG) fica registado em
 `agt_submissoes` na mesma transação da emissão. `php artisan faturacao:agt-sincronizar`
 (agendado de minuto a minuto) envia os pendentes à AGT em lotes de 30 (`registarFactura`)
 e consulta o estado dos enviados (`obterEstado`): `valido`, `invalido` (erros da AGT
@@ -414,3 +414,23 @@ correção assistida de notas de crédito/débito e recibos rejeitados.
 ### Resolução segura de registos por empresa
 
 Em rotas protegidas pelo middleware `tenant`, os controladores devem receber os identificadores como valores escalares (`int`) e resolver os modelos com `Model::query()->findOrFail($id)` apenas dentro da ação. Evita-se assim o route model binding implícito antes da identificação do tenant. Esta regra aplica-se também a operações de compras e fornecedores; a validação de pertença à empresa permanece obrigatória nos serviços que executam alterações.
+
+
+## Recibos RG no Schema 2 — activação condicionada
+
+Os recibos RG usam paymentReceipt e referenciam as linhas da factura de origem.
+A aplicação guarda um snapshot imutável das alocações líquidas por linha e valida
+que a soma coincide com o netTotal assinado.
+
+Por segurança, a comunicação RG fica bloqueada por omissão. A flag
+FATURACAO_AGT_RG_ALOCACAO_HOMOLOGADA permanece false até os cenários de
+pagamento parcial, arredondamentos e múltiplas linhas terem sido confirmados
+no ambiente HML da AGT. Só depois dessa confirmação operacional deve ser
+definida como true.
+
+Mesmo com a flag activa, continuam bloqueados os RG com taxas de IVA mistas,
+notas de crédito/débito, abatimentos ou recibos anteriores sem snapshot
+completo. RC continua bloqueado porque exige lines próprias; não é convertido
+implicitamente em RG.
+
+Esta flag não representa certificação do software pela AGT.

@@ -7,7 +7,7 @@ com evidência guardada. Nada nesta lista está dado como feito.
 
 Pré-requisitos: `faturacao:verificar-chaves` a passar; credenciais de produtor;
 software registado na AGT; empresa de teste aderente; séries pedidas
-(`php artisan faturacao:agt-solicitar-serie <empresa> FT|NC|ND|RC`).
+(`php artisan faturacao:agt-solicitar-serie <empresa> FT|NC|ND|RG`). RC continua bloqueado até ter linhas próprias.
 Com a tabela de motivos de isenção por confirmar, as isenções ficam bloqueadas com a
 AGT ativa (ver README, "Fase 2 da auditoria"); as notas de débito seguem sem bloco `taxes`
 (ou como NS, se definires `FATURACAO_AGT_ND_CODIGO_NS`).
@@ -19,14 +19,14 @@ da AGT (captura ou JSON). Corre `php artisan faturacao:agt-sincronizar` para env
 
 | # | Cenário | Esperado | Evidência |
 |---|---|---|---|
-| 1 | Pedir série de cada tipo (FT, NC, ND, RC) | série criada; numeração `{tipo} {código}/{n}` | |
+| 1 | Pedir série de cada tipo suportado nesta fase (FT, NC, ND, RG) | série criada; numeração `{tipo} {código}/{n}` | |
 | 2 | Estender uma série existente | mesma série, limite maior | |
 | 3 | FT com IVA 14% | `valido` | |
 | 4 | FT com linha isenta (ISE + `taxExemptionCode`) | `valido` — confirma o código na tabela | |
 | 5 | FT com linha não sujeita (NS) | `valido` | |
 | 6 | NC total e NC parcial sobre a FT 3 | `valido`; soma dentro do remanescente (E41/E42) | |
 | 7 | ND sem imposto: (a) sem bloco `taxes` (por omissão); (b) como NS com `FATURACAO_AGT_ND_CODIGO_NS` | `valido` — confirma qual das duas a AGT aceita e fica só com essa | |
-| 8 | RC sobre uma FT | `valido` | |
+| 8 | RG parcial sobre FT de uma linha e taxa única | `valido`; confirma sourceDocuments e totais | |
 | 9 | Documento inválido de propósito (ex.: total incoerente, E21–E24) | `invalido`; erros guardados | |
 | 10 | Correção do 9: `faturacao:agt-corrigir <submissão>`, rever, emitir | novo número, `documentStatus` C + `rejectedDocumentNo`; `valido` | |
 | 11 | Reenviar o mesmo `documentNo` rejeitado | recusado (E46) — confirma que o sistema não o tenta | |
@@ -43,3 +43,45 @@ da AGT (captura ou JSON). Corre `php artisan faturacao:agt-sincronizar` para env
 - [ ] XSD oficial do SAF-T em `FATURACAO_SAFT_XSD_PATH` e exportações a passar na validação.
 - [ ] Migrações e testes corridos na base de dados de produção (MySQL), incluindo concorrência de emissões.
 - [ ] Monitorização do `faturacao:agt-sincronizar`, cópias de segurança testadas, `faturacao:verificar-chaves` limpo.
+
+
+## Recibos Schema 2 — alocação por linha
+
+No Schema 2 actualmente publicado no Portal do Parceiro, paymentReceipt é obrigatório
+para AR e RG; RC segue a estrutura lines. Não reutilizar a tabela de tipos da
+documentação antiga do Schema 1 para decidir a estrutura do Schema 2.
+
+O RG implementado nesta fase só pode ser submetido quando:
+
+- refere uma factura emitida da mesma empresa;
+- cada linha da factura tem uma alocação líquida congelada no recibo;
+- a soma das alocações coincide exactamente com o netTotal assinado;
+- as linhas usam uma única taxa de IVA;
+- não existem notas de crédito/débito nem abatimentos associados à factura;
+- todos os recibos anteriores da factura têm snapshots completos e consistentes.
+
+A repartição líquida é proporcional ao valor sem IVA das linhas ainda não regularizadas.
+Os cêntimos residuais são distribuídos pelo método dos maiores restos, com desempate
+pela ordem fiscal original. O snapshot é guardado no próprio recibo antes da emissão e
+fica protegido pela imutabilidade do documento.
+
+**Limites deliberados:** RC continua bloqueado com AGT activa até serem construídas as
+suas lines próprias. RG com taxas mistas, rectificativos, abatimentos ou recibos
+anteriores sem snapshot também fica bloqueado. Não se deve remover estes bloqueios
+apenas para aumentar a cobertura funcional.
+
+Cenários adicionais obrigatórios em homologação:
+
+| # | Cenário | Resultado a confirmar |
+|---|---|---|
+| 15 | RG sobre factura com duas ou mais linhas e taxa única | cada linha surge uma vez em sourceDocuments, com lineNo correcto; soma de creditAmount igual ao netTotal |
+| 16 | Dois ou mais RG parciais para a mesma factura | as alocações acumuladas nunca excedem o líquido de cada linha |
+| 17 | RG sobre factura com taxas de IVA diferentes | emissão/submissão bloqueada até validação da repartição fiscal |
+| 18 | RG sobre factura com NC, ND ou abatimento | emissão/submissão bloqueada até existir mapeamento por linha homologado |
+| 19 | RG legado sem snapshot ou snapshot adulterado/incompleto | submissão bloqueada localmente, sem chamada à AGT |
+| 20 | RC com AGT activa | emissão bloqueada enquanto não existirem lines próprias para RC |
+
+A distribuição proporcional é uma regra técnica explícita do produto, não uma afirmação
+de que a AGT já a homologou. Guardar a resposta real de homologação para pagamentos
+parciais, arredondamentos por linha e documentos com várias taxas antes de habilitar
+estes cenários em produção.
