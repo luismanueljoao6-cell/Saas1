@@ -270,6 +270,8 @@ php artisan test --filter=ServicosAderidosTest     # Serviços aderidos (Core)
 
 ## Processos em segundo plano (obrigatórios em produção)
 
+> **Ativação segura do CORE-07:** antes de iniciar workers ou scheduler num ambiente com dados reais, segue o [guia operacional do CORE-07](docs/operacao-core-07.md). Classifica primeiro os jobs e notificações pendentes e confirma backups, cache partilhada e storage privado persistente.
+
 Sem estes dois processos a faturação da plataforma **não funciona**:
 
 | Processo | Para quê | Comando |
