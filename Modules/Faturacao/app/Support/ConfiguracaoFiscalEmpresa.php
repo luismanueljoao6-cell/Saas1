@@ -35,9 +35,48 @@ final class ConfiguracaoFiscalEmpresa
         ];
     }
 
-    public static function taxaPadrao(int $empresaId): string
+    public static function regime(int $empresaId): string
+    {
+        return strtolower(trim((string) self::obter($empresaId)['regime_iva']));
+    }
+
+    public static function regimeSuportadoParaEmissao(int $empresaId): bool
+    {
+        return self::regime($empresaId) === 'geral';
+    }
+
+    /**
+     * Impede que regimes com apuramento e menções próprios sejam tratados
+     * como IVA liquidado por linha. A implementação actual só suporta o Geral.
+     */
+    public static function garantirRegimeGeral(int $empresaId): void
+    {
+        $regime = self::regime($empresaId);
+
+        if ($regime === 'geral') {
+            return;
+        }
+
+        $mensagem = match ($regime) {
+            'simplificado' => 'O Regime Simplificado não liquida IVA nas linhas das facturas: o imposto é apurado sobre o volume de negócios efectivamente recebido e exige menção própria. Este regime ainda não está implementado no módulo.',
+            'exclusao' => 'O Regime de Exclusão exige menção e tratamento fiscal próprios; não pode ser representado como uma linha isenta comum. Este regime ainda não está implementado no módulo.',
+            'transitorio' => 'O Regime Transitório exige enquadramento e tratamento fiscal próprios. Este regime ainda não está implementado no módulo; a emissão foi bloqueada por segurança.',
+            default => "O regime de IVA '{$regime}' não é reconhecido. A emissão fiscal foi bloqueada por segurança.",
+        };
+
+        throw new \DomainException($mensagem);
+    }
+
+    public static function taxaPadrao(int $empresaId): ?string
     {
         $fiscal = self::obter($empresaId);
+
+        // 7% do Regime Simplificado não é uma taxa de IVA por linha.
+        // Exclusão também não pode usar a taxa geral como fallback.
+        if (strtolower(trim((string) $fiscal['regime_iva'])) !== 'geral') {
+            return null;
+        }
+
         $taxa = (float) $fiscal['taxa_iva_padrao'];
         $permitidas = array_map('floatval', (array) config('faturacao.taxas_iva_permitidas', []));
 

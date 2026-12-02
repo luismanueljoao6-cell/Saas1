@@ -66,7 +66,9 @@ class FaturaController extends Controller
         return view('faturacao::faturas.criar', [
             'clientes' => Cliente::orderBy('nome')->get(),
             'produtos' => Produto::ativos()->orderBy('nome')->get(),
-            'taxaIvaGeral' => (float) ConfiguracaoFiscalEmpresa::taxaPadrao((int) auth()->user()->empresa_id),
+            'taxaIvaGeral' => ConfiguracaoFiscalEmpresa::taxaPadrao((int) auth()->user()->empresa_id),
+            'regimeIva' => ConfiguracaoFiscalEmpresa::regime((int) auth()->user()->empresa_id),
+            'emissaoFiscalBloqueada' => ! ConfiguracaoFiscalEmpresa::regimeSuportadoParaEmissao((int) auth()->user()->empresa_id),
             ...$this->dadosDeIsencao((int) auth()->user()->empresa_id),
             // Depois de um erro, o formulário volta com as linhas que o utilizador tinha escrito.
             'linhasIniciais' => collect((array) old('linhas', []))->map(fn ($linha) => [
@@ -174,7 +176,9 @@ class FaturaController extends Controller
             'fatura' => $modelo,
             'clientes' => Cliente::orderBy('nome')->get(),
             'produtos' => Produto::ativos()->orderBy('nome')->get(),
-            'taxaIvaGeral' => (float) ConfiguracaoFiscalEmpresa::taxaPadrao((int) $modelo->empresa_id),
+            'taxaIvaGeral' => ConfiguracaoFiscalEmpresa::taxaPadrao((int) $modelo->empresa_id),
+            'regimeIva' => ConfiguracaoFiscalEmpresa::regime((int) $modelo->empresa_id),
+            'emissaoFiscalBloqueada' => ! ConfiguracaoFiscalEmpresa::regimeSuportadoParaEmissao((int) $modelo->empresa_id),
             ...$this->dadosDeIsencao((int) $modelo->empresa_id),
             'linhasIniciais' => $modelo->linhas->map(fn ($linha) => [
                 'produto_id' => $linha->produto_id,

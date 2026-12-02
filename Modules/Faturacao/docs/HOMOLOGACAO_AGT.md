@@ -85,3 +85,30 @@ A distribuição proporcional é uma regra técnica explícita do produto, não 
 de que a AGT já a homologou. Guardar a resposta real de homologação para pagamentos
 parciais, arredondamentos por linha e documentos com várias taxas antes de habilitar
 estes cenários em produção.
+
+## Regimes de IVA — cenários bloqueados até implementação específica
+
+O módulo só emite documentos no Regime Geral. A configuração de Regime Simplificado,
+Regime de Exclusão ou um valor desconhecido é recusada na fronteira central de assinatura.
+Esta protecção não substitui a implementação dos regimes nem constitui homologação.
+
+A legislação e orientação consultadas exigem tratamento distinto:
+
+- No Regime Simplificado, não se liquida IVA nas linhas da factura; o apuramento incide
+  sobre o volume de negócios efectivamente recebido e a factura contém a menção
+  «IVA - Regime Simplificado».
+- No Regime de Exclusão, a factura contém a menção «IVA - Regime de Exclusão»; não se
+  deve converter o regime numa isenção comum por linha.
+- M00 é enquadramento do Regime Simplificado, não motivo individual de isenção.
+
+| # | Cenário | Resultado esperado |
+|---|---|---|
+| 21 | Empresa configurada no Regime Simplificado | emissão local bloqueada antes de assinar/numerar; nunca aplicar 7% como IVA por linha |
+| 22 | Empresa configurada no Regime de Exclusão | emissão local bloqueada até existir menção e mapeamento fiscal próprios |
+| 23 | Empresa com regime desconhecido ou mal configurado | falha fechada; sem assinatura nem consumo de número |
+| 24 | Alteração de regime de Geral para Simplificado/Exclusão com rascunhos existentes | rascunhos não podem ser emitidos sob o novo regime; rever/recriar apenas após enquadramento correcto |
+
+Não activar estes regimes em produção com base apenas na configuração do tenant. A sua
+implementação exige confirmar a estrutura Schema 2, a menção obrigatória, a regra de
+apuramento/recebimentos e a aceitação real da AGT em HML.
+
