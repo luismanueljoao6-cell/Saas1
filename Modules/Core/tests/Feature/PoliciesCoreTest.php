@@ -133,20 +133,19 @@ class PoliciesCoreTest extends TestCase
         $gate = Gate::forUser($admin);
         $this->assertTrue($gate->allows('view', $empresaA));
         $this->assertTrue($gate->allows('update', $empresaA));
+        $this->assertTrue($gate->allows('manageServices', $empresaA));
         $this->assertFalse($gate->allows('view', $empresaB));
         $this->assertFalse($gate->allows('update', $empresaB));
     }
 
-    public function test_gestao_de_servicos_exige_permissao_especifica_e_tenant_proprietario(): void
+    public function test_gestor_nao_gerencia_servicos_mesmo_com_permissao_herdada(): void
     {
-        [$empresaA, $gestorA] = $this->utilizador('620000003', [PapeisCore::SERVICOS_GERIR]);
-        [$empresaB] = $this->utilizador('620000004', [PapeisCore::SERVICOS_GERIR]);
+        [$empresa, $gestor] = $this->utilizador('620000003', [PapeisCore::SERVICOS_GERIR]);
 
-        $this->selecionarEquipa($gestorA);
-        $gate = Gate::forUser($gestorA);
+        $this->selecionarEquipa($gestor);
+        $gate = Gate::forUser($gestor);
 
-        $this->assertTrue($gate->allows('manageServices', $empresaA));
-        $this->assertFalse($gate->allows('manageServices', $empresaB));
+        $this->assertFalse($gate->allows('manageServices', $empresa));
     }
 
     public function test_utilizadores_exigem_permissao_e_nao_podem_ser_geridos_fora_do_tenant(): void
