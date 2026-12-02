@@ -90,7 +90,7 @@ class IsolamentoFotosEmpresaTest extends TestCase
         app(FotoController::class)->mostrar($this->requestComAdministrador(), (int) $foto->id);
     }
 
-    public function test_migracao_copia_foto_legada_com_checksum_e_remove_original_publico(): void
+    public function test_migracao_isola_foto_e_comando_confirmado_remove_original_publico(): void
     {
         Storage::fake('local');
         Storage::fake('public');
@@ -108,7 +108,7 @@ class IsolamentoFotosEmpresaTest extends TestCase
         $migracao = require base_path('Modules/Atelier/database/migrations/2026_12_01_000001_atelier_isolar_fotos_por_empresa.php');
         $migracao->up();
         $limpeza = require base_path('Modules/Atelier/database/migrations/2026_12_02_000001_remover_fotos_legadas_publicas.php');
-        $limpeza->up();
+        Artisan::call('atelier:fotos-legadas-limpar', ['--confirmar' => true]);
 
         $novoCaminho = 'atelier/empresas/'.$empresa->id.'/pedidos/'.$caminhoAntigo;
 
