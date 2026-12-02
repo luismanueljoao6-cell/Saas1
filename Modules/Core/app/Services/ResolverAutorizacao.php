@@ -62,6 +62,11 @@ final class ResolverAutorizacao
             return true;
         }
 
+        // Capacidades de delegação/controlo só podem vir de papéis provisionados.
+        if (in_array($ability, PapeisCore::PERMISSOES_NAO_DELEGAVEIS, true)) {
+            return false;
+        }
+
         // Concessões individuais vivem numa tabela própria, sempre limitadas
         // à empresa e ao utilizador; permissões diretas Spatie continuam ignoradas.
         return DB::table('concessoes_permissoes')
