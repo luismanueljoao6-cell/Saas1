@@ -7,6 +7,7 @@ use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
@@ -19,8 +20,8 @@ use Modules\Core\Models\Empresa;
 use Modules\Core\Models\User;
 use Modules\Core\Services\ConviteService;
 use Modules\Core\Services\DoisFatoresService;
-use Modules\Core\Services\SessaoDispositivoService;
 use Modules\Core\Services\ServicoConcessaoPermissoes;
+use Modules\Core\Services\SessaoDispositivoService;
 use Modules\Core\Support\Acesso;
 use Modules\Core\Support\PapeisCore;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -109,7 +110,7 @@ class UtilizadorController extends Controller
     public function concederPermissao(Request $request, User $utilizador, ServicoConcessaoPermissoes $servico): RedirectResponse
     {
         $dados = $request->validate([
-            'permissao' => ['required', 'string', \Illuminate\Validation\Rule::in(PapeisCore::PERMISSOES_DELEGAVEIS)],
+            'permissao' => ['required', 'string', Rule::in(PapeisCore::PERMISSOES_DELEGAVEIS)],
             'motivo' => ['nullable', 'string', 'max:500'],
         ]);
 
