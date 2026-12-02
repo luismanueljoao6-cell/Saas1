@@ -65,11 +65,30 @@ class AcessoCoreTest extends TestCase
         return [$empresa, $utilizador];
     }
 
-    public function test_uma_permissao_chega_sem_ser_administrador(): void
+    public function test_permissao_operacional_delegavel_chega_sem_ser_administrador(): void
     {
-        [, $gestor] = $this->utilizador('610000001', 'Gestor', [PapeisCore::SERVICOS_GERIR]);
+        Notification::fake();
+        [, $gestor] = $this->utilizador('610000001', 'Gestor', [PapeisCore::UTILIZADORES_CONVIDAR]);
 
-        $this->actingAs($gestor)->get(route('core.servicos.index'))->assertOk();
+        $this->actingAs($gestor)
+            ->post(route('core.utilizadores.store'), ['email' => 'gestor-convida@teste.test'])
+            ->assertRedirect();
+    }
+
+    public function test_gestor_nao_gerencia_empresa_ou_servicos_mesmo_com_permissoes_herdadas(): void
+    {
+        [$empresa, $gestor] = $this->utilizador('610000011', 'Gestor', [
+            PapeisCore::EMPRESA_GERIR,
+            PapeisCore::SERVICOS_GERIR,
+        ]);
+
+        $this->actingAs($gestor)
+            ->get(route('core.servicos.index'))
+            ->assertForbidden();
+
+        $this->actingAs($gestor)
+            ->get(route('core.empresa.editar', $empresa))
+            ->assertForbidden();
     }
 
     public function test_cada_permissao_abre_so_a_sua_area(): void
