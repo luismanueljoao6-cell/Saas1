@@ -133,6 +133,18 @@ class AcessoCoreTest extends TestCase
             ->assertRedirect();
     }
 
+    public function test_pode_alguma_avalia_a_lista_pelo_gate_e_recusa_lista_vazia(): void
+    {
+        [, $gestor] = $this->utilizador('610000011', 'Gestor', [PapeisCore::UTILIZADORES_VER]);
+
+        $this->assertTrue(Acesso::podeAlguma($gestor, [
+            PapeisCore::SERVICOS_GERIR,
+            PapeisCore::UTILIZADORES_VER,
+        ]));
+        $this->assertFalse(Acesso::podeAlguma($gestor, []));
+        $this->assertFalse(Acesso::podeAlguma(null, [PapeisCore::UTILIZADORES_VER]));
+    }
+
     public function test_acesso_recusa_sem_utilizador(): void
     {
         $this->assertFalse(Acesso::pode(null, PapeisCore::SERVICOS_GERIR));
