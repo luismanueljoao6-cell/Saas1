@@ -122,10 +122,14 @@ class UtilizadorController extends Controller
         return back()->with('sucesso', 'Permissão concedida ao utilizador.');
     }
 
-    public function revogarPermissao(Request $request, ConcessaoPermissao $concessao, ServicoConcessaoPermissoes $servico): RedirectResponse
+    public function revogarPermissao(Request $request, int $concessao, ServicoConcessaoPermissoes $servico): RedirectResponse
     {
+        // A concessão usa TenantScope; resolver o ID só depois do middleware tenant
+        // evita que o binding implícito corra antes de existir contexto de empresa.
+        $registo = ConcessaoPermissao::query()->findOrFail($concessao);
+
         try {
-            $servico->revogar($request->user(), $concessao);
+            $servico->revogar($request->user(), $registo);
         } catch (DomainException $e) {
             return back()->with('erro', $e->getMessage());
         }
