@@ -132,6 +132,26 @@ class ResolverAutorizacaoTest extends TestCase
         $this->assertFalse($utilizador->fresh()->can(PapeisCore::SERVICOS_GERIR));
     }
 
+    public function test_grant_nao_substitui_permissao_explicita_reservada_do_administrador(): void
+    {
+        [$empresa, $admin] = $this->criarUtilizador('630000011', 'Administrador');
+        app(PermissionRegistrar::class)->setPermissionsTeamId($empresa->id);
+        $permissao = $this->permissao(PapeisCore::EMPRESA_GERIR);
+
+        DB::table('concessoes_permissoes')->insert([
+            'empresa_id' => $empresa->id,
+            'utilizador_id' => $admin->id,
+            'permissao_id' => $permissao->id,
+            'concedida_por_id' => $admin->id,
+            'ativa' => true,
+            'concedida_em' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->assertFalse($admin->fresh()->can(PapeisCore::EMPRESA_GERIR));
+    }
+
     public function test_capacidade_de_delegar_nao_pode_ser_herdada_por_operador(): void
     {
         [$empresa, $utilizador, $papel] = $this->criarUtilizador('630000010', 'Operador');
