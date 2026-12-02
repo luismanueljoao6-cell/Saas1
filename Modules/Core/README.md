@@ -53,7 +53,7 @@ public function notificar(string $destino): void
 - `CORE_CABECALHOS_SEGURANCA=false` desliga os cabeçalhos de segurança (omissão: ligados).
 - Estado, decisões e riscos residuais: `docs/auditorias/core-03-autenticacao.md`.
 - Sessões por dispositivo: `conta/seguranca` lista as sessões da conta (IP, navegador, última atividade) e termina uma de cada vez com a palavra-passe (`core.seguranca.sessoes.revogar`). Exige `SESSION_DRIVER=database`.
-- Reposição administrativa do 2FA: `core.utilizadores.repor-2fa` (permissão `core.utilizadores.gerir`). Pede a palavra-passe do administrador, revoga os tokens de API do alvo e, com sessões em base de dados, as sessões web dele.
+- Reposição administrativa do 2FA: `core.utilizadores.repor-2fa` (permissão exclusiva `core.utilizadores.2fa.repor`, provisionada apenas para Administrador). Pede a palavra-passe do administrador, revoga os tokens de API do alvo e, com sessões em base de dados, as sessões web dele.
 - Rotação da `APP_KEY`: os códigos 2FA aceitam as chaves anteriores indicadas em `APP_PREVIOUS_KEYS`. Perder a chave antiga continua a inutilizar o que já estava cifrado com ela.
 - CSP (`CORE_CSP_MODO`: `off`, `report-only` ou `enforce`; omissão `enforce`): aplica-se **só às rotas do Core** (nomes `core.*`, `password.*`, `verification.*` e controladores do Core). As páginas dos outros módulos ainda têm scripts inline e Alpine e ficam fora. As violações vão para `POST /api/csp-report`. Se algo for bloqueado, define `CORE_CSP_MODO=report-only`.
 
@@ -76,7 +76,7 @@ provisionador com a sua chave e indica o serviço no 3.º argumento de `register
 ## Autorização (CORE-05)
 
 - Spatie Permission com Teams: os **papéis são por empresa** (`empresa_id`) e as permissões são globais. O que o Administrador da empresa A tem nunca vale na B.
-- Permissões do Core (`PapeisCore::PERMISSOES`): `core.empresa.gerir`, `core.servicos.gerir`, `core.utilizadores.ver`, `core.utilizadores.convidar` e `core.utilizadores.gerir`. São dadas ao papel Administrador no registo da empresa (`PapeisCore::provisionar`, aditivo e idempotente).
+- Permissões do Core (`PapeisCore::PERMISSOES`): `core.empresa.gerir`, `core.servicos.gerir`, `core.utilizadores.ver`, `core.utilizadores.convidar`, `core.utilizadores.gerir` e `core.utilizadores.2fa.repor`. A última é reservada à segurança da conta e só é dada ao papel Administrador. As permissões são dadas ao papel Administrador no registo da empresa (`PapeisCore::provisionar`, aditivo e idempotente).
 - Rotas, controladores, Policies e menu do Core exigem permissões explícitas através de `acesso:<permissão>` (`Support\Acesso`) e do Gate. Não existe fallback por nome de papel: Administrador recebe as permissões no provisionamento da empresa e nas sincronizações aditivas.
 - Comandos: `core:autorizacao-matriz` (inventário das rotas autenticadas e da verificação declarada na rota; `--atualizar-baseline` regenera `tests/Fixtures/autorizacao-baseline.json`, uma catraca que só deixa o número de rotas sem permissão descer), `core:permissoes-sincronizar [--empresa=ID]` (aditivo, para empresas existentes) e `core:permissoes-verificar` (só leitura).
 - Código novo de módulos: preferir `permission:<módulo>.<ação>` ou `can:` a autorizar só pelo nome do papel.
