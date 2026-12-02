@@ -161,6 +161,20 @@ class ServicoConcessaoPermissoesTest extends TestCase
         }
     }
 
+    public function test_ator_nao_pode_conceder_permissao_a_si_proprio(): void
+    {
+        $empresa = $this->criarEmpresa('640000008');
+        $gestor = $this->criarUtilizador($empresa, 'Gestor');
+
+        $this->expectException(DomainException::class);
+
+        app(ServicoConcessaoPermissoes::class)->conceder(
+            $gestor,
+            $gestor,
+            PapeisCore::UTILIZADORES_VER,
+        );
+    }
+
     public function test_operador_nao_pode_delegar_permissoes(): void
     {
         $empresa = $this->criarEmpresa('640000004');
