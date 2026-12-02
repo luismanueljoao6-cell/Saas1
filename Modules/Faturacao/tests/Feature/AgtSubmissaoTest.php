@@ -266,6 +266,63 @@ class AgtSubmissaoTest extends TestCase
         $this->assertEquals(1000, $documento['documentTotals']['grossTotal']);
     }
 
+    public function test_rg_parciais_alocam_sobre_o_saldo_restante_sem_exceder_linhas(): void
+    {
+        app(AgtSerieService::class)->solicitar($this->empresa, 'FT', now()->year);
+        app(AgtSerieService::class)->solicitar($this->empresa, 'RG', now()->year);
+
+        $faturas = app(FaturaService::class);
+        $fatura = $faturas->emitir($faturas->criarRascunho($this->empresa, $this->cliente, [
+            ['descricao' => 'Serviço A', 'quantidade' => 1, 'preco_unitario' => '1000.00', 'taxa_iva' => 14],
+            ['descricao' => 'Serviço B', 'quantidade' => 1, 'preco_unitario' => '1000.00', 'taxa_iva' => 14],
+        ]));
+
+        $recibos = app(ReciboService::class);
+        $primeiro = $recibos->emitirRegularizacao($this->empresa->id, $this->cliente->id, '1000.00', 'transferencia', $fatura->id);
+        $segundo = $recibos->emitirRegularizacao($this->empresa->id, $this->cliente->id, '1000.00', 'transferencia', $fatura->id);
+
+        $this->assertSame([43860, 43859], array_column($primeiro->alocacoes_fiscais, 'valor_sem_iva_centimos'));
+        $this->assertSame([43859, 43860], array_column($segundo->alocacoes_fiscais, 'valor_sem_iva_centimos'));
+
+        $acumulado = [];
+        foreach ([$primeiro, $segundo] as $recibo) {
+            foreach ($recibo->alocacoes_fiscais as $alocacao) {
+                $lineNo = $alocacao['lineNo'];
+                $acumulado[$lineNo] = ($acumulado[$lineNo] ?? 0) + $alocacao['valor_sem_iva_centimos'];
+            }
+        }
+
+        $this->assertSame([1 => 87719, 2 => 87719], $acumulado);
+        $this->assertLessThanOrEqual(100000, $acumulado[1]);
+        $this->assertLessThanOrEqual(100000, $acumulado[2]);
+    }
+
+    public function test_rg_com_taxas_de_iva_mistas_fica_bloqueado(): void
+    {
+        config([
+            'faturacao.taxas_iva_permitidas' => [14.0, 7.0],
+            'faturacao.agt.codigos_taxa' => ['14.00' => 'NOR', '7.00' => 'RED'],
+        ]);
+
+        app(AgtSerieService::class)->solicitar($this->empresa, 'FT', now()->year);
+        app(AgtSerieService::class)->solicitar($this->empresa, 'RG', now()->year);
+
+        $faturas = app(FaturaService::class);
+        $fatura = $faturas->emitir($faturas->criarRascunho($this->empresa, $this->cliente, [
+            ['descricao' => 'Serviço normal', 'quantidade' => 1, 'preco_unitario' => '1000.00', 'taxa_iva' => 14],
+            ['descricao' => 'Serviço reduzido', 'quantidade' => 1, 'preco_unitario' => '1000.00', 'taxa_iva' => 7],
+        ]));
+
+        try {
+            app(ReciboService::class)->emitirRegularizacao($this->empresa->id, $this->cliente->id, '500.00', 'transferencia', $fatura->id);
+            $this->fail('Uma factura com taxas de IVA diferentes não pode gerar RG AGT sem regra homologada de repartição fiscal.');
+        } catch (\DomainException $exception) {
+            $this->assertStringContainsString('várias taxas de IVA', $exception->getMessage());
+        }
+
+        $this->assertDatabaseMissing('recibos', ['fatura_id' => $fatura->id, 'tipo_documento' => 'RG']);
+    }
+
     public function test_rg_legado_sem_snapshot_de_alocacao_nao_e_submetido(): void
     {
         $fatura = $this->emitirFatura();
