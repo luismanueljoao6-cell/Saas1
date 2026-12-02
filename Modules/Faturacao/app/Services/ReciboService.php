@@ -94,7 +94,7 @@ class ReciboService
         // RG usa `paymentReceipt` e só avança abaixo quando consegue congelar a
         // alocação por linha da factura de origem. Nunca converter RC em RG implicitamente.
         if ($tipo === 'RG' && config('faturacao.agt.ativo') && ! config('faturacao.agt.rg_alocacao_homologada')) {
-            throw new \\DomainException('A emissão de recibos RG com AGT activa aguarda homologação da alocação por linha em ambiente HML (FATURACAO_AGT_RG_ALOCACAO_HOMOLOGADA).');
+            throw new \DomainException('A emissão de recibos RG com AGT activa aguarda homologação da alocação por linha em ambiente HML (FATURACAO_AGT_RG_ALOCACAO_HOMOLOGADA).');
         }
 
         if ($tipo === 'RC' && config('faturacao.agt.ativo')) {
