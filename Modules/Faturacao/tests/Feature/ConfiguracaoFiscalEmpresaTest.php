@@ -89,5 +89,4 @@ class ConfiguracaoFiscalEmpresaTest extends TestCase
         $this->expectExceptionMessage('não é reconhecido');
         ConfiguracaoFiscalEmpresa::garantirRegimeGeral((int) $empresa->id);
     }
-
 }
