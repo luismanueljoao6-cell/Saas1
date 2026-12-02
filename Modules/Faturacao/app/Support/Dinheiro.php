@@ -221,11 +221,19 @@ final class Dinheiro
         }
 
         $porDistribuir = $total - array_sum($valores);
-        $ordem = array_keys($pesos);
+        // Linhas sem valor líquido não podem receber cêntimos residuais,
+        // mesmo quando o resto matemático empata a zero.
+        $ordem = [];
+
+        foreach ($pesos as $indice => $peso) {
+            if ($peso > 0) {
+                $ordem[] = $indice;
+            }
+        }
 
         usort($ordem, fn (int $a, int $b): int => ($restos[$b] <=> $restos[$a]) ?: ($a <=> $b));
 
-        if ($porDistribuir > count($ordem)) {
+        if ($porDistribuir < 0 || $porDistribuir > count($ordem)) {
             throw new \LogicException('A distribuição proporcional produziu um resto inesperado.');
         }
 
