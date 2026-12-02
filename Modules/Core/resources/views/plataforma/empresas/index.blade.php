@@ -73,12 +73,12 @@
                                 </td>
                                 <td class="px-4 py-3 text-right">
                                     @if ($empresa->trashed())
-                                        <form method="POST" action="{{ route('core.plataforma.empresas.restaurar', $empresa->id) }}" onsubmit="return confirm('Restaurar esta empresa e permitir novamente o acesso dos seus utilizadores?')">
+                                        <form method="POST" action="{{ route('core.plataforma.empresas.restaurar', $empresa->id) }}" data-confirmar="Restaurar esta empresa e permitir novamente o acesso dos seus utilizadores?">
                                             @csrf
                                             <button class="rounded-md border border-emerald-300 px-3 py-1.5 text-xs font-semibold text-emerald-700">Restaurar</button>
                                         </form>
                                     @else
-                                        <form method="POST" action="{{ route('core.plataforma.empresas.eliminar', $empresa->id) }}" onsubmit="return confirm('Eliminar logicamente esta empresa? Os utilizadores deixam de entrar, mas os dados e documentos fiscais são preservados.')">
+                                        <form method="POST" action="{{ route('core.plataforma.empresas.eliminar', $empresa->id) }}" data-confirmar="Eliminar logicamente esta empresa? Os utilizadores deixam de entrar, mas os dados e documentos fiscais são preservados.">
                                             @csrf
                                             <button class="rounded-md border border-red-300 px-3 py-1.5 text-xs font-semibold text-red-700">Eliminar</button>
                                         </form>
