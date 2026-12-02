@@ -148,6 +148,7 @@ class ConvitesAdministracaoTest extends TestCase
         $this->assertNull(Convite::withoutGlobalScopes()->find($convite->id)->revogado_em);
         $this->assertDatabaseMissing('convites', ['email' => 'outro@teste.ao']);
     }
+
     public function test_gestor_com_permissao_de_convidar_nao_pode_promover_a_administrador(): void
     {
         $empresa = $this->criarEmpresa('530000008');
