@@ -1,12 +1,12 @@
 <?php
 
-namespace Modules\\Faturacao\\Tests\\Feature;
+namespace Modules\Faturacao\Tests\Feature;
 
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Modules\\Core\\Models\\Empresa;
-use Modules\\Faturacao\\Models\\Cliente;
-use Modules\\Faturacao\\Services\\FaturaService;
-use Tests\\TestCase;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Modules\Core\Models\Empresa;
+use Modules\Faturacao\Models\Cliente;
+use Modules\Faturacao\Services\FaturaService;
+use Tests\TestCase;
 
 class RegimeIvaEmissaoTest extends TestCase
 {
@@ -61,7 +61,7 @@ class RegimeIvaEmissaoTest extends TestCase
             try {
                 $faturas->emitir($fatura);
                 $this->fail("A emissão não devia ser permitida no regime {$regime}.");
-            } catch (\\DomainException $exception) {
+            } catch (\DomainException $exception) {
                 $this->assertStringContainsString($mensagem, $exception->getMessage());
             }
 
