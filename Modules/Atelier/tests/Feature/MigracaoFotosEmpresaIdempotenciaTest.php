@@ -3,6 +3,7 @@
 namespace Modules\Atelier\Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Modules\Atelier\Models\Pedido;
@@ -46,8 +47,10 @@ class MigracaoFotosEmpresaIdempotenciaTest extends TestCase
         $migracao = require base_path('Modules/Atelier/database/migrations/2026_12_01_000001_atelier_isolar_fotos_por_empresa.php');
 
         $migracao->up();
-        $limpeza = require base_path('Modules/Atelier/database/migrations/2026_12_02_000001_remover_fotos_legadas_publicas.php');
-        Artisan::call('atelier:fotos-legadas-limpar', ['--confirmar' => true]);
+        Storage::disk('public')->assertExists($caminhoLegado);
+        $this->assertSame(0, Artisan::call('atelier:fotos-legadas-limpar'));
+        Storage::disk('public')->assertExists($caminhoLegado);
+        $this->assertSame(0, Artisan::call('atelier:fotos-legadas-limpar', ['--confirmar' => true]));
 
         $destinoA = 'atelier/empresas/'.$empresaA['empresa']->id.'/pedidos/'.$caminhoLegado;
         $destinoB = 'atelier/empresas/'.$empresaB['empresa']->id.'/pedidos/'.$caminhoLegado;
@@ -61,9 +64,9 @@ class MigracaoFotosEmpresaIdempotenciaTest extends TestCase
         $this->assertSame($conteudo, Storage::disk('local')->get($destinoB));
         Storage::disk('public')->assertMissing($caminhoLegado);
 
-        // Repetir ambas as migrações mantém os destinos e a área pública limpa.
+        // Repetir ambas as operações mantém os destinos e a área pública limpa.
         $migracao->up();
-        $limpeza->up();
+        $this->assertSame(0, Artisan::call('atelier:fotos-legadas-limpar', ['--confirmar' => true]));
 
         $this->assertSame($destinoA, DB::table('atelier_pedido_fotos')->where('pedido_id', $empresaA['pedido']->id)->value('caminho'));
         $this->assertSame($destinoB, DB::table('atelier_pedido_fotos')->where('pedido_id', $empresaB['pedido']->id)->value('caminho'));
@@ -81,8 +84,9 @@ class MigracaoFotosEmpresaIdempotenciaTest extends TestCase
         $conteudo = 'fotografia sem registo associado';
         Storage::disk('public')->put($caminho, $conteudo);
 
-        $limpeza = require base_path('Modules/Atelier/database/migrations/2026_12_02_000001_remover_fotos_legadas_publicas.php');
-        $limpeza->up();
+        $this->assertSame(0, Artisan::call('atelier:fotos-legadas-limpar'));
+        Storage::disk('public')->assertExists($caminho);
+        $this->assertSame(0, Artisan::call('atelier:fotos-legadas-limpar', ['--confirmar' => true]));
 
         $quarentena = 'atelier/legado-sem-referencia/'.$caminho;
         Storage::disk('local')->assertExists($quarentena);
@@ -90,7 +94,7 @@ class MigracaoFotosEmpresaIdempotenciaTest extends TestCase
         $this->assertSame($conteudo, Storage::disk('local')->get($quarentena));
 
         // A segunda execução não duplica nem perde o arquivo preservado.
-        $limpeza->up();
+        $this->assertSame(0, Artisan::call('atelier:fotos-legadas-limpar', ['--confirmar' => true]));
         $this->assertSame($conteudo, Storage::disk('local')->get($quarentena));
     }
 
@@ -113,14 +117,8 @@ class MigracaoFotosEmpresaIdempotenciaTest extends TestCase
         Storage::disk('public')->put($origem, 'original');
         Storage::disk('local')->put($destino, 'copia diferente');
 
-        $limpeza = require base_path('Modules/Atelier/database/migrations/2026_12_02_000001_remover_fotos_legadas_publicas.php');
-
-        try {
-            $limpeza->up();
-            $this->fail('A limpeza devia recusar uma cópia privada com checksum diferente.');
-        } catch (\RuntimeException $exception) {
-            $this->assertStringContainsString('não corresponde', $exception->getMessage());
-        }
+        $this->assertSame(1, Artisan::call('atelier:fotos-legadas-limpar', ['--confirmar' => true]));
+        $this->assertStringContainsString('Checksum divergente', Artisan::output());
 
         Storage::disk('public')->assertExists($origem);
         Storage::disk('local')->assertExists($destino);
