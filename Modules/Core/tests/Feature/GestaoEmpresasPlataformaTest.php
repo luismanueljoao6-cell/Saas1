@@ -1,13 +1,13 @@
 <?php
 
-namespace Modules\\Core\\Tests\\Feature;
+namespace Modules\Core\Tests\Feature;
 
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Illuminate\\Support\\Facades\\DB;
-use Modules\\Core\\Models\\Activity;
-use Modules\\Core\\Models\\Empresa;
-use Modules\\Core\\Models\\User;
-use Tests\\TestCase;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Modules\Core\Models\Activity;
+use Modules\Core\Models\Empresa;
+use Modules\Core\Models\User;
+use Tests\TestCase;
 
 class GestaoEmpresasPlataformaTest extends TestCase
 {
@@ -88,7 +88,7 @@ class GestaoEmpresasPlataformaTest extends TestCase
             ->assertRedirect();
 
         $this->assertSoftDeleted('empresas', ['id' => $empresa->id]);
-        $this->assertSame(1, DB::table('empresas')->withTrashed()->where('id', $empresa->id)->count());
+        $this->assertSame(1, DB::table('empresas')->where('id', $empresa->id)->count());
 
         $evento = Activity::withoutGlobalScopes()
             ->where('escopo', 'plataforma')
