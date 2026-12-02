@@ -9,6 +9,9 @@ use Modules\Core\Models\User;
 use Modules\Core\Notifications\ConviteDeUtilizador;
 use Modules\Core\Services\CicloDeVidaEmpresaService;
 use Modules\Core\Services\ConviteService;
+use Modules\Core\Support\PapeisCore;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 /**
@@ -43,6 +46,10 @@ class ConvitesEmpresaEliminadaTest extends TestCase
             'email' => 'admin-eliminavel@teste.ao',
             'password' => self::SENHA,
         ]);
+
+        PapeisCore::provisionar((int) $empresa->id);
+        app(PermissionRegistrar::class)->setPermissionsTeamId($empresa->id);
+        $admin->assignRole(Role::query()->where('empresa_id', $empresa->id)->where('name', 'Administrador')->firstOrFail());
 
         app(ConviteService::class)->convidar($admin, 'convidado@teste.ao', 'Convidado', false);
 
