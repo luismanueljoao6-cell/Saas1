@@ -7,7 +7,7 @@ com evidência guardada. Nada nesta lista está dado como feito.
 
 Pré-requisitos: `faturacao:verificar-chaves` a passar; credenciais de produtor;
 software registado na AGT; empresa de teste aderente; séries pedidas
-(`php artisan faturacao:agt-solicitar-serie <empresa> FT|NC|ND|RC`).
+(`php artisan faturacao:agt-solicitar-serie <empresa> FT|NC|ND|RG`). RC continua bloqueado até ter linhas próprias.
 Com a tabela de motivos de isenção por confirmar, as isenções ficam bloqueadas com a
 AGT ativa (ver README, "Fase 2 da auditoria"); as notas de débito seguem sem bloco `taxes`
 (ou como NS, se definires `FATURACAO_AGT_ND_CODIGO_NS`).
@@ -19,14 +19,14 @@ da AGT (captura ou JSON). Corre `php artisan faturacao:agt-sincronizar` para env
 
 | # | Cenário | Esperado | Evidência |
 |---|---|---|---|
-| 1 | Pedir série de cada tipo (FT, NC, ND, RC) | série criada; numeração `{tipo} {código}/{n}` | |
+| 1 | Pedir série de cada tipo suportado nesta fase (FT, NC, ND, RG) | série criada; numeração `{tipo} {código}/{n}` | |
 | 2 | Estender uma série existente | mesma série, limite maior | |
 | 3 | FT com IVA 14% | `valido` | |
 | 4 | FT com linha isenta (ISE + `taxExemptionCode`) | `valido` — confirma o código na tabela | |
 | 5 | FT com linha não sujeita (NS) | `valido` | |
 | 6 | NC total e NC parcial sobre a FT 3 | `valido`; soma dentro do remanescente (E41/E42) | |
 | 7 | ND sem imposto: (a) sem bloco `taxes` (por omissão); (b) como NS com `FATURACAO_AGT_ND_CODIGO_NS` | `valido` — confirma qual das duas a AGT aceita e fica só com essa | |
-| 8 | RC sobre uma FT | `valido` | |
+| 8 | RG parcial sobre FT de uma linha e taxa única | `valido`; confirma sourceDocuments e totais | |
 | 9 | Documento inválido de propósito (ex.: total incoerente, E21–E24) | `invalido`; erros guardados | |
 | 10 | Correção do 9: `faturacao:agt-corrigir <submissão>`, rever, emitir | novo número, `documentStatus` C + `rejectedDocumentNo`; `valido` | |
 | 11 | Reenviar o mesmo `documentNo` rejeitado | recusado (E46) — confirma que o sistema não o tenta | |
