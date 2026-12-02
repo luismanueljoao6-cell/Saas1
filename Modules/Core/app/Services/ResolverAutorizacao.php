@@ -3,6 +3,7 @@
 namespace Modules\Core\Services;
 
 use Modules\Core\Models\User;
+use Illuminate\Support\Facades\DB;
 use Modules\Core\Support\PapeisCore;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
@@ -53,8 +54,21 @@ final class ResolverAutorizacao
 
         // Apenas permissões herdadas de papéis. Não usar can(), hasPermissionTo()
         // nem getAllPermissions(), pois podem incluir permissões diretas do utilizador.
-        return $utilizador->getPermissionsViaRoles()->contains(
-            fn (Permission $herdada): bool => (int) $herdada->getKey() === (int) $permissao->getKey(),
+        $herdada = $utilizador->getPermissionsViaRoles()->contains(
+            fn (Permission $permissaoHerdada): bool => (int) $permissaoHerdada->getKey() === (int) $permissao->getKey(),
         );
+
+        if ($herdada) {
+            return true;
+        }
+
+        // Concessões individuais vivem numa tabela própria, sempre limitadas
+        // à empresa e ao utilizador; permissões diretas Spatie continuam ignoradas.
+        return DB::table('concessoes_permissoes')
+            ->where('empresa_id', $empresaAtual)
+            ->where('utilizador_id', $utilizador->getKey())
+            ->where('permissao_id', $permissao->getKey())
+            ->where('ativa', true)
+            ->exists();
     }
 }
