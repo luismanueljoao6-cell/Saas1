@@ -64,7 +64,8 @@ class UtilizadorController extends Controller
                 $admin,
                 $email,
                 $request->validated('name'),
-                $request->boolean('administrador'),
+                $request->boolean('administrador') || $request->validated('papel') === 'Administrador',
+                $request->validated('papel'),
             );
         } catch (DomainException $e) {
             return back()->withInput()->with('erro', $e->getMessage());
