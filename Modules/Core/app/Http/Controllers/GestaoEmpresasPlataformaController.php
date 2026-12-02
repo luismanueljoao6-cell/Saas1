@@ -1,17 +1,17 @@
 <?php
 
-namespace Modules\\Core\\Http\\Controllers;
+namespace Modules\Core\Http\Controllers;
 
-use Illuminate\\Database\\Eloquent\\Builder;
-use Illuminate\\Http\\RedirectResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Routing\\Controller;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\View\\View;
-use Modules\\Core\\Models\\Empresa;
-use Modules\\Core\\Services\\CicloDeVidaEmpresaService;
-use Modules\\Core\\Services\\PlatformAuditLogger;
-use Symfony\\Component\\HttpKernel\\Exception\\AccessDeniedHttpException;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+use Modules\Core\Models\Empresa;
+use Modules\Core\Services\CicloDeVidaEmpresaService;
+use Modules\Core\Services\PlatformAuditLogger;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 class GestaoEmpresasPlataformaController extends Controller
 {
