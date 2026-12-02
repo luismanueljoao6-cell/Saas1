@@ -253,14 +253,14 @@ Com `FATURACAO_AGT_ATIVO=true` o módulo deixa de numerar localmente: só emite 
 2. Cada empresa adere à faturação eletrónica no Portal do Contribuinte e a sua chave
    privada vai para `storage/app/faturacao/chaves/{NIF}.pem`.
 3. Pede a série: `php artisan faturacao:agt-solicitar-serie <empresa> FT`
-   (repete para NC, ND e RC; repetir o pedido para uma série existente é uma extensão).
+   (repete para NC, ND e RG; RC continua bloqueado até ter linhas próprias. Repetir o pedido para uma série existente é uma extensão).
 
 Ainda **não** feito (Fase 2b): envio `registarFactura`, consulta de estado, QR Code.
 
 
 ## Envio à AGT (Fase 2b)
 
-Com `FATURACAO_AGT_ATIVO=true`, cada documento emitido (FT, NC, ND, RC) fica registado em
+Com `FATURACAO_AGT_ATIVO=true`, cada documento suportado emitido (FT, NC, ND, RG) fica registado em
 `agt_submissoes` na mesma transação da emissão. `php artisan faturacao:agt-sincronizar`
 (agendado de minuto a minuto) envia os pendentes à AGT em lotes de 30 (`registarFactura`)
 e consulta o estado dos enviados (`obterEstado`): `valido`, `invalido` (erros da AGT
