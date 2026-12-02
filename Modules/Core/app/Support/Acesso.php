@@ -22,7 +22,7 @@ final class Acesso
 
     /**
      * Verifica se o utilizador tem pelo menos uma das permissões indicadas
-     * através do Gate central, sem consultar diretamente os pivots do Spatie.
+     * através de can(), sem consultar diretamente os pivots do Spatie.
      *
      * @param  array<int, string>  $permissoes
      */
