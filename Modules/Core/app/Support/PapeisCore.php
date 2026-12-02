@@ -35,8 +35,8 @@ final class PapeisCore
     public const UTILIZADORES_PERMISSOES_DELEGAR = 'core.utilizadores.permissoes.delegar';
 
     /**
-     * Capacidades que só podem ser exercidas pelo Administrador da empresa,
-     * mesmo que alguém atribua indevidamente a permissão a outro papel.
+     * Capacidades de controlo que podem ser provisionadas em papéis de
+     * confiança, mas nunca concedidas individualmente.
      */
     public const PERMISSOES_NAO_DELEGAVEIS = [
         self::UTILIZADORES_PERMISSOES_DELEGAR,
