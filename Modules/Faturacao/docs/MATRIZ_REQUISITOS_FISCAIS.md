@@ -34,9 +34,9 @@ Presidencial 71/25, Decreto Executivo 683/25) antes de se afirmar conformidade.
 ## Regimes de IVA por empresa
 
 A configuração do regime é distinta da taxa aplicada a uma operação. O módulo só permite
-a emissão fiscal no Regime Geral. Regimes Simplificado, de Exclusão ou valores de regime
-desconhecidos ficam bloqueados na fronteira central de assinatura, mesmo quando a AGT
-não está activa, até existir mapeamento legal, documental e de apuramento completo.
+a emissão fiscal no Regime Geral. Regimes Simplificado, de Exclusão, Transitório ou valores
+de regime desconhecidos ficam bloqueados na fronteira central de assinatura, mesmo quando
+a AGT não está activa, até existir mapeamento legal, documental e de apuramento completo.
 
 - **Regime Geral:** emissão actualmente suportada, limitada às taxas/códigos configurados
   e aos restantes bloqueios desta matriz.
