@@ -7,6 +7,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Modules\Atelier\Jobs\DispararCampanhaJob;
 use Modules\Atelier\Models\Campanha;
@@ -139,6 +140,23 @@ class ReconciliacaoCampanhasTest extends TestCase
         $this->assertSame(CampanhaEnvio::ESTADO_FALHOU, $envioB->fresh()->estado);
     }
 
+    public function test_reconciliador_percorre_campanhas_para_alem_do_primeiro_lote(): void
+    {
+        $admin = $this->registarAtelier('500001101');
+        $ultima = null;
+
+        // Mais do que um lote: as campanhas no fim não podem ficar eternamente
+        // por reconciliar por causa de um limit fixo aplicado sempre ao início.
+        for ($i = 0; $i < 205; $i++) {
+            $ultima = $this->campanhaEmProcessamento($admin);
+        }
+
+        $fechadas = app(CampanhaReconciliador::class)->reconciliarEmProcessamento(200);
+
+        $this->assertSame(205, $fechadas);
+        $this->assertSame('enviada', $ultima->fresh()->estado);
+    }
+
     public function test_o_comando_nao_mexe_numa_campanha_que_um_job_esta_a_enviar(): void
     {
         [$campanha, $envio] = $this->campanhaComUmEnvio('500000971', NotificationOutbox::STATUS_ACCEPTED);
@@ -178,6 +196,45 @@ class ReconciliacaoCampanhasTest extends TestCase
 
         $this->assertSame(CampanhaEnvio::ESTADO_ACEITE, $envio->fresh()->estado);
         $this->assertSame('enviada', $campanha->fresh()->estado);
+    }
+
+    public function test_campanha_por_email_cria_outbox_idempotente_e_liga_envio_antes_do_worker(): void
+    {
+        Queue::fake();
+        $admin = $this->registarAtelier('500001001');
+        $empresaId = (int) $admin->empresa_id;
+        $cliente = $this->criarCliente($empresaId, 'Cliente mail outbox', '923456789');
+        $cliente->update(['email' => 'campanha-outbox@example.test']);
+
+        $campanha = Campanha::create([
+            'empresa_id' => $empresaId,
+            'nome' => 'Campanha por email',
+            'canal' => 'mail',
+            'segmento' => 'todos',
+            'assunto' => 'Novidades do atelier',
+            'mensagem' => 'Mensagem de campanha',
+            'estado' => 'rascunho',
+            'criada_por_id' => $admin->id,
+        ]);
+
+        app()->call([new DispararCampanhaJob($campanha->id), 'handle']);
+
+        $envio = CampanhaEnvio::query()
+            ->where('campanha_id', $campanha->id)
+            ->where('cliente_id', $cliente->id)
+            ->firstOrFail();
+
+        $outbox = NotificationOutbox::withoutGlobalScopes()
+            ->where('empresa_id', $empresaId)
+            ->whereKey($envio->notification_outbox_id)
+            ->firstOrFail();
+
+        $this->assertSame('atelier.mail', $outbox->channel);
+        $this->assertSame(NotificationOutbox::STATUS_PENDING, $outbox->status);
+        $this->assertSame(CampanhaEnvio::ESTADO_PENDENTE, $envio->estado);
+        $this->assertSame('marketing', $outbox->payload['finalidade']);
+        $this->assertSame((int) $cliente->id, (int) $outbox->payload['cliente_id']);
+        $this->assertSame('Novidades do atelier', $outbox->payload['subject']);
     }
 
     /**

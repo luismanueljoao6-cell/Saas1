@@ -34,10 +34,10 @@ class ListUnknownNotifications extends Command
             return self::SUCCESS;
         }
 
-        // Sem destinatário nem payload, de propósito: dados pessoais não
-        // devem aparecer no terminal nem em logs de sessões partilhadas.
+        // last_error pode conter respostas do fornecedor, destinatários ou
+        // fragmentos do payload. Nunca o expor no terminal, mesmo truncado.
         $this->table(
-            ['ID', 'Empresa', 'Canal', 'Fornecedor', 'Tentativas', 'Há (min)', 'Motivo'],
+            ['ID', 'Empresa', 'Canal', 'Fornecedor', 'Tentativas', 'Há (min)'],
             $linhas->map(fn ($n) => [
                 $n->id,
                 $n->empresa_id,
@@ -45,7 +45,6 @@ class ListUnknownNotifications extends Command
                 $n->provider,
                 $n->attempts,
                 (int) abs($n->updated_at->diffInMinutes(now())),
-                mb_substr((string) $n->last_error, 0, 60),
             ])->all(),
         );
 

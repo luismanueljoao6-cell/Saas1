@@ -2,6 +2,7 @@
 
 namespace Modules\Atelier\Services\Notificacoes;
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Modules\Atelier\Exceptions\NotificacaoException;
@@ -33,6 +34,15 @@ class NotificadorClienteService
         ?string $linkAcao = null,
         ?string $textoAcao = null,
     ): void {
+        if ($this->notificacoesBloqueadas($cliente)) {
+            Log::warning('Atelier: notificações automáticas bloqueadas para cliente após eliminação de dados.', [
+                'empresa_id' => $cliente->empresa_id,
+                'cliente_id' => $cliente->id,
+            ]);
+
+            return;
+        }
+
         foreach ((array) config('atelier.canais_notificacao') as $canal) {
             $canal = trim($canal);
 
@@ -55,10 +65,10 @@ class NotificadorClienteService
     }
 
     /**
-     * Coloca uma mensagem de telefone na Outbox partilhada do Core.
+     * Regista uma notificação na Outbox partilhada do Core.
      *
-     * Este método é opt-in: os fluxos legados e as campanhas não mudam de
-     * semântica até passarem a acompanhar o estado assíncrono da notificação.
+     * O destinatário e o canal são validados antes da criação; a chave de
+     * idempotência impede que retries criem envios duplicados.
      */
     public function enfileirarViaOutbox(
         Cliente $cliente,
@@ -67,26 +77,57 @@ class NotificadorClienteService
         string $chaveIdempotencia,
         array $contexto = [],
     ): NotificationOutbox {
-        if (! in_array($canal, ['whatsapp', 'sms'], true)) {
+        if (! in_array($canal, ['mail', 'whatsapp', 'sms'], true)) {
             throw NotificacaoException::naoConfigurado($canal);
         }
 
-        $destino = NumeroTelefone::internacional($cliente->telefone);
-        if ($destino === null) {
-            throw NotificacaoException::contactoEmFalta($canal);
+        if ($canal === 'mail') {
+            $destino = trim((string) $cliente->email);
+
+            if ($destino === '' || filter_var($destino, FILTER_VALIDATE_EMAIL) === false) {
+                throw NotificacaoException::contactoEmFalta($canal);
+            }
+        } else {
+            $destino = NumeroTelefone::internacional($cliente->telefone);
+
+            if ($destino === null) {
+                throw NotificacaoException::contactoEmFalta($canal);
+            }
         }
 
         if (! $cliente->empresa_id) {
             throw new \RuntimeException('O cliente não está associado a uma empresa.');
         }
 
-        return app(NotificationDispatcher::class)->dispatch(
-            channel: 'atelier.'.$canal,
-            recipient: $destino,
-            payload: array_merge($contexto, ['message' => $mensagem]),
-            idempotencyKey: $chaveIdempotencia,
-            empresaId: (int) $cliente->empresa_id,
-        );
+        return DB::transaction(function () use ($cliente, $canal, $destino, $contexto, $mensagem, $chaveIdempotencia): NotificationOutbox {
+            // O lock serializa a emissão com a eliminação/reativação do cliente.
+            $clienteAtual = DB::table('clientes')
+                ->where('empresa_id', (int) $cliente->empresa_id)
+                ->where('id', (int) $cliente->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            if (! $clienteAtual) {
+                throw new \RuntimeException('Cliente não encontrado na empresa da notificação.');
+            }
+
+            $bloqueado = DB::table('atelier_notificacoes_bloqueios')
+                ->where('empresa_id', (int) $cliente->empresa_id)
+                ->where('cliente_id', (int) $cliente->getKey())
+                ->exists();
+
+            if ($bloqueado) {
+                throw new \RuntimeException('Notificações do Atelier bloqueadas após eliminação de dados. É necessária reativação explícita.');
+            }
+
+            return app(NotificationDispatcher::class)->dispatch(
+                channel: 'atelier.'.$canal,
+                recipient: $destino,
+                payload: array_merge($contexto, ['message' => $mensagem]),
+                idempotencyKey: $chaveIdempotencia,
+                empresaId: (int) $cliente->empresa_id,
+            );
+        });
     }
 
     /**
@@ -100,12 +141,28 @@ class NotificadorClienteService
      */
     public function notificarViaCanalUnico(Cliente $cliente, string $canal, string $assunto, string $mensagem): void
     {
+        if ($this->notificacoesBloqueadas($cliente)) {
+            throw new \RuntimeException('Notificações do Atelier bloqueadas após eliminação de dados. É necessária reativação explícita.');
+        }
+
         match ($canal) {
             'mail' => $this->enviarMailOuFalhar($cliente, $assunto, $mensagem),
             'whatsapp' => $this->enviarOuFalhar(app(WhatsAppCanal::class), $cliente, $mensagem),
             'sms' => $this->enviarOuFalhar(app(SmsCanal::class), $cliente, $mensagem),
             default => throw NotificacaoException::naoConfigurado($canal),
         };
+    }
+
+    private function notificacoesBloqueadas(Cliente $cliente): bool
+    {
+        if (! $cliente->empresa_id || ! $cliente->getKey()) {
+            return true;
+        }
+
+        return DB::table('atelier_notificacoes_bloqueios')
+            ->where('empresa_id', (int) $cliente->empresa_id)
+            ->where('cliente_id', (int) $cliente->getKey())
+            ->exists();
     }
 
     protected function enviarMailOuFalhar(Cliente $cliente, string $assunto, string $mensagem): void

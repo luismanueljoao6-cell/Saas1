@@ -49,7 +49,10 @@ class ListarNotificacoesDesconhecidasTest extends TestCase
 
     public function test_lista_apenas_unknown_result_e_nao_expoe_o_destinatario(): void
     {
-        $this->nova($this->empresaA, 'l-1', NotificationOutbox::STATUS_UNKNOWN_RESULT);
+        $desconhecida = $this->nova($this->empresaA, 'l-1', NotificationOutbox::STATUS_UNKNOWN_RESULT);
+        $desconhecida->forceFill([
+            'last_error' => 'ERRO_FORNECEDOR_PRIVADO_7F3A '.self::DESTINATARIO.' Mensagem privada do cliente',
+        ])->save();
         $this->nova($this->empresaA, 'l-2', NotificationOutbox::STATUS_ACCEPTED);
         $this->nova($this->empresaA, 'l-3', NotificationOutbox::STATUS_DEAD_LETTER);
 
@@ -59,6 +62,8 @@ class ListarNotificacoesDesconhecidasTest extends TestCase
         $this->assertStringContainsString('A mostrar 1 de 1', $saida);
         $this->assertStringNotContainsString(self::DESTINATARIO, $saida);
         $this->assertStringNotContainsString('Mensagem', $saida);
+        $this->assertStringNotContainsString('ERRO_FORNECEDOR_PRIVADO_7F3A', $saida);
+        $this->assertStringNotContainsString('Motivo', $saida);
     }
 
     public function test_filtra_por_empresa(): void

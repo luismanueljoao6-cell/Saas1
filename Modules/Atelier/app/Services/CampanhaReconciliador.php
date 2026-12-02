@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Log;
 use Modules\Atelier\Models\Campanha;
 use Modules\Atelier\Models\CampanhaEnvio;
 use Modules\Core\Models\NotificationOutbox;
+use Modules\Core\Services\TenantManager;
 use Throwable;
 
 /**
@@ -51,15 +52,31 @@ class CampanhaReconciliador
      */
     public function reconciliar(Campanha $campanha, bool $abandonarOrfaos = false): void
     {
-        $this->alinharComAOutbox($campanha);
+        $empresaId = (int) $campanha->empresa_id;
+        $campanhaId = (int) $campanha->id;
 
-        if ($abandonarOrfaos) {
-            $this->abandonarEnviosOrfaos($campanha);
-        }
+        app(TenantManager::class)->comEmpresa(
+            $empresaId,
+            function () use ($campanha, $empresaId, $campanhaId, $abandonarOrfaos): void {
+                $atual = Campanha::query()
+                    ->where('empresa_id', $empresaId)
+                    ->find($campanhaId);
 
-        $this->fecharSeTerminou($campanha);
+                if (! $atual) {
+                    return;
+                }
 
-        $campanha->refresh();
+                $this->alinharComAOutbox($atual);
+
+                if ($abandonarOrfaos) {
+                    $this->abandonarEnviosOrfaos($atual);
+                }
+
+                $this->fecharSeTerminou($atual);
+                $atual->refresh();
+                $campanha->setRawAttributes($atual->getAttributes(), true);
+            },
+        );
     }
 
     /**
@@ -71,36 +88,58 @@ class CampanhaReconciliador
     {
         $fechadas = 0;
 
-        $campanhas = Campanha::withoutGlobalScopes()
+        // Descoberta global mínima: apenas os IDs necessários para entrar
+        // no contexto da empresa antes de carregar modelos ou relações.
+        DB::table('atelier_campanhas')
+            ->select(['id', 'empresa_id'])
             ->where('estado', 'em_processamento')
             ->orderBy('id')
-            ->limit($limite)
-            ->get();
+            // O argumento define o tamanho do lote, não um limite total.
+            // Percorrer por cursor evita deixar sempre as campanhas > N sem revisão.
+            ->chunkById($limite, function ($campanhas) use (&$fechadas): void {
+                foreach ($campanhas as $registo) {
+                    $campanhaId = (int) $registo->id;
+                    $empresaId = (int) $registo->empresa_id;
 
-        foreach ($campanhas as $campanha) {
-            // Mesmo lock do DispararCampanhaJob: nunca reconciliar a meio de um envio.
-            $lock = Cache::lock('atelier:campanha:'.$campanha->id, 960);
+                    // Mesmo lock do DispararCampanhaJob: nunca reconciliar a meio de um envio.
+                    $lock = Cache::lock('atelier:campanha:'.$campanhaId, 960);
 
-            if (! $lock->get()) {
-                continue;
-            }
+                    if (! $lock->get()) {
+                        continue;
+                    }
 
-            try {
-                $this->reconciliar($campanha, abandonarOrfaos: true);
+                    try {
+                        app(TenantManager::class)->comEmpresa(
+                            $empresaId,
+                            function () use ($campanhaId, $empresaId, &$fechadas): void {
+                                $campanha = Campanha::query()
+                                    ->where('empresa_id', $empresaId)
+                                    ->where('estado', 'em_processamento')
+                                    ->find($campanhaId);
 
-                if ($campanha->estado !== 'em_processamento') {
-                    $fechadas++;
+                                if (! $campanha) {
+                                    return;
+                                }
+
+                                $this->reconciliar($campanha, abandonarOrfaos: true);
+
+                                if ($campanha->estado !== 'em_processamento') {
+                                    $fechadas++;
+                                }
+                            },
+                        );
+                    } catch (Throwable $e) {
+                        // Uma campanha problemática (ou um deadlock) não pode impedir as restantes.
+                        Log::warning('Atelier: falha ao reconciliar uma campanha', [
+                            'campanha_id' => $campanhaId,
+                            'empresa_id' => $empresaId,
+                            'erro' => $e->getMessage(),
+                        ]);
+                    } finally {
+                        $lock->release();
+                    }
                 }
-            } catch (Throwable $e) {
-                // Uma campanha problemática (ou um deadlock) não pode impedir as restantes.
-                Log::warning('Atelier: falha ao reconciliar uma campanha', [
-                    'campanha_id' => $campanha->id,
-                    'erro' => $e->getMessage(),
-                ]);
-            } finally {
-                $lock->release();
-            }
-        }
+            }, 'id');
 
         return $fechadas;
     }
@@ -112,7 +151,7 @@ class CampanhaReconciliador
             ->whereIn('estado', [CampanhaEnvio::ESTADO_PENDENTE, CampanhaEnvio::ESTADO_ACEITE, CampanhaEnvio::ESTADO_INCERTO])
             ->chunkById(200, function ($envios) use ($campanha): void {
                 // A consulta é sempre limitada à empresa da campanha.
-                $outboxes = NotificationOutbox::withoutGlobalScopes()
+                $outboxes = NotificationOutbox::query()
                     ->where('empresa_id', $campanha->empresa_id)
                     ->whereIn('id', $envios->pluck('notification_outbox_id'))
                     ->get()
@@ -187,7 +226,7 @@ class CampanhaReconciliador
     protected function fecharSeTerminou(Campanha $campanha): void
     {
         DB::transaction(function () use ($campanha): void {
-            $bloqueada = Campanha::withoutGlobalScopes()
+            $bloqueada = Campanha::query()
                 ->whereKey($campanha->id)
                 ->where('empresa_id', $campanha->empresa_id)
                 ->lockForUpdate()

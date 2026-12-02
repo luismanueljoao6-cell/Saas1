@@ -4,9 +4,11 @@ namespace Modules\Atelier\Providers;
 
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Modules\Atelier\Console\EliminarDadosClienteCommand;
 use Modules\Atelier\Console\ExportarDadosClienteCommand;
+use Modules\Atelier\Console\ReativarNotificacoesClienteCommand;
 use Modules\Atelier\Console\ReconciliarCampanhasCommand;
 use Modules\Atelier\Events\PedidoMudouEstado;
 use Modules\Atelier\Jobs\EnviarCampanhasAgendadasJob;
@@ -14,6 +16,8 @@ use Modules\Atelier\Jobs\LembretesProvaJob;
 use Modules\Atelier\Jobs\VerificarAniversariosJob;
 use Modules\Atelier\Listeners\EnviarNotificacaoMudancaEstado;
 use Modules\Atelier\Listeners\SincronizarEstadoCampanhaOutbox;
+use Modules\Atelier\Listeners\SincronizarLembreteProvaOutbox;
+use Modules\Atelier\Notifications\Outbox\AtelierMailOutboxChannel;
 use Modules\Atelier\Notifications\Outbox\AtelierSmsOutboxChannel;
 use Modules\Atelier\Notifications\Outbox\AtelierWhatsAppOutboxChannel;
 use Modules\Core\Events\NotificationStateChanged;
@@ -38,6 +42,8 @@ class AtelierServiceProvider extends ServiceProvider
             __DIR__.'/../../config/config.php' => config_path('atelier.php'),
         ], 'atelier-config');
 
+        Gate::define('atelier-gerir-pedidos', fn ($utilizador): bool => $utilizador->hasAnyRole(['Administrador', 'Secretária']));
+
         $this->registarMenu();
         $this->registarCanaisOutbox();
         $this->registarListeners();
@@ -46,15 +52,16 @@ class AtelierServiceProvider extends ServiceProvider
     }
 
     /**
-     * Regista os canais de telefone do Atelier no pipeline persistente do Core.
+     * Regista os canais de notificação do Atelier no pipeline persistente do Core.
      * O registo é preguiçoso: o canal só é construído quando a Outbox o usa,
      * para que um erro de configuração não impeça a aplicação de arrancar.
-     * O envio legado continua disponível até cada fluxo adotar explicitamente
-     * uma chave de idempotência e os estados assíncronos da Outbox.
+     * Os fluxos transacionais e de marketing usam chaves de idempotência e os
+     * estados assíncronos da Outbox.
      */
     protected function registarCanaisOutbox(): void
     {
         $registry = $this->app->make(NotificationChannelRegistry::class);
+        $registry->registerLazy('atelier.mail', fn () => $this->app->make(AtelierMailOutboxChannel::class));
         $registry->registerLazy('atelier.whatsapp', fn () => $this->app->make(AtelierWhatsAppOutboxChannel::class));
         $registry->registerLazy('atelier.sms', fn () => $this->app->make(AtelierSmsOutboxChannel::class));
     }
@@ -74,6 +81,7 @@ class AtelierServiceProvider extends ServiceProvider
     {
         Event::listen(PedidoMudouEstado::class, EnviarNotificacaoMudancaEstado::class);
         Event::listen(NotificationStateChanged::class, SincronizarEstadoCampanhaOutbox::class);
+        Event::listen(NotificationStateChanged::class, SincronizarLembreteProvaOutbox::class);
     }
 
     /** Direitos do titular dos dados (acesso e eliminação) — ver os comandos. */
@@ -84,6 +92,7 @@ class AtelierServiceProvider extends ServiceProvider
                 ExportarDadosClienteCommand::class,
                 EliminarDadosClienteCommand::class,
                 ReconciliarCampanhasCommand::class,
+                ReativarNotificacoesClienteCommand::class,
             ]);
         }
     }

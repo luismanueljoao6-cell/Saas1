@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use InvalidArgumentException;
 use Modules\Atelier\Exceptions\PedidoException;
@@ -103,7 +104,7 @@ class PedidoController extends Controller
             // Fotos de clientes são dados pessoais: disco PRIVADO, servidas
             // só por rota autenticada (Admin\FotoController).
             foreach ($request->file('fotos', []) as $ficheiro) {
-                $caminho = $ficheiro->store('atelier/pedidos', PedidoFoto::DISCO);
+                $caminho = $ficheiro->store('atelier/empresas/'.$pedido->empresa_id.'/pedidos', PedidoFoto::DISCO);
                 $pedido->fotos()->create(['caminho' => $caminho]);
             }
 
@@ -139,6 +140,49 @@ class PedidoController extends Controller
         $pedido->update($request->validated());
 
         return back()->with('sucesso', 'Pedido atualizado.');
+    }
+
+    public function adicionarFotos(Request $request, int $pedido): RedirectResponse
+    {
+        abort_unless($this->podeGerir($request), 403);
+
+        $dados = $request->validate([
+            'fotos' => ['required', 'array', 'min:1', 'max:10'],
+            'fotos.*' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+        ]);
+
+        // Pedido::findOrFail aplica o TenantScope fail-closed: nunca aceitar
+        // um identificador de pedido pertencente a outra empresa.
+        $pedidoModel = Pedido::findOrFail($pedido);
+        $caminhosGravados = [];
+
+        try {
+            DB::transaction(function () use ($pedidoModel, $dados, &$caminhosGravados): void {
+                foreach ($dados['fotos'] as $ficheiro) {
+                    $caminho = $ficheiro->store(
+                        'atelier/empresas/'.(int) $pedidoModel->empresa_id.'/pedidos',
+                        PedidoFoto::DISCO
+                    );
+
+                    if (! $caminho) {
+                        throw new \RuntimeException('Não foi possível guardar uma das fotografias.');
+                    }
+
+                    $caminhosGravados[] = $caminho;
+                    $pedidoModel->fotos()->create(['caminho' => $caminho]);
+                }
+            });
+        } catch (Throwable $e) {
+            // A transação reverte os registos; remover também os ficheiros
+            // já escritos para não deixar fotografias privadas órfãs.
+            foreach ($caminhosGravados as $caminho) {
+                Storage::disk(PedidoFoto::DISCO)->delete($caminho);
+            }
+
+            throw $e;
+        }
+
+        return back()->with('sucesso', count($caminhosGravados).' fotografia(s) adicionada(s) ao pedido.');
     }
 
     public function avancarEstado(AvancarEstadoPedidoRequest $request, int $pedido): RedirectResponse
@@ -226,9 +270,11 @@ class PedidoController extends Controller
     }
 
     /** Administrador e Secretária gerem tudo; os restantes (Costureira) só os pedidos que lhes estão atribuídos. */
-    protected function podeGerir(): bool
+    protected function podeGerir(?Request $request = null): bool
     {
-        return (bool) request()->user()?->hasAnyRole(['Administrador', 'Secretária']);
+        $utilizador = ($request ?? request())->user();
+
+        return $utilizador?->hasAnyRole(['Administrador', 'Secretária']) ?? false;
     }
 
     protected function garantirAcessoAoPedido(Pedido $pedido): void

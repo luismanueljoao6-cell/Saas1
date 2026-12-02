@@ -5,15 +5,19 @@ namespace Modules\Atelier\Tests\Feature;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Modules\Atelier\Events\PedidoMudouEstado;
+use Modules\Atelier\Jobs\VerificarAniversariosJob;
 use Modules\Atelier\Listeners\EnviarNotificacaoMudancaEstado;
 use Modules\Atelier\Listeners\SincronizarEstadoCampanhaOutbox;
 use Modules\Atelier\Models\Campanha;
 use Modules\Atelier\Models\CampanhaEnvio;
+use Modules\Atelier\Models\ClienteCrm;
 use Modules\Atelier\Models\Pedido;
 use Modules\Atelier\Models\PedidoOrcamento;
 use Modules\Atelier\Models\Perfil;
 use Modules\Atelier\Notifications\ClienteAtelierNotification;
+use Modules\Atelier\Services\CrmService;
 use Modules\Atelier\Services\Notificacoes\NotificadorClienteService;
+use Modules\Atelier\Services\PortalLinkService;
 use Modules\Core\Events\NotificationStateChanged;
 use Modules\Core\Models\Empresa;
 use Modules\Core\Models\NotificationOutbox;
@@ -27,7 +31,7 @@ class NotificacoesELandingTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_listener_notifica_o_cliente_mesmo_sem_tenant_definido(): void
+    public function test_listener_regista_notificacao_idempotente_mesmo_sem_tenant_definido(): void
     {
         Notification::fake();
         config(['atelier.canais_notificacao' => ['mail']]);
@@ -51,17 +55,31 @@ class NotificacoesELandingTest extends TestCase
             'status' => 'primeira_prova',
         ]);
 
-        $evento = new PedidoMudouEstado($pedido->fresh(), 'em_costura');
+        $evento = new PedidoMudouEstado((int) $empresa->id, (int) $pedido->id, 'primeira_prova', 'em_costura');
 
         // Como num worker da fila: nenhum tenant definido.
         $tenant->clear();
 
         app(EnviarNotificacaoMudancaEstado::class)->handle($evento);
+        app(EnviarNotificacaoMudancaEstado::class)->handle($evento);
 
-        Notification::assertSentOnDemand(
-            ClienteAtelierNotification::class,
-            fn ($notificacao, $canais, $notifiable) => ($notifiable->routes['mail'] ?? null) === 'maria@example.test'
+        $outbox = NotificationOutbox::withoutGlobalScopes()
+            ->where('empresa_id', $empresa->id)
+            ->where('channel', 'atelier.mail')
+            ->where('idempotency_key', 'like', 'atelier-pedido-'.$pedido->id.'-estado-primeira_prova-%')
+            ->first();
+
+        $this->assertNotNull($outbox);
+        $this->assertSame(
+            1,
+            NotificationOutbox::withoutGlobalScopes()
+                ->where('empresa_id', $empresa->id)
+                ->where('channel', 'atelier.mail')
+                ->where('idempotency_key', 'like', 'atelier-pedido-'.$pedido->id.'-estado-primeira_prova-%')
+                ->count(),
         );
+        $this->assertSame('maria@example.test', $outbox->recipient);
+        $this->assertSame('Atualização do seu pedido — Atelier Fila', $outbox->payload['subject']);
     }
 
     public function test_atelier_regista_canais_e_persiste_notificacao_na_outbox_do_core(): void
@@ -77,6 +95,7 @@ class NotificacoesELandingTest extends TestCase
         ]);
 
         $registry = app(NotificationChannelRegistry::class);
+        $this->assertTrue($registry->has('atelier.mail'));
         $this->assertTrue($registry->has('atelier.whatsapp'));
         $this->assertTrue($registry->has('atelier.sms'));
 
@@ -124,6 +143,63 @@ class NotificacoesELandingTest extends TestCase
         } catch (RuntimeException $exception) {
             $this->assertStringContainsString('dados diferentes', $exception->getMessage());
         }
+    }
+
+    public function test_aniversarios_usam_outbox_com_chave_idempotente_e_consentimento(): void
+    {
+        config(['atelier.canais_notificacao' => ['mail']]);
+
+        $empresa = Empresa::create(['nome_comercial' => 'Atelier Aniversário', 'nif' => '400000111']);
+        $empresa->aderirServicos(['atelier']);
+        app(TenantManager::class)->set($empresa->id);
+
+        $cliente = Cliente::create([
+            'empresa_id' => $empresa->id,
+            'nome' => 'Cliente Aniversário',
+            'email' => 'aniversario@example.test',
+        ]);
+
+        ClienteCrm::create([
+            'empresa_id' => $empresa->id,
+            'cliente_id' => $cliente->id,
+            'data_nascimento' => now()->toDateString(),
+            'aceita_marketing' => true,
+            'consentimento_em' => now(),
+            'consentimento_origem' => 'teste',
+        ]);
+
+        $job = new VerificarAniversariosJob;
+        $job->handle(
+            app(TenantManager::class),
+            app(CrmService::class),
+            app(NotificadorClienteService::class),
+            app(PortalLinkService::class),
+        );
+        $job->handle(
+            app(TenantManager::class),
+            app(CrmService::class),
+            app(NotificadorClienteService::class),
+            app(PortalLinkService::class),
+        );
+
+        $chave = 'atelier-aniversario-'.$empresa->id.'-'.$cliente->id.'-'.now()->format('Ymd');
+        $chave .= '-mail';
+        $this->assertSame(
+            1,
+            NotificationOutbox::withoutGlobalScopes()
+                ->where('empresa_id', $empresa->id)
+                ->where('channel', 'atelier.mail')
+                ->where('idempotency_key', $chave)
+                ->count(),
+        );
+
+        $outbox = NotificationOutbox::withoutGlobalScopes()
+            ->where('empresa_id', $empresa->id)
+            ->where('idempotency_key', $chave)
+            ->firstOrFail();
+
+        $this->assertSame('marketing', $outbox->payload['finalidade']);
+        $this->assertSame((int) $cliente->id, (int) $outbox->payload['cliente_id']);
     }
 
     public function test_envio_de_campanha_por_email_e_executado_no_proprio_job(): void

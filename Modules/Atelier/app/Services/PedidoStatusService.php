@@ -37,9 +37,6 @@ class PedidoStatusService
         bool $validarFaturacao = true,
     ): Pedido {
         [$estadoAnterior] = DB::transaction(function () use ($pedido, $novoEstado, $motivoCancelamento, $validarFaturacao) {
-            // Recarrega o estado dentro da transação e bloqueia a linha.
-            // Sem isto, dois pedidos concorrentes podiam validar a mesma
-            // transição antiga e depois sobrescrever um ao outro.
             $bloqueado = Pedido::query()
                 ->where('empresa_id', $pedido->empresa_id)
                 ->lockForUpdate()
@@ -69,9 +66,6 @@ class PedidoStatusService
             }
 
             $bloqueado->save();
-
-            // Mantém a instância que o controller entregou sincronizada,
-            // com os dados relidos e gravados sob lock.
             $pedido->setRawAttributes($bloqueado->getAttributes(), true);
 
             Log::info('Pedido mudou de estado', [
@@ -84,10 +78,12 @@ class PedidoStatusService
             return [$estadoAnterior];
         });
 
-        // O evento só é disparado DEPOIS do commit: os listeners (notificação
-        // ao cliente por WhatsApp/SMS/mail) nunca veem — nem avisam o cliente
-        // de — um estado que acabou em rollback.
-        event(new PedidoMudouEstado($pedido, $estadoAnterior));
+        event(new PedidoMudouEstado(
+            (int) $pedido->empresa_id,
+            (int) $pedido->id,
+            $novoEstado,
+            $estadoAnterior,
+        ));
 
         return $pedido;
     }

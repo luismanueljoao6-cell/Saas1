@@ -222,7 +222,7 @@ Além das do Laravel, o `.env.example` traz as da plataforma:
 | Variável | Para quê |
 |---|---|
 | `APP_TIMEZONE` | Fuso horário (`Africa/Luanda`) |
-| `QUEUE_CONNECTION`, `DB_QUEUE_RETRY_AFTER` | Fila em base de dados; o `retry_after` (960 s por omissão) tem de ser **maior** que o maior timeout de um job: `DispararCampanhaJob` (900 s) e `GerarSafTJob` (600 s) |
+| `QUEUE_CONNECTION`, `DB_QUEUE_RETRY_AFTER` | Fila em base de dados; o `retry_after` (960 s por omissão) tem de ser **maior** que o maior timeout de um job: `DispararCampanhaJob`, lembretes, campanhas e aniversários do Atelier (900 s), e `GerarSafTJob` (600 s) |
 | `FATURACAO_CHAVE_PRIVADA_PATH`, `FATURACAO_CHAVE_VERSAO` | Chave RSA privada que assina as faturas (fora do repositório) e a sua versão |
 | `FATURACAO_TAXA_IVA_GERAL`, `FATURACAO_TAXAS_IVA_PERMITIDAS` | Taxas de IVA aceites na emissão |
 | `FATURACAO_SAFT_NUMERO_CERTIFICADO` | Em produção, o SAF-T fica bloqueado enquanto for `0` |
@@ -270,15 +270,19 @@ php artisan test --filter=ServicosAderidosTest     # Serviços aderidos (Core)
 
 ## Processos em segundo plano (obrigatórios em produção)
 
+> **Ativação segura do CORE-07:** antes de iniciar workers ou scheduler num ambiente com dados reais, segue o [guia operacional do CORE-07](docs/operacao-core-07.md). Classifica primeiro os jobs e notificações pendentes e confirma backups, cache partilhada e storage privado persistente.
+
 Sem estes dois processos a faturação da plataforma **não funciona**:
 
 | Processo | Para quê | Comando |
 |---|---|---|
 | **Worker de filas** | Confirmar pagamentos (webhook), exportar SAF-T, enviar e-mails em fila | `php artisan queue:work --tries=3 --max-time=3600` |
-| **Agendador** | Job diário de subscrições (expirar, suspender, gerar renovações) | cron: `* * * * * cd /caminho && php artisan schedule:run >> /dev/null 2>&1` |
+| **Agendador** | Tarefas de subscrições, lembretes e campanhas do Atelier, aniversários e sincronização fiscal AGT | cron: `* * * * * cd /caminho && php artisan schedule:run >> /dev/null 2>&1` |
 
 Em desenvolvimento: `php artisan queue:work` e `php artisan schedule:work` em terminais separados.
 Em produção, mantém o worker vivo com Supervisor ou systemd e reinicia-o em cada deploy (`php artisan queue:restart`).
+
+Em instalações com mais de uma instância/worker, configura `CACHE_STORE=database` ou `redis` sobre um serviço partilhado por todos os workers: os locks de jobs e de reconciliação não podem depender de cache local (`file`) ou em memória (`array`).
 
 A expiração do acesso é avaliada em tempo real (`Empresa::subscricaoAtiva()`), por isso um
 atraso do agendador não dá acesso gratuito; o job apenas atualiza estados e gera renovações.

@@ -35,10 +35,9 @@ final class ConsentimentoNoEnvio
         $clienteId = (int) ($payload['cliente_id'] ?? 0);
         $empresaId = (int) $notificacao->empresa_id;
 
-        // O canal corre em workers sem tenant ativo; a consulta filtra
-        // explicitamente pela empresa da Outbox.
+        // O canal corre num worker; confirma o consentimento no tenant da Outbox.
         $temConsentimento = $clienteId > 0
-            && $this->tenants->semTenant(fn () => $this->crm->temConsentimentoMarketing($empresaId, $clienteId));
+            && $this->tenants->comEmpresa($empresaId, fn () => $this->crm->temConsentimentoMarketing($empresaId, $clienteId));
 
         if ($temConsentimento) {
             return null;
