@@ -41,10 +41,12 @@ class ServicoConcessaoPermissoesTest extends TestCase
         ]);
 
         app(PermissionRegistrar::class)->setPermissionsTeamId($empresa->id);
-        $utilizador->assignRole(Role::query()
-            ->where('empresa_id', $empresa->id)
-            ->where('name', $papel)
-            ->firstOrFail());
+        $registoPapel = Role::firstOrCreate([
+            'empresa_id' => $empresa->id,
+            'name' => $papel,
+            'guard_name' => 'web',
+        ]);
+        $utilizador->assignRole($registoPapel);
 
         return $utilizador;
     }
