@@ -128,7 +128,7 @@ class UtilizadorController extends Controller
                 // sem esta releitura o segundo, já desativado pelo primeiro, ainda poderia
                 // desativar o outro. Quem atua nunca é o alvo
                 // (desativar a própria conta é recusado acima), por isso fica sempre um.
-                $atorAtual = User::query()
+                $administradorAtual = User::query()
                     ->where('empresa_id', $empresa->id)
                     ->lockForUpdate()
                     ->find($admin->id);
