@@ -54,6 +54,8 @@ class DinheiroValidacaoTest extends TestCase
     {
         $this->assertSame([0, 0, 0], Dinheiro::distribuirProporcionalmente(0, [100, 0, 200]));
         $this->assertSame([0, 5, 0], Dinheiro::distribuirProporcionalmente(5, [0, 10, 0]));
+        $this->assertSame([0, 1], Dinheiro::distribuirProporcionalmente(1, [0, 10]));
+        $this->assertSame([1, 0], Dinheiro::distribuirProporcionalmente(1, [10, 0]));
     }
 
     public function test_distribuicao_proporcional_rejeita_pesos_invalidos(): void
