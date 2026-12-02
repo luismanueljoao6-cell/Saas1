@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Notification;
 use Modules\Core\Models\Convite;
 use Modules\Core\Models\Empresa;
 use Modules\Core\Models\User;
+use Modules\Core\Support\PapeisCore;
 use Modules\Core\Notifications\ConviteDeUtilizador;
 use Modules\Core\Services\ConviteService;
 use Spatie\Permission\Models\Role;
@@ -45,6 +46,9 @@ class ConvitesAdministracaoTest extends TestCase
             'guard_name' => 'web',
             'empresa_id' => $empresa->id,
         ]));
+        if ($papel === 'Administrador') {
+            PapeisCore::provisionar($empresa->id);
+        }
 
         return $utilizador;
     }
