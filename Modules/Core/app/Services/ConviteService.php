@@ -221,6 +221,14 @@ class ConviteService
                 throw new DomainException('A conta não tem autorização para revogar convites.');
             }
 
+            $papel = (bool) $convite->administrador
+                ? 'Administrador'
+                : ($convite->papel ?: 'Utilizador');
+
+            if (in_array($papel, ['Administrador', 'Gestor'], true) && ! $admin->hasRole('Administrador')) {
+                throw new DomainException('Só um Administrador pode revogar convites de Gestor ou Administrador.');
+            }
+
             Convite::query()->whereKey($convite->id)->pendentes()->update(['revogado_em' => now()]);
         });
     }
