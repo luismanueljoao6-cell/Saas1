@@ -63,6 +63,7 @@ class MigracaoFotosEmpresaIdempotenciaTest extends TestCase
         $this->assertSame($conteudo, Storage::disk('local')->get($destinoA));
         $this->assertSame($conteudo, Storage::disk('local')->get($destinoB));
         Storage::disk('public')->assertMissing($caminhoLegado);
+        Storage::disk('local')->assertMissing('atelier/legado-sem-referencia/'.$caminhoLegado);
 
         // Repetir ambas as operações mantém os destinos e a área pública limpa.
         $migracao->up();
