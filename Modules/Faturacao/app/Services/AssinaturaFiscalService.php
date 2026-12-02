@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Core\Models\Empresa;
 use Modules\Faturacao\Contracts\DocumentoFiscalInterface;
 use Modules\Faturacao\Exceptions\AssinaturaFiscalException;
+use Modules\Faturacao\Support\ConfiguracaoFiscalEmpresa;
 use Modules\Faturacao\Support\Jws;
 use OpenSSLAsymmetricKey;
 
