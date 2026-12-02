@@ -94,7 +94,9 @@ Administrador à mão (`Role::firstOrCreate` + `assignRole`) para usarem `Papeis
   `EmpresaPolicy`, `UserPolicy` e `ConvitePolicy` estão registadas no Gate e aplicadas
   nos controladores/FormRequests do Core. As verificações explícitas de empresa e as
   revalidações dentro das transações foram mantidas como defesa em profundidade.
-- Testes novos cobrem o registo efetivo das Policies no Gate, permissões específicas e
-  isolamento entre empresas. A validação CI ainda é necessária antes de marcar o passo 4 como concluído.
-- Continuam pendentes os testes da cache do Spatie e a migração dos módulos de `papel:`
-  para `permission:`.
+- Testes novos cobrem o registo efetivo das Policies no Gate, permissões específicas,
+  isolamento entre empresas e invalidação da cache Spatie ao conceder/revogar permissões.
+- `ContratosPublicosTest::test_contrato_de_autorizacao_delega_no_gate_do_laravel` já cobre
+  o contrato `AuthorizationInterface`; foi mantido sem duplicar essa cobertura.
+- A validação CI ainda é necessária antes de marcar os passos 4 e 5 como concluídos.
+- Continua pendente a migração dos módulos de `papel:` para `permission:`.
