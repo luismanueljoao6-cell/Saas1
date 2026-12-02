@@ -32,10 +32,29 @@ final class PapeisCore
 
     public const UTILIZADORES_2FA_REPOR = 'core.utilizadores.2fa.repor';
 
+    public const UTILIZADORES_PERMISSOES_DELEGAR = 'core.utilizadores.permissoes.delegar';
+
     /**
      * Capacidades que só podem ser exercidas pelo Administrador da empresa,
      * mesmo que alguém atribua indevidamente a permissão a outro papel.
      */
+    public const PERMISSOES_NAO_DELEGAVEIS = [
+        self::UTILIZADORES_PERMISSOES_DELEGAR,
+    ];
+
+    public const PERMISSOES_DELEGAVEIS = [
+        self::UTILIZADORES_VER,
+        self::UTILIZADORES_CONVIDAR,
+        self::UTILIZADORES_GERIR,
+    ];
+
+    public const PERMISSOES_GESTOR = [
+        self::UTILIZADORES_VER,
+        self::UTILIZADORES_CONVIDAR,
+        self::UTILIZADORES_GERIR,
+        self::UTILIZADORES_PERMISSOES_DELEGAR,
+    ];
+
     public const PERMISSOES_RESERVADAS = [
         self::EMPRESA_GERIR,
         self::SERVICOS_GERIR,
@@ -49,6 +68,7 @@ final class PapeisCore
         self::UTILIZADORES_CONVIDAR,
         self::UTILIZADORES_GERIR,
         self::UTILIZADORES_2FA_REPOR,
+        self::UTILIZADORES_PERMISSOES_DELEGAR,
     ];
 
     public static function provisionar(int $empresaId): void
@@ -76,6 +96,21 @@ final class PapeisCore
             ]);
 
             $papel->givePermissionTo($permissoes);
+
+            // Papéis operacionais disponíveis por empresa. O Gestor recebe
+            // apenas gestão operacional e delegação limitada; nunca capacidades reservadas.
+            $gestor = Role::firstOrCreate([
+                'name' => 'Gestor',
+                'guard_name' => 'web',
+                'empresa_id' => $empresaId,
+            ]);
+            $gestor->givePermissionTo(self::PERMISSOES_GESTOR);
+
+            Role::firstOrCreate([
+                'name' => 'Operador',
+                'guard_name' => 'web',
+                'empresa_id' => $empresaId,
+            ]);
         } finally {
             // Nunca deixa a equipa/cache desta empresa "vazar" para o chamador.
             $registrar->setPermissionsTeamId($equipaAnterior);
