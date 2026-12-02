@@ -96,7 +96,7 @@
             <div class="mt-4 flex items-center justify-between border-t border-slate-200 pt-4 text-sm">
                 <a href="{{ route('faturacao.faturas.editar', $fatura->id) }}" class="font-medium text-indigo-600 hover:text-indigo-500">Editar rascunho</a>
                 <form method="POST" action="{{ route('faturacao.faturas.eliminar', $fatura->id) }}"
-                      onsubmit="return confirm('Eliminar este rascunho? Esta ação não pode ser desfeita.');">
+                      data-confirmacao="Eliminar este rascunho? Esta ação não pode ser desfeita.">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="font-medium text-red-600 hover:text-red-500">Eliminar rascunho</button>
@@ -174,7 +174,7 @@
 
             @if (! $fatura->notasCreditoDebito->contains('tipo', 'credito'))
                 <form method="POST" action="{{ route('faturacao.faturas.anular', $fatura->id) }}" class="mt-4 space-y-2"
-                      onsubmit="return confirm('Emitir uma nota de crédito que anula TODA esta fatura? Esta ação é fiscal e não pode ser desfeita.');">
+                      data-confirmacao="Emitir uma nota de crédito que anula TODA esta fatura? Esta ação é fiscal e não pode ser desfeita.">
                     @csrf
                     <label for="motivo" class="block text-sm font-medium text-slate-700">Anular fatura (nota de crédito total)</label>
                     <input type="text" name="motivo" id="motivo" required minlength="3" maxlength="60" value="{{ old('motivo') }}"
