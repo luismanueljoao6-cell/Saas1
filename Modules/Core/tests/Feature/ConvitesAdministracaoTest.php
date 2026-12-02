@@ -228,5 +228,4 @@ class ConvitesAdministracaoTest extends TestCase
             $this->assertNull(Convite::withoutGlobalScopes()->find($convite->id)->revogado_em);
         }
     }
-
 }
