@@ -1,9 +1,9 @@
 <?php
 
-use Illuminate\\Database\\Migrations\\Migration;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Log;
-use Illuminate\\Support\\Facades\\Storage;
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 return new class extends Migration
 {
@@ -50,7 +50,7 @@ return new class extends Migration
                     if (
                         $origem === 'atelier/pedidos/'
                         || str_starts_with($origem, '/')
-                        || preg_match('#(^|/)\\.\\.(/|$)#', $origem) === 1
+                        || preg_match('#(^|/)\.\.(/|$)#', $origem) === 1
                     ) {
                         throw new RuntimeException('A foto '.$foto->foto_id.' tem uma origem legada inválida.');
                     }
@@ -97,7 +97,7 @@ return new class extends Migration
             if (
                 ! str_starts_with($origem, 'atelier/pedidos/')
                 || str_starts_with($origem, '/')
-                || preg_match('#(^|/)\\.\\.(/|$)#', $origem) === 1
+                || preg_match('#(^|/)\.\.(/|$)#', $origem) === 1
             ) {
                 throw new RuntimeException('Foi encontrado um caminho público legado inválido.');
             }
