@@ -3,6 +3,7 @@
 namespace Modules\Core\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Modules\Core\Models\Convite;
 
 class ConvidarUtilizadorRequest extends FormRequest
@@ -21,6 +22,7 @@ class ConvidarUtilizadorRequest extends FormRequest
             // Modules\Core\Models\User sobre o model não usar BelongsToTenant).
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'administrador' => ['nullable', 'boolean'],
+            'papel' => ['nullable', 'string', Rule::in(['Administrador', 'Gestor', 'Operador', 'Utilizador'])],
         ];
     }
 
