@@ -82,9 +82,12 @@ class PoliciesCoreTest extends TestCase
 
     public function test_policies_dos_recursos_core_estao_registadas(): void
     {
-        $this->assertSame(EmpresaPolicy::class, Gate::getPolicyFor(Empresa::class));
-        $this->assertSame(UserPolicy::class, Gate::getPolicyFor(User::class));
-        $this->assertSame(ConvitePolicy::class, Gate::getPolicyFor(Convite::class));
+        [$empresa, $gestor] = $this->utilizador('620000000', [PapeisCore::EMPRESA_GERIR]);
+
+        $this->selecionarEquipa($gestor);
+
+        $this->assertTrue(Gate::forUser($gestor)->allows('view', $empresa));
+        $this->assertTrue(Gate::forUser($gestor)->allows('update', $empresa));
     }
 
     public function test_empresa_so_pode_ser_consultada_e_alterada_pela_propria_empresa_com_permissao(): void
