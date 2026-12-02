@@ -8,6 +8,7 @@ use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Modules\Core\Console\Commands\AutorizacaoMatrizCommand;
 use Modules\Core\Console\Commands\EliminarEmpresaCommand;
@@ -103,6 +104,10 @@ class CoreServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Gate::define('core.plataforma.empresas.gerir', fn ($utilizador): bool =>
+            $utilizador->is_super_admin && $utilizador->empresa_id === null
+        );
+
         $this->registerViews();
         $this->registerMigrations();
         $this->commands([
