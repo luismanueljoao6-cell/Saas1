@@ -99,7 +99,11 @@ class NotasInterfaceTest extends TestCase
             ->assertOk()
             ->assertSee('Nova nota de crédito')
             ->assertSee($fatura->numero_documento)
-            ->assertSee('Serviço Alfa');
+            ->assertSee('Serviço Alfa')
+            ->assertSee('data-faturacao-nota')
+            ->assertDontSee('x-data')
+            ->assertDontSee('x-for')
+            ->assertDontSee('x-model');
     }
 
     public function test_nota_de_credito_exige_uma_fatura_emitida(): void
