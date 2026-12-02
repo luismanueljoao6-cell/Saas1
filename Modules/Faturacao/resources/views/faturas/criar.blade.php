@@ -43,6 +43,8 @@
                     <p class="mt-1">No Regime Simplificado, os 7% são apurados sobre os recebimentos e não são IVA a acrescentar a cada linha da factura. A aplicação ainda não implementa o apuramento e a menção fiscal próprios deste regime.</p>
                 @elseif ($regimeIva === 'exclusao')
                     <p class="mt-1">O Regime de Exclusão exige a menção fiscal própria e não pode ser tratado como uma isenção comum por linha. Essa representação ainda não está implementada.</p>
+                @elseif ($regimeIva === 'transitorio')
+                    <p class="mt-1">O Regime Transitório exige enquadramento e tratamento fiscal próprios. A aplicação ainda não implementa as regras necessárias para emitir documentos neste regime.</p>
                 @else
                     <p class="mt-1">O regime de IVA configurado não é reconhecido. Confirma o enquadramento fiscal da empresa antes de emitir documentos.</p>
                 @endif
