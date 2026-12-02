@@ -137,7 +137,7 @@ class UtilizadorController extends Controller
                 abort_unless(
                     $administradorAtual !== null
                         && $administradorAtual->ativo
-                        && Acesso::pode($administradorAtual, PapeisCore::UTILIZADORES_GERIR),
+                        && Acesso::pode($administradorAtual, PapeisCore::UTILIZADORES_2FA_REPOR),
                     403,
                 );
 
