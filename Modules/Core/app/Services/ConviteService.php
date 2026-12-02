@@ -13,6 +13,7 @@ use Modules\Core\Models\Convite;
 use Modules\Core\Models\Empresa;
 use Modules\Core\Models\User;
 use Modules\Core\Notifications\ConviteDeUtilizador;
+use Modules\Core\Support\PapeisCore;
 use Spatie\Permission\Models\Role;
 
 /**
@@ -45,6 +46,12 @@ class ConviteService
         }
 
         $convite = $this->tenants->comEmpresa((int) $admin->empresa_id, function () use ($admin, $email, $nome, $administrador, $token, $validadeDias) {
+            // O serviço é uma fronteira de segurança própria: não confia apenas
+            // na Policy/controller que o chamou.
+            if (! $admin->ativo || ! $admin->can(PapeisCore::UTILIZADORES_CONVIDAR)) {
+                throw new DomainException('A conta não tem autorização para emitir convites.');
+            }
+
             // A promoção é um limite absoluto: não depende da interface nem
             // apenas da autorização para convidar utilizadores operacionais.
             if ($administrador && ! $admin->hasRole('Administrador')) {
@@ -181,11 +188,16 @@ class ConviteService
     /** Idempotente: revogar um convite que já não está pendente não faz nada. */
     public function revogar(User $admin, Convite $convite): void
     {
-        if ((int) $convite->empresa_id !== (int) $admin->empresa_id) {
-            throw new DomainException('O convite não pertence à tua empresa.');
+        if (! $admin->ativo || $admin->empresa_id === null
+            || (int) $convite->empresa_id !== (int) $admin->empresa_id) {
+            throw new DomainException('O convite não pertence à tua empresa ou a conta não está ativa.');
         }
 
-        $this->tenants->comEmpresa((int) $admin->empresa_id, function () use ($convite): void {
+        $this->tenants->comEmpresa((int) $admin->empresa_id, function () use ($admin, $convite): void {
+            if (! $admin->can(PapeisCore::UTILIZADORES_CONVIDAR)) {
+                throw new DomainException('A conta não tem autorização para revogar convites.');
+            }
+
             Convite::query()->whereKey($convite->id)->pendentes()->update(['revogado_em' => now()]);
         });
     }
