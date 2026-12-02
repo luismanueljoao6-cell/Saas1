@@ -41,4 +41,25 @@ class DinheiroValidacaoTest extends TestCase
         $this->assertSame('0.00', Dinheiro::calcularLinha(1, '0.00', 14)['total']);
         $this->assertSame('100.00', Dinheiro::calcularLinha(1, '100.00', 0)['total']);
     }
+
+    public function test_distribuicao_proporcional_preserva_total_e_desempata_pela_ordem(): void
+    {
+        $valores = Dinheiro::distribuirProporcionalmente(87719, [100000, 100000]);
+
+        $this->assertSame([43860, 43859], $valores);
+        $this->assertSame(87719, array_sum($valores));
+    }
+
+    public function test_distribuicao_proporcional_lida_com_pesos_zero_e_total_zero(): void
+    {
+        $this->assertSame([0, 0, 0], Dinheiro::distribuirProporcionalmente(0, [100, 0, 200]));
+        $this->assertSame([0, 5, 0], Dinheiro::distribuirProporcionalmente(5, [0, 10, 0]));
+    }
+
+    public function test_distribuicao_proporcional_rejeita_pesos_invalidos(): void
+    {
+        $this->expectException(\\InvalidArgumentException::class);
+
+        Dinheiro::distribuirProporcionalmente(10, [0, -1]);
+    }
 }
