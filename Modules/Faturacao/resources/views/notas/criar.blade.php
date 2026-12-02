@@ -16,8 +16,7 @@
     <div class="w-full max-w-3xl"
          data-faturacao-nota
          data-credito="{{ $tipo === 'credito' ? 'true' : 'false' }}"
-         data-com-taxa="{{ $taxaNaInterface ? 'true' : 'false' }}"
-         data-motivos="{{ Illuminate\Support\Js::encode($motivosIsencao) }}">
+         data-com-taxa="{{ $taxaNaInterface ? 'true' : 'false' }}">
         <h1 class="text-xl font-semibold text-slate-900">{{ $tipo === 'credito' ? 'Nova nota de crédito' : 'Nova nota de débito' }}</h1>
         <p class="mt-1 text-sm text-slate-500">
             @if ($tipo === 'credito')
