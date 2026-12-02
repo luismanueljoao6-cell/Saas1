@@ -857,4 +857,51 @@ class AgtSubmissaoTest extends TestCase
         $this->assertSame('0', NumeroJson::deDecimal('0.000')->literal);
         $this->assertSame('1.25', NumeroJson::deDecimal('1.250')->literal);
     }
+    public function test_rg_parciais_bloqueiam_arredondamento_que_excederia_iva_total_da_factura(): void
+    {
+        app(AgtSerieService::class)->solicitar($this->empresa, 'FT', now()->year);
+        app(AgtSerieService::class)->solicitar($this->empresa, 'RG', now()->year);
+
+        $faturas = app(FaturaService::class);
+        $fatura = $faturas->emitir($faturas->criarRascunho($this->empresa, $this->cliente, [
+            ['descricao' => 'Serviço de valor reduzido', 'quantidade' => 1, 'preco_unitario' => '1.00', 'taxa_iva' => 14],
+        ]));
+
+        $recibos = app(ReciboService::class);
+
+        // Cada cêntimo recebido arredonda o IVA proporcional por excesso a 1 cêntimo.
+        // O 15.º pagamento não pode criar mais IVA do que os 14 cêntimos da factura.
+        for ($i = 0; $i < 14; $i++) {
+            $recibos->emitirRegularizacao(
+                $this->empresa->id,
+                $this->cliente->id,
+                '0.01',
+                'transferencia',
+                $fatura->id,
+            );
+        }
+
+        try {
+            $recibos->emitirRegularizacao(
+                $this->empresa->id,
+                $this->cliente->id,
+                '0.01',
+                'transferencia',
+                $fatura->id,
+            );
+            $this->fail('O arredondamento não pode ultrapassar o IVA total da factura.');
+        } catch (\\DomainException $exception) {
+            $this->assertStringContainsString('saldo bruto ou o saldo de IVA', $exception->getMessage());
+        }
+
+        $this->assertSame(
+            14,
+            \\Modules\\Faturacao\\Models\\Recibo::withoutGlobalScopes()
+                ->where('empresa_id', $this->empresa->id)
+                ->where('fatura_id', $fatura->id)
+                ->where('tipo_documento', 'RG')
+                ->count(),
+        );
+    }
+
 }
