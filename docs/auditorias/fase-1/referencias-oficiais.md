@@ -93,3 +93,48 @@ Consequência técnica observada na `main` em 2026-12-02:
 - A interface e o pedido do Core permitem guardar `geral`, `simplificado`, `exclusao` e `transitorio`; a emissão não transforma essas escolhas em regras fiscais efectivas.
 
 **Conclusão:** existe uma lacuna P0 de conformidade. Não corrigir com a regra simplista «bloquear toda a emissão» nem aplicando automaticamente 7% como IVA de linha: o texto consultado distingue a liquidação na factura (regime geral) do apuramento do regime simplificado sobre recebimentos. A solução exige modelo fiscal próprio por regime, menções obrigatórias, cálculo/reconciliação dos recebimentos e confirmação do enquadramento actual de `transitorio` com contabilista/documentação oficial. Até lá, não declarar a emissão fiscalmente conforme para esses regimes.
+
+
+## 8. Facturação Electrónica — Schema 2 (consulta em 2026-12-02)
+
+**Fonte primária operacional:** Portal do Parceiro da AGT, documentação actualmente publicada sob `/doc-agt/doc-agt/2/`:
+
+- Introdução: https://portaldoparceiro.minfin.gov.ao/doc-agt/doc-agt/2/index.html
+- Serviços especificados: https://portaldoparceiro.minfin.gov.ao/doc-agt/doc-agt/2/servicos/especificados.html
+- Registar factura: https://portaldoparceiro.minfin.gov.ao/doc-agt/doc-agt/2/servicos/servicos_solicitar_registo.html
+- Obter estado: https://portaldoparceiro.minfin.gov.ao/doc-agt/doc-agt/2/servicos/servicos_obter_estado.html
+- Listar facturas: https://portaldoparceiro.minfin.gov.ao/doc-agt/doc-agt/2/servicos/servicos_listar.html
+
+A página inicial do Portal informa que o Schema 2 foi implementado a partir de 1 de Setembro, que o Schema 1 deixou de ser suportado, que houve actualização do arredondamento até 10 casas decimais e inclusão de factura de exportação. O portal não explicita nessa nota curta a que campos se aplica a precisão de 10 casas; não a aplicar indiscriminadamente a todos os totais monetários.
+
+Requisitos lidos na documentação Schema 2:
+
+- `schemaVersion = "2.0"`; submissão com `submissionUUID`, NIF, timestamp ISO 8601 e `softwareInfo`.
+- `numberOfEntries` é inteiro e cada pedido `registarFactura` admite no máximo 30 documentos.
+- Assinaturas JWS com RS256 e codificação Base64URL, tanto para software como para documento e pedidos assinados.
+- O registo devolve `requestID`; a validação é posterior, consultada por `obterEstado`. A resposta distingue processamento prematuro, em curso, concluído e cancelado; existem limites de repetição (incluindo HTTP 429/E98).
+- Para documentos AR, RC e RG, a documentação Schema 2 indica `paymentReceipt` com `sourceDocuments`; cada registo inclui `lineNo`, `sourceDocumentID` e um único valor `debitAmount` ou `creditAmount`. A linha referida é a linha do documento de origem regularizada.
+- A documentação especifica regras diferentes de arredondamento por campo: `debitAmount` por excesso ao cêntimo, `creditAmount` truncado, `taxContribution` com máximo de duas casas e arredondamento por excesso; totais fiscais principais também têm limites próprios. Confirmar a versão técnica descarregável mais recente antes de fechar os testes de arredondamento.
+- A documentação inclui objecto `currency` para pagamentos em divisa e exportação.
+
+**Comparação com o SaaS1 na main consultada em 2026-12-02:**
+
+- Já usa Schema 2.0, `numberOfEntries` inteiro, lote máximo configurado em 30, JWS/RS256, UUID, hash do payload para impedir reutilização do UUID com corpo diferente, controlo de retries e consulta diferida por `requestID`.
+- `AgtSerieService` já envia `schemaVersion = 2.0` e pede séries geradas pela AGT, em linha com o artigo 4.º do Decreto Executivo n.º 683/25.
+- Lacuna importante: `AgtDocumentoBuilder::recibo()` gera apenas um `sourceDocuments` com `lineNo = 1` e o total líquido da factura. Ainda não representa a alocação do recebimento a cada linha de origem. O código também bloqueia RC, embora a documentação Schema 2 liste AR, RC e RG como tipos com `paymentReceipt`. A estrutura e a regra de negócio devem ser implementadas e homologadas antes de desbloquear RC/AR.
+- `AgtDocumentoBuilder` rejeita documentos cuja moeda não seja AOA; a factura de exportação e o objecto `currency` continuam fora do suporte demonstrado.
+- O código actual não deve ser declarado conforme ao Schema 2 completo só porque o envelope de submissão já usa a versão 2.0.
+
+## 9. Repositórios GitHub consultados — classificação de confiança
+
+A pesquisa não identificou um repositório comunitário que possa substituir a especificação oficial da AGT ou provar certificação. Usar os projectos apenas para os domínios indicados:
+
+| Repositório | Utilidade legítima | Limite / decisão |
+|---|---|---|
+| https://github.com/assoft-portugal/SAF-T-AO | XSD SAF-T (AO), histórico de versões e discussões técnicas de produtores | Terceiro, não é repositório da AGT. O XSD 1.01_01 e o seu estado declarado não provam que seja o schema mais recente publicado pela AGT; confrontar o hash e versão com o portal oficial. |
+| https://github.com/anvimaa/agt-fe-sdk | Exemplo de cliente REST/JWS e organização de integração | Projecto comunitário muito inicial; package 0.0.1, script de testes não implementado e payload ainda com `schemaVersion 1.0`. Não reutilizar como integração de produção/Schema 2. |
+| https://github.com/sonusainiemulator/angola-saft-perfex | Exemplo histórico de integração SAF-T com Perfex CRM | Implementação legada; assinatura RSA-SHA1 e gestão da chave privada em opções da aplicação. Não reutilizar como referência criptográfica ou de segurança. |
+| https://github.com/bitubi-solutions/saftao-spec | Checklist e discussão comunitária de campos SAF-T | A própria documentação identifica-se como rascunho e declara não ter obtido as fontes directamente da AGT. Não é fonte normativa. |
+| https://github.com/Catxioca/vendaja-angola | Ideias de produto/POS e fluxos de negócio | Projecto pequeno, sem prova de homologação AGT; usar apenas como inspiração de UX/arquitectura, não como referência fiscal. |
+
+**Hierarquia final:** Diário da República e documentação técnica actual do Portal do Parceiro/AGT > documentação oficial de homologação e respostas formais da AGT > testes de integração próprios executados em HML > repositórios comunitários (apenas como comparação).
