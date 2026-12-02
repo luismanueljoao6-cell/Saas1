@@ -62,10 +62,12 @@
                             </p>
                             <p class="text-xs text-slate-500">Expira a {{ $convite->expires_at->format('d/m/Y') }}</p>
                         </div>
-                        <form method="POST" action="{{ route('core.convites.revogar', $convite) }}">
-                            @csrf
-                            <button type="submit" class="text-xs font-medium text-red-600 hover:text-red-500">Revogar</button>
-                        </form>
+                        @if (auth()->user()->hasRole('Administrador') || ! in_array(($convite->papel ?? ($convite->administrador ? 'Administrador' : 'Utilizador')), ['Administrador', 'Gestor'], true))
+                            <form method="POST" action="{{ route('core.convites.revogar', $convite) }}">
+                                @csrf
+                                <button type="submit" class="text-xs font-medium text-red-600 hover:text-red-500">Revogar</button>
+                            </form>
+                        @endif
                     </div>
                 @endforeach
             </div>
@@ -128,8 +130,8 @@
                         @endif
                     </div>
 
-                    @if ($utilizador->id !== auth()->id())
-                        @if ($utilizador->two_factor_confirmed_at || $utilizador->two_factor_secret)
+                    @if ($utilizador->id !== auth()->id() && (auth()->user()->hasRole('Administrador') || (! $utilizador->hasRole('Administrador') && ! $utilizador->hasRole('Gestor'))))
+                        @if (auth()->user()->can('core.utilizadores.2fa.repor') && ($utilizador->two_factor_confirmed_at || $utilizador->two_factor_secret))
                             <form method="POST" action="{{ route('core.utilizadores.repor-2fa', $utilizador) }}" class="mr-3 flex items-center gap-2">
                                 @csrf
                                 <input type="password" name="password" autocomplete="current-password" required
