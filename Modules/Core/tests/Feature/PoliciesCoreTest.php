@@ -174,9 +174,38 @@ class PoliciesCoreTest extends TestCase
         $this->selecionarEquipa($gestorA);
         $gate = Gate::forUser($gestorA);
 
+        $gestorAlvo = User::create([
+            'empresa_id' => $empresaA->id,
+            'name' => 'Outro Gestor',
+            'email' => 'outro-gestor@teste.test',
+            'password' => 'Senha-Forte-123!',
+            'ativo' => true,
+        ]);
+        $adminAlvo = User::create([
+            'empresa_id' => $empresaA->id,
+            'name' => 'Administrador Alvo',
+            'email' => 'admin-alvo@teste.test',
+            'password' => 'Senha-Forte-123!',
+            'ativo' => true,
+        ]);
+        $registrar = app(PermissionRegistrar::class);
+        $registrar->setPermissionsTeamId($empresaA->id);
+        $gestorAlvo->assignRole(Role::firstOrCreate([
+            'name' => 'Gestor',
+            'guard_name' => 'web',
+            'empresa_id' => $empresaA->id,
+        ]));
+        $adminAlvo->assignRole(Role::firstOrCreate([
+            'name' => 'Administrador',
+            'guard_name' => 'web',
+            'empresa_id' => $empresaA->id,
+        ]));
+
         $this->assertTrue($gate->allows('viewAny', User::class));
         $this->assertTrue($gate->allows('setActive', $alvoA));
         $this->assertFalse($gate->allows('setActive', $alvoB));
+        $this->assertFalse($gate->allows('setActive', $gestorAlvo));
+        $this->assertFalse($gate->allows('setActive', $adminAlvo));
         $this->assertFalse($gate->allows('resetTwoFactors', $gestorA));
         $this->assertFalse($gate->allows('resetTwoFactors', $alvoA));
     }
