@@ -40,7 +40,17 @@ class ConviteService
         $token = Str::random(64);
         $validadeDias = (int) config('core.convites.validade_dias', 7);
 
+        if ($admin->empresa_id === null || ! $admin->ativo) {
+            throw new DomainException('A conta não está autorizada a emitir convites.');
+        }
+
         $convite = $this->tenants->comEmpresa((int) $admin->empresa_id, function () use ($admin, $email, $nome, $administrador, $token, $validadeDias) {
+            // A promoção é um limite absoluto: não depende da interface nem
+            // apenas da autorização para convidar utilizadores operacionais.
+            if ($administrador && ! $admin->hasRole('Administrador')) {
+                throw new DomainException('Só um Administrador pode convidar outro Administrador.');
+            }
+
             return DB::transaction(function () use ($admin, $email, $nome, $administrador, $token, $validadeDias) {
                 // O bloqueio da empresa serializa pedidos simultâneos (última vaga do plano).
                 $empresa = Empresa::query()->lockForUpdate()->findOrFail($admin->empresa_id);
