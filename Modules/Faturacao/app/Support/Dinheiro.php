@@ -158,6 +158,85 @@ final class Dinheiro
     }
 
     /**
+     * Distribui um total inteiro proporcionalmente aos pesos, preservando a soma
+     * exacta. Os cêntimos residuais são atribuídos pelas maiores fracções,
+     * com desempate estável pela ordem original.
+     *
+     * @param  array<int, int>  $pesos
+     * @return array<int, int>
+     */
+    public static function distribuirProporcionalmente(int $total, array $pesos): array
+    {
+        if ($total < 0) {
+            throw new \InvalidArgumentException('O total a distribuir não pode ser negativo.');
+        }
+
+        $pesos = array_values($pesos);
+
+        if ($pesos === []) {
+            if ($total === 0) {
+                return [];
+            }
+
+            throw new \InvalidArgumentException('Não existem linhas para distribuir o valor.');
+        }
+
+        $totalPesos = 0;
+
+        foreach ($pesos as $peso) {
+            if (! is_int($peso) || $peso < 0 || $peso > PHP_INT_MAX - $totalPesos) {
+                throw new \InvalidArgumentException('Os pesos da distribuição têm de ser inteiros não negativos e seguros.');
+            }
+
+            $totalPesos += $peso;
+        }
+
+        if ($totalPesos === 0) {
+            if ($total === 0) {
+                return array_fill(0, count($pesos), 0);
+            }
+
+            throw new \InvalidArgumentException('A soma dos pesos tem de ser positiva.');
+        }
+
+        $parteInteira = intdiv($total, $totalPesos);
+        $parteFracionaria = $total % $totalPesos;
+        $valores = [];
+        $restos = [];
+
+        foreach ($pesos as $peso) {
+            if ($parteInteira > 0 && $peso > intdiv(PHP_INT_MAX, $parteInteira)) {
+                throw new \InvalidArgumentException('A distribuição proporcional excede o limite inteiro seguro.');
+            }
+
+            $base = $parteInteira * $peso;
+            [$quociente, $resto] = self::multiplicarModuloComQuociente($parteFracionaria, $peso, $totalPesos);
+
+            if ($base > PHP_INT_MAX - $quociente) {
+                throw new \InvalidArgumentException('A distribuição proporcional excede o limite inteiro seguro.');
+            }
+
+            $valores[] = $base + $quociente;
+            $restos[] = $resto;
+        }
+
+        $porDistribuir = $total - array_sum($valores);
+        $ordem = array_keys($pesos);
+
+        usort($ordem, fn (int $a, int $b): int => ($restos[$b] <=> $restos[$a]) ?: ($a <=> $b));
+
+        if ($porDistribuir > count($ordem)) {
+            throw new \LogicException('A distribuição proporcional produziu um resto inesperado.');
+        }
+
+        for ($i = 0; $i < $porDistribuir; $i++) {
+            $valores[$ordem[$i]]++;
+        }
+
+        return $valores;
+    }
+
+    /**
      * Devolve quociente e resto de ($a * $b) / $divisor, sem construir o produto.
      *
      * @return array{0: int, 1: int}
