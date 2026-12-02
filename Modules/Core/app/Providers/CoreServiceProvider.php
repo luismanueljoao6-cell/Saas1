@@ -104,9 +104,7 @@ class CoreServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        Gate::define('core.plataforma.empresas.gerir', fn ($utilizador): bool =>
-            $utilizador->is_super_admin && $utilizador->empresa_id === null
-        );
+        Gate::define('core.plataforma.empresas.gerir', fn ($utilizador): bool => $utilizador->is_super_admin && $utilizador->empresa_id === null);
 
         $this->registerViews();
         $this->registerMigrations();
