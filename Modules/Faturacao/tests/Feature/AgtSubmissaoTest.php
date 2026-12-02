@@ -200,6 +200,93 @@ class AgtSubmissaoTest extends TestCase
         app(ReciboService::class)->emitir($this->empresa->id, $this->cliente->id, '500.00', 'dinheiro', $fatura->id);
     }
 
+    public function test_rg_envia_payment_receipt_com_alocacao_de_todas_as_linhas(): void
+    {
+        app(AgtSerieService::class)->solicitar($this->empresa, 'FT', now()->year);
+        app(AgtSerieService::class)->solicitar($this->empresa, 'RG', now()->year);
+
+        $faturas = app(FaturaService::class);
+        $rascunho = $faturas->criarRascunho($this->empresa, $this->cliente, [
+            ['descricao' => 'Serviço A', 'quantidade' => 1, 'preco_unitario' => '1000.00', 'taxa_iva' => 14],
+            ['descricao' => 'Serviço B', 'quantidade' => 1, 'preco_unitario' => '1000.00', 'taxa_iva' => 14],
+        ]);
+        $fatura = $faturas->emitir($rascunho);
+
+        $recibo = app(ReciboService::class)->emitirRegularizacao(
+            $this->empresa->id,
+            $this->cliente->id,
+            '1000.00',
+            'transferencia',
+            $fatura->id,
+        );
+
+        $this->assertSame([
+            [
+                'lineNo' => 1,
+                'sourceDocumentNo' => $fatura->numero_documento,
+                'sourceDocumentDate' => $fatura->data_emissao->format('Y-m-d'),
+                'valor_sem_iva_centimos' => 43860,
+            ],
+            [
+                'lineNo' => 2,
+                'sourceDocumentNo' => $fatura->numero_documento,
+                'sourceDocumentDate' => $fatura->data_emissao->format('Y-m-d'),
+                'valor_sem_iva_centimos' => 43859,
+            ],
+        ], $recibo->alocacoes_fiscais);
+
+        $resultado = app(AgtSubmissaoService::class)->enviarPendentes();
+
+        $this->assertSame(2, $resultado['enviados']);
+
+        $pedido = $this->pedidoPara('registarFactura')->data();
+        $documento = collect($pedido['documents'])->firstWhere('documentType', 'RG');
+
+        $this->assertNotNull($documento);
+        $this->assertEquals([
+            [
+                'lineNo' => 1,
+                'sourceDocumentID' => [
+                    'OriginatingON' => $fatura->numero_documento,
+                    'documentDate' => $fatura->data_emissao->format('Y-m-d'),
+                ],
+                'creditAmount' => 438.6,
+            ],
+            [
+                'lineNo' => 2,
+                'sourceDocumentID' => [
+                    'OriginatingON' => $fatura->numero_documento,
+                    'documentDate' => $fatura->data_emissao->format('Y-m-d'),
+                ],
+                'creditAmount' => 438.59,
+            ],
+        ], $documento['paymentReceipt']['sourceDocuments']);
+        $this->assertEquals(122.81, $documento['documentTotals']['taxPayable']);
+        $this->assertEquals(877.19, $documento['documentTotals']['netTotal']);
+        $this->assertEquals(1000, $documento['documentTotals']['grossTotal']);
+    }
+
+    public function test_rg_legado_sem_snapshot_de_alocacao_nao_e_submetido(): void
+    {
+        $fatura = $this->emitirFatura();
+        app(AgtSerieService::class)->solicitar($this->empresa, 'RG', now()->year);
+
+        config(['faturacao.agt.ativo' => false]);
+        $recibo = app(ReciboService::class)->emitirRegularizacao(
+            $this->empresa->id,
+            $this->cliente->id,
+            '100.00',
+            'dinheiro',
+            $fatura->id,
+        );
+        config(['faturacao.agt.ativo' => true]);
+
+        $this->expectException(\Modules\Faturacao\Exceptions\AgtException::class);
+        $this->expectExceptionMessage('snapshot imutável de alocação por linha');
+
+        app(\Modules\Faturacao\Services\AgtDocumentoBuilder::class)->construir($recibo);
+    }
+
     public function test_tipo_de_operacao_da_linha_e_preservado_no_payload_agt(): void
     {
         app(AgtSerieService::class)->solicitar($this->empresa, 'FT', now()->year);
