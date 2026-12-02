@@ -32,6 +32,16 @@ final class PapeisCore
 
     public const UTILIZADORES_2FA_REPOR = 'core.utilizadores.2fa.repor';
 
+    /**
+     * Capacidades que só podem ser exercidas pelo Administrador da empresa,
+     * mesmo que alguém atribua indevidamente a permissão a outro papel.
+     */
+    public const PERMISSOES_RESERVADAS = [
+        self::EMPRESA_GERIR,
+        self::SERVICOS_GERIR,
+        self::UTILIZADORES_2FA_REPOR,
+    ];
+
     public const PERMISSOES = [
         self::EMPRESA_GERIR,
         self::SERVICOS_GERIR,
