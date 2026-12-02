@@ -28,6 +28,7 @@ use Modules\EstudioMusica\Notifications\Outbox\EstudioEmailOutboxChannel;
 use Modules\EstudioMusica\Notifications\Outbox\EstudioSmsOutboxChannel;
 use Modules\EstudioMusica\Notifications\Outbox\EstudioWhatsAppOutboxChannel;
 use Modules\EstudioMusica\Support\PapeisEstudio;
+use Modules\Core\Support\Acesso;
 use RuntimeException;
 
 class EstudioMusicaServiceProvider extends ServiceProvider
@@ -130,7 +131,7 @@ class EstudioMusicaServiceProvider extends ServiceProvider
         $menu = $this->app->make(MenuRegistry::class);
 
         // Só mostra as entradas a quem as rotas deixam abrir (qualquer permissão do Estúdio).
-        $equipaEstudio = fn () => auth()->user()?->hasAnyPermission(PapeisEstudio::PERMISSOES) ?? false;
+        $equipaEstudio = fn () => Acesso::podeAlguma(auth()->user(), PapeisEstudio::PERMISSOES);
         $administrador = fn () => auth()->user()?->hasRole('Administrador') ?? false;
 
         $menu->adicionar('estudiomusica.projetos.index', 'Projetos Musicais', 60, null, $equipaEstudio);
