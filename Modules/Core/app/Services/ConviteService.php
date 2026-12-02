@@ -33,7 +33,8 @@ class ConviteService
     /**
      * Emite (ou reemite) um convite. Convidar o mesmo e-mail outra vez
      * revoga o convite pendente anterior: nunca há dois pendentes.
-     * A autorização (ser administrador) é do chamador.
+     * Revalida no próprio serviço a permissão de convidar e reserva a promoção
+     * a Administrador a quem já tem esse papel na empresa atual.
      */
     public function convidar(User $admin, string $email, ?string $nome, bool $administrador): Convite
     {
