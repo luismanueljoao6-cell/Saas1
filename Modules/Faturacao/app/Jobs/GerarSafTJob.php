@@ -80,6 +80,13 @@ class GerarSafTJob implements ShouldBeUnique, ShouldQueue
             );
         }
 
+        if (app()->isProduction() && ! $validador->referenciaAdotadaVerificada()) {
+            $hashActual = $validador->sha256() ?? 'indisponível';
+            throw new \RuntimeException(
+                'SAF-T bloqueado: em produção é obrigatório o XSD 1.01_01 adoptado pelo projecto. SHA-256 carregado: '.$hashActual
+            );
+        }
+
         $xml = $safTExportService->gerar($this->empresa, $inicio, $fim);
 
         $erros = [];
@@ -129,6 +136,8 @@ class GerarSafTJob implements ShouldBeUnique, ShouldQueue
             'tamanho_bytes' => strlen($xml),
             'numero_certificado' => (string) config('faturacao.saft_numero_certificado', '0'),
             'xsd' => $validador->disponivel() ? basename($validador->caminhoXsd()) : null,
+            'xsd_sha256' => $validador->sha256(),
+            'xsd_referencia_1_01_01_verificada' => $validador->referenciaAdotadaVerificada(),
             'erros' => $erros,
             'erros_regras' => [],
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
