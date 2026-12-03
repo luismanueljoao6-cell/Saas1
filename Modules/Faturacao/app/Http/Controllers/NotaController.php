@@ -151,8 +151,75 @@ class NotaController extends Controller
     public function mostrar(int $nota): View
     {
         return view('faturacao::notas.mostrar', [
-            'nota' => NotaCreditoDebito::with('linhas', 'cliente', 'fatura', 'agtSubmissao')->findOrFail($nota),
+            'nota' => NotaCreditoDebito::with('linhas', 'cliente', 'fatura', 'agtSubmissao', 'evidenciasAdquirente')->findOrFail($nota),
         ]);
+    }
+
+    public function registarEvidenciaAdquirente(
+        Request $request,
+        int $nota,
+        NotaCreditoEvidenciaAdquirenteService $evidencias,
+    ): RedirectResponse {
+        $modelo = NotaCreditoDebito::findOrFail($nota);
+
+        $dados = $request->validate([
+            'tipo_evento' => ['required', 'in:conhecimento_eletronico,prova_alternativa'],
+            'estado_conhecimento' => ['nullable', 'required_if:tipo_evento,conhecimento_eletronico', 'in:V,N,R'],
+            'metodo' => ['required', 'string', 'max:40'],
+            'ocorrido_em' => ['required', 'date'],
+            'adquirente_nome' => ['nullable', 'string', 'max:180'],
+            'adquirente_nif' => ['nullable', 'string', 'max:30'],
+            'referencia_externa' => ['nullable', 'string', 'max:180'],
+            'observacao' => ['nullable', 'string', 'max:4000'],
+            'ficheiro' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+        ]);
+
+        if (
+            $dados['tipo_evento'] === 'prova_alternativa'
+            && ! $request->hasFile('ficheiro')
+            && blank($dados['referencia_externa'] ?? null)
+            && blank($dados['observacao'] ?? null)
+        ) {
+            return back()->withErrors([
+                'ficheiro' => 'A prova alternativa exige um anexo, uma referência ou uma descrição verificável.',
+            ])->withInput();
+        }
+
+        try {
+            $evidencias->registar(
+                $modelo,
+                $dados,
+                $request->file('ficheiro'),
+                (int) $request->user()->id,
+            );
+        } catch (\DomainException $e) {
+            return back()->with('erro', $e->getMessage());
+        } catch (Throwable $e) {
+            report($e);
+
+            return back()->with('erro', 'Não foi possível registar a evidência. Tenta novamente.');
+        }
+
+        return redirect()->route('faturacao.notas.mostrar', $modelo->id)
+            ->with('sucesso', 'Evento do adquirente registado. O registo é permanente.');
+    }
+
+    public function descarregarEvidenciaAdquirente(int $nota, int $evidencia): Response|\Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        $modelo = NotaCreditoDebito::findOrFail($nota);
+        $evento = NotaCreditoEvidenciaAdquirente::query()
+            ->where('empresa_id', $modelo->empresa_id)
+            ->where('nota_credito_debito_id', $modelo->id)
+            ->findOrFail($evidencia);
+
+        abort_unless($evento->ficheiro_caminho, 404);
+        abort_unless(Storage::disk('local')->exists($evento->ficheiro_caminho), 404, 'O anexo já não está disponível.');
+
+        return Storage::disk('local')->download(
+            $evento->ficheiro_caminho,
+            $evento->ficheiro_nome ?: 'evidencia-adquirente',
+            ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff'],
+        );
     }
 
     public function emitir(int $nota): RedirectResponse
