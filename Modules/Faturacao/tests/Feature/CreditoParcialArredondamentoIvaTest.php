@@ -49,12 +49,12 @@ class CreditoParcialArredondamentoIvaTest extends TestCase
         ]));
     }
 
-    protected function credito(Fatura $fatura, string $quantidade, string $preco): NotaCreditoDebito
+    protected function credito(Fatura $fatura, string $quantidade, string $preco, bool $ajusteMonetario = false): NotaCreditoDebito
     {
         $notas = app(NotaCreditoDebitoService::class);
 
         return $notas->emitir($notas->criarRascunho($this->empresa->id, $this->cliente->id, 'credito', 'Devolução', [
-            ['fatura_linha_id' => $fatura->linhas()->firstOrFail()->id, 'tipo_ajuste' => 'quantidade', 'descricao' => 'Artigo', 'quantidade' => $quantidade, 'preco_unitario' => $preco, 'taxa_iva' => '14'],
+            ['fatura_linha_id' => $fatura->linhas()->firstOrFail()->id, 'tipo_ajuste' => $ajusteMonetario ? 'valor' : 'quantidade', 'valor_ajuste' => $ajusteMonetario ? $preco : null, 'descricao' => 'Artigo', 'quantidade' => $quantidade, 'preco_unitario' => $preco, 'taxa_iva' => '14'],
         ], $fatura->id));
     }
 
@@ -91,6 +91,6 @@ class CreditoParcialArredondamentoIvaTest extends TestCase
 
         $this->expectException(\DomainException::class);
 
-        $this->credito($fatura, '1', '100.50');
+        $this->credito($fatura, '1', '100.50', true);
     }
 }
