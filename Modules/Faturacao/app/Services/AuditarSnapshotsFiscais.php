@@ -1,0 +1,136 @@
+<?php
+
+namespace Modules\\Faturacao\\Services;
+
+use Illuminate\\Support\\Carbon;
+use Modules\\Core\\Models\\Empresa;
+use Modules\\Faturacao\\Models\\Fatura;
+use Modules\\Faturacao\\Models\\NotaCreditoDebito;
+use Modules\\Faturacao\\Models\\Recibo;
+
+/**
+ * Auditoria somente de leitura dos snapshots fiscais persistidos.
+ * Não reconstrói dados históricos a partir dos cadastros actuais.
+ */
+class AuditarSnapshotsFiscais
+{
+    /**
+     * @return array{total:int,completos:int,ausentes:int,inconsistentes:int,documentos:list<array{referencia:string,tipo:string,estado:string,problemas:list<string>}>}
+     */
+    public function auditar(Empresa $empresa, Carbon $inicio, Carbon $fim): array
+    {
+        $resultado = ['total' => 0, 'completos' => 0, 'ausentes' => 0, 'inconsistentes' => 0, 'documentos' => []];
+        $consultas = [
+            [Fatura::class, 'emitida', 'factura'],
+            [NotaCreditoDebito::class, 'emitida', 'nota'],
+            [Recibo::class, ['emitido', 'anulado'], 'recibo'],
+        ];
+
+        foreach ($consultas as [$modelo, $estado, $tipo]) {
+            $documentos = $modelo::withoutGlobalScopes()
+                ->where('empresa_id', $empresa->id)
+                ->when(is_array($estado), fn ($q) => $q->whereIn('estado', $estado), fn ($q) => $q->where('estado', $estado))
+                ->whereDate('data_emissao', '>=', $inicio->toDateString())
+                ->whereDate('data_emissao', '<=', $fim->toDateString())
+                ->orderBy('id')
+                ->lazy(200);
+
+            foreach ($documentos as $documento) {
+                $resultado['total']++;
+                $problemas = $this->validarSnapshot(
+                    $documento->snapshot_fiscal,
+                    $tipo,
+                    (int) $documento->empresa_id,
+                    (int) $documento->cliente_id,
+                    $documento
+                );
+
+                if ($documento->snapshot_fiscal === null) {
+                    $estadoSnapshot = 'ausente';
+                    $resultado['ausentes']++;
+                    $problemas = ['Documento legado sem snapshot fiscal; não é possível reconstruir o histórico com segurança.'];
+                } elseif ($problemas !== []) {
+                    $estadoSnapshot = 'inconsistente';
+                    $resultado['inconsistentes']++;
+                } else {
+                    $estadoSnapshot = 'completo';
+                    $resultado['completos']++;
+                }
+
+                $resultado['documentos'][] = [
+                    'referencia' => (string) ($documento->numero_documento ?: ('#'.$documento->id)),
+                    'tipo' => $tipo,
+                    'estado' => $estadoSnapshot,
+                    'problemas' => $problemas,
+                ];
+            }
+        }
+
+        return $resultado;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function validarSnapshot(?array $snapshot, string $tipo, int $empresaId, int $clienteId, Fatura|NotaCreditoDebito|Recibo|null $documento = null): array
+    {
+        if ($snapshot === null) {
+            return ['Snapshot fiscal ausente.'];
+        }
+
+        $problemas = [];
+        $versaoEsperada = $tipo === 'recibo' ? 1 : 3;
+
+        if (($snapshot['versao'] ?? null) !== $versaoEsperada) {
+            $problemas[] = "Versão de snapshot inesperada; esperada {$versaoEsperada}.";
+        }
+
+        if ((int) ($snapshot['emitente']['empresa_id'] ?? 0) !== $empresaId) {
+            $problemas[] = 'O identificador da empresa no snapshot não corresponde ao documento.';
+        }
+
+        if ((int) ($snapshot['adquirente']['cliente_id'] ?? 0) !== $clienteId) {
+            $problemas[] = 'O identificador do cliente no snapshot não corresponde ao documento.';
+        }
+
+        foreach (['nome', 'nif', 'morada'] as $campo) {
+            if (! array_key_exists($campo, $snapshot['adquirente'] ?? [])) {
+                $problemas[] = "O snapshot do adquirente não contém o campo {$campo}.";
+            }
+        }
+
+        if ($tipo === 'recibo') {
+            $campos = ['tipo', 'numero', 'data_emissao', 'estado', 'valor', 'moeda', 'meio_pagamento'];
+            foreach ($campos as $campo) {
+                if (! array_key_exists($campo, $snapshot['documento'] ?? [])) {
+                    $problemas[] = "O snapshot do recibo não contém o campo {$campo}.";
+                }
+            }
+
+            if ($documento && (string) ($snapshot['documento']['numero'] ?? '') !== (string) $documento->numero_documento) {
+                $problemas[] = 'O número do recibo no snapshot difere do documento persistido.';
+            }
+            if ($documento && (string) ($snapshot['documento']['valor'] ?? '') !== (string) $documento->valor) {
+                $problemas[] = 'O valor do recibo no snapshot difere do documento persistido.';
+            }
+        } else {
+            if (! is_array($snapshot['linhas'] ?? null)) {
+                $problemas[] = 'O snapshot não contém a lista de linhas.';
+            } else {
+                foreach ($snapshot['linhas'] as $indice => $linha) {
+                    if (! is_array($linha) || ! is_array($linha['produto'] ?? null)) {
+                        $problemas[] = "A linha {$indice} não contém a estrutura de produto.";
+                        continue;
+                    }
+                    foreach (['descricao', 'quantidade', 'preco_unitario', 'taxa_iva', 'valor_sem_iva', 'valor_iva', 'valor_total'] as $campo) {
+                        if (! array_key_exists($campo, $linha)) {
+                            $problemas[] = "A linha {$indice} não contém {$campo}.";
+                        }
+                    }
+                }
+            }
+        }
+
+        return array_values(array_unique($problemas));
+    }
+}
