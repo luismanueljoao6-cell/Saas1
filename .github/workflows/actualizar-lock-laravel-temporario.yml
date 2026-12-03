@@ -1,0 +1,41 @@
+name: Atualizar lock Laravel temporariamente
+
+on:
+  push:
+    branches:
+      - faturacao/04-notas-credito-integridade
+
+permissions:
+  contents: write
+
+jobs:
+  atualizar-lock:
+    if: ${{ !startsWith(github.event.head_commit.message, 'chore(deps): atualizar laravel/framework') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obter branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+      - name: Preparar PHP e Composer
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, openssl, intl
+          tools: composer:v2
+          coverage: none
+      - name: Actualizar Laravel e dependências necessárias
+        run: composer update laravel/framework --with-dependencies --no-interaction --prefer-dist
+      - name: Guardar lockfile actualizado na mesma branch
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add composer.lock
+          if git diff --cached --quiet; then
+            echo "O lockfile já não tem alterações."
+            exit 0
+          fi
+          git commit -m "chore(deps): atualizar laravel/framework para versão corrigida"
+          git push origin "HEAD:${BRANCH}"
