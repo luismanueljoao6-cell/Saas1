@@ -93,10 +93,10 @@ class RegrasDeNegocioTest extends TestCase
         $linhas = $this->linha(2000);
         $linhas[0]['fatura_linha_id'] = $fatura->linhas()->firstOrFail()->id;
         $linhas[0]['tipo_ajuste'] = 'quantidade';
-        $rascunho = $nc->criarRascunho($e->id, $c->id, 'credito', 'Excesso', $linhas, $fatura->id);
+        $linhas[0]['quantidade'] = 2;
 
         $this->expectException(\DomainException::class);
-        $nc->emitir($rascunho);
+        $nc->criarRascunho($e->id, $c->id, 'credito', 'Excesso', $linhas, $fatura->id);
     }
 
     public function test_tipo_de_nota_invalido_e_rejeitado(): void
