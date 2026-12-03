@@ -6,7 +6,7 @@
 |---|---|---|
 | Coerência interna dos documentos (totais, IVA, hash, numeração, códigos fiscais) | `SafTPreValidacao` | Automática; bloqueia a geração quando encontra erros |
 | XML bem formado | `DOMDocument` | Verificável na geração e nos testes |
-| Conformidade estrutural com o XSD oficial | `SafTValidadorXsd` | **Por provar**: o XSD oficial vigente não está disponível no repositório |
+| Conformidade estrutural com o XSD oficial | `SafTValidadorXsd` | **Por validar** contra o XSD de referência 1.01_01 |
 | Aceitação pela AGT | homologação/submissão oficial | **Por provar** |
 
 Passar na pré-validação interna ou produzir XML bem formado **não** significa conformidade SAF-T (AO), certificação do software ou aceitação pela AGT.
@@ -33,18 +33,19 @@ Desde a versão 3 do snapshot, novas emissões de facturas e notas de crédito/d
 
 Os snapshots históricos anteriores à alteração não são preenchidos retroactivamente com dados actuais do cadastro. Isso evitará apresentar como histórico um dado que pode ter sido alterado depois da emissão. As linhas sem produto associado continuam válidas como linhas de serviço/descrição livre, sujeitas aos requisitos do XSD que vier a ser confirmado.
 
-## Como validar contra o XSD oficial
+## Como validar contra o XSD de referência
 
-1. Obtém a versão vigente do XSD directamente nas especificações oficiais da AGT e confirma a sua versão/âmbito.
-2. Guarda-o em `storage/app/faturacao/saft/SAF-T-AO.xsd` ou define `FATURACAO_SAFT_XSD_PATH`.
-3. Corre:
+O projecto adopta o XSD `SAFTAO1.01_01.xsd`, versão **1.01_01** (namespace `urn:OECD:StandardAuditFile-Tax:AO_1.01_01`), como referência técnica para implementação e testes. Esta é a versão de referência definida para o projecto. A adopção técnica não equivale, por si só, a homologação do software nem a aceitação de ficheiros pela AGT.
+
+1. Obtém o ficheiro `SAFTAO1.01_01.xsd` do repositório público `assoft-portugal/SAF-T-AO` e guarda-o em `storage/app/faturacao/saft/SAF-T-AO.xsd` ou define `FATURACAO_SAFT_XSD_PATH`.
+2. Corre:
 
    ```bash
    php artisan faturacao:saft-validar <empresa_id> 2026-01-01 2026-12-31 --guardar=/tmp/saft.xml
    # ou, com outro XSD: --xsd=/caminho/SAF-T-AO.xsd
    ```
 
-4. Analisa todos os erros e valida também um conjunto representativo de documentos reais, incluindo facturas, notas de crédito/débito, recibos, isenções e documentos anulados.
+3. Analisa todos os erros e valida também um conjunto representativo de documentos reais, incluindo facturas, notas de crédito/débito, recibos, isenções e documentos anulados.
 
 O comando devolve erro se faltar o XSD, se falharem as regras fiscais internas ou se o XML não for conforme ao XSD configurado.
 
@@ -54,7 +55,7 @@ O `xmlns` do ficheiro é, por ordem: `faturacao.saft_namespace` (`FATURACAO_SAFT
 
 ## Pontos ainda por fechar
 
-- Confirmar a versão oficial vigente do XSD SAF-T (AO), namespace e sequência/cardinalidade de todos os elementos.
+- Manter a versão 1.01_01 como referência do projecto e confirmar com a AGT eventuais actualizações ou instruções de produção antes de submissões oficiais.
 - Alinhar cabeçalho, moradas estruturadas, tabelas mestras, estados, linhas, impostos e totais com esse XSD.
 - Confirmar o mapeamento oficial dos tipos de documento e dos pagamentos, incluindo anulações.
 - Definir a origem fiscal dos dados de produto para documentos históricos sem snapshot.
@@ -62,9 +63,9 @@ O `xmlns` do ficheiro é, por ordem: `faturacao.saft_namespace` (`FATURACAO_SAFT
 
 ## Matriz técnica de referência — XSD público 1.01_01
 
-Foi feita uma leitura estrutural do ficheiro `XSD/SAFTAO1.01_01.xsd` no repositório público `assoft-portugal/SAF-T-AO`, branch `master`, commit `ed86c7d5a5ab21cf5ebb410507a5de04a86663f3`. O próprio XSD declara versão `1.01_01`, estado **Development** e data de modificação `2024-10-16`; identifica a AGT como autora e a ASSOFT e outros participantes como contribuidores.
+Foi feita uma leitura estrutural do ficheiro `XSD/SAFTAO1.01_01.xsd` no repositório público `assoft-portugal/SAF-T-AO`, branch `master`, commit `ed86c7d5a5ab21cf5ebb410507a5de04a86663f3`. O esquema identifica a AGT como autora e a ASSOFT e outros participantes como contribuidores.
 
-Esta referência é útil para análise técnica, mas o estado Development impede tratá-la, isoladamente, como prova da versão de produção actualmente exigida pela AGT. A matriz abaixo regista incompatibilidades observáveis entre esse ficheiro e o exportador actual; não é uma declaração de conformidade legal.
+Esta é a referência técnica adoptada para o desenvolvimento e os testes do projecto. A matriz abaixo regista incompatibilidades observáveis entre esse ficheiro e o exportador actual; não é uma declaração de homologação ou aceitação pela AGT.
 
 | Área | Estrutura indicada pelo XSD 1.01_01 | Estado observado no exportador |
 |---|---|---|
@@ -100,6 +101,18 @@ O snapshot não altera o payload JWS, não substitui a assinatura fiscal e não 
 3. Definir campos de origem para `AccountID`, `SelfBillingIndicator`, `ProductType`, `TaxPointDate` e dados estruturados de morada; não usar valores fictícios para satisfazer o XSD.
 4. Definir tratamento de recibos e documentos legados sem snapshot.
 5. Só então implementar o mapeamento e acrescentar fixtures XML validadas contra o XSD confirmado, mantendo a indicação explícita de que validação XSD não equivale a homologação/aceitação AGT.
+
+## Auditoria de integridade dos snapshots — FATURAÇÃO-08
+
+Foi acrescentado o comando de leitura `php artisan faturacao:saft-auditar-snapshots <empresa_id> <inicio> <fim>`. A auditoria percorre facturas, notas de crédito/débito e recibos emitidos no período e classifica cada documento como `completo`, `ausente` ou `inconsistente`. Verifica versão, identidade da empresa/cliente e campos históricos essenciais, incluindo linhas de factura ou dados próprios do recibo.
+
+Documentos antigos sem snapshot são reportados como **ausentes/legados**; não são preenchidos com dados actuais do cadastro e não são alterados. A auditoria não muda o exportador XML, não bloqueia a emissão, não valida o XSD e não constitui prova de conformidade ou aceitação AGT. Inconsistências estruturais devolvem código de saída de erro para facilitar automação.
+
+Exemplo:
+
+```bash
+php artisan faturacao:saft-auditar-snapshots 12 2026-01-01 2026-12-31
+```
 
 ## Fora do âmbito desta validação técnica
 

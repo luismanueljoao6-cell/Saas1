@@ -4,6 +4,7 @@ namespace Modules\Faturacao\Providers;
 
 use Illuminate\Support\ServiceProvider;
 use Modules\Core\Services\MenuRegistry;
+use Modules\Faturacao\Console\AuditarSnapshotsFiscaisCommand;
 use Modules\Faturacao\Console\ValidarSafTCommand;
 use Modules\Faturacao\Console\VerificarChavesCommand;
 use Modules\Faturacao\Contracts\FaturacaoGateway;
@@ -26,7 +27,7 @@ class FaturacaoServiceProvider extends ServiceProvider
 
         $this->app->register(RouteServiceProvider::class);
 
-        $this->commands([ValidarSafTCommand::class, VerificarChavesCommand::class]);
+        $this->commands([ValidarSafTCommand::class, VerificarChavesCommand::class, AuditarSnapshotsFiscaisCommand::class]);
 
         $menu = $this->app->make(MenuRegistry::class);
         $menu->adicionar('faturacao.painel', 'Visão geral', 10);
