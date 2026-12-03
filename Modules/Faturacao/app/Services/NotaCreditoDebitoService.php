@@ -321,9 +321,9 @@ class NotaCreditoDebitoService
                     throw new \DomainException('Não é possível emitir uma nota sem linhas.');
                 }
 
+                $this->reconstruirRascunhoCreditoAntesDaEmissao($nota);
                 $this->recalcularTotais($nota);
                 $this->garantirDebitoSemIva($nota);
-                $this->reconstruirRascunhoCreditoAntesDaEmissao($nota);
                 $this->garantirLimiteDeCredito($nota);
 
                 $resultado = $this->numeracaoService->proximoNumero($nota->empresa_id, $nota->tipoDocumentoFiscal());
