@@ -7,6 +7,7 @@ use Modules\Faturacao\Models\Cliente;
 use Modules\Faturacao\Models\Fatura;
 use Modules\Faturacao\Models\NotaCreditoDebito;
 use Modules\Faturacao\Models\Produto;
+use Modules\Faturacao\Models\Recibo;
 
 /**
  * Congela os dados fiscais operacionais usados no momento de emissão.
