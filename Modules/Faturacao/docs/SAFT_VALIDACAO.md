@@ -118,7 +118,7 @@ Foi acrescentado o comando de leitura `php artisan faturacao:saft-auditar-snapsh
 
 Documentos antigos sem snapshot são reportados como **ausentes/legados**; não são preenchidos com dados actuais do cadastro e não são alterados. A auditoria não muda o exportador XML, não bloqueia a emissão, não valida o XSD e não constitui prova de conformidade ou aceitação AGT. Inconsistências estruturais devolvem código de saída de erro para facilitar automação.
 
-A auditoria também verifica a presença das chaves previstas nas linhas do snapshot v3 e compara, nos recibos, tipo, número, data de emissão, estado, valor, moeda e meio de pagamento com os campos persistidos do próprio recibo. Estas comparações detectam divergências posteriores; não usam o cadastro actual para reconstituir ou corrigir o snapshot.
+A auditoria também verifica a presença das chaves previstas nas linhas do snapshot v3 e compara, nos recibos, tipo, número, data de emissão, valor, moeda e meio de pagamento com os campos persistidos do próprio recibo. Estas comparações detectam divergências posteriores; não usam o cadastro actual para reconstituir ou corrigir o snapshot.
 
 Exemplo:
 
