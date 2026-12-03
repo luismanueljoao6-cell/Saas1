@@ -2,7 +2,11 @@
 
 namespace Modules\Faturacao\Tests\Feature;
 
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Modules\Core\Models\Empresa;
 use Modules\Core\Models\User;
 use Modules\Core\Support\Servico;
@@ -87,7 +91,7 @@ class NotasInterfaceTest extends TestCase
             'tipo' => 'credito',
             'fatura_id' => $fatura->id,
             'motivo' => 'Devolução parcial',
-            'linhas' => [array_merge(['descricao' => 'Serviço Alfa', 'quantidade' => 1, 'preco_unitario' => '500.00', 'taxa_iva' => 14], $linha)],
+            'linhas' => [array_merge(['fatura_linha_id' => $fatura->linhas()->firstOrFail()->id, 'tipo_ajuste' => 'quantidade', 'descricao' => 'Serviço Alfa', 'quantidade' => 1, 'preco_unitario' => '500.00', 'taxa_iva' => 14], $linha)],
         ];
     }
 
@@ -166,20 +170,23 @@ class NotasInterfaceTest extends TestCase
         $this->assertSame('rascunho', $nota->fresh()->estado);
     }
 
-    public function test_erro_de_regra_volta_ao_formulario_com_a_mensagem_e_as_linhas(): void
+    public function test_dados_fiscais_enviados_na_nota_sao_reconstruidos_da_origem(): void
     {
         $fatura = $this->faturaEmitida();
-        $volta = route('faturacao.notas.criar', ['tipo' => 'credito', 'fatura' => $fatura->id]);
+        $pedido = $this->pedidoCredito($fatura, [
+            'descricao' => 'Descrição adulterada',
+            'preco_unitario' => '1.00',
+            'taxa_iva' => 0,
+        ]);
 
-        // Linha a 0% sem motivo de isenção: regra de negócio, não de formato.
-        $resposta = $this->actingAs($this->admin)->from($volta)
-            ->post(route('faturacao.notas.guardar'), $this->pedidoCredito($fatura, ['descricao' => 'Linha-a-reter-XYZ', 'taxa_iva' => 0]));
+        $this->actingAs($this->admin)->post(route('faturacao.notas.guardar'), $pedido)
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
 
-        $resposta->assertRedirect($volta)->assertSessionHasErrors(['nota']);
-        $this->assertStringContainsString('exige o motivo de isenção', session('errors')->first('nota'));
-        $this->assertSame(0, NotaCreditoDebito::withoutGlobalScopes()->count());
-
-        $this->actingAs($this->admin)->get($volta)->assertOk()->assertSee('Linha-a-reter-XYZ');
+        $nota = NotaCreditoDebito::withoutGlobalScopes()->with('linhas')->firstOrFail();
+        $this->assertSame('Serviço Alfa', $nota->linhas->first()->descricao);
+        $this->assertSame('500.00', $nota->linhas->first()->preco_unitario);
+        $this->assertSame('14.00', $nota->linhas->first()->taxa_iva);
     }
 
     public function test_validacao_de_formato_motivo_curto(): void
@@ -275,5 +282,115 @@ class NotasInterfaceTest extends TestCase
 
         $this->actingAs($this->admin)->get(route('faturacao.notas.index'))
             ->assertOk()->assertSee('Devolução parcial')->assertSee('Cliente Notas');
+    }
+
+    protected function notaCreditoEmitidaParaTeste(): NotaCreditoDebito
+    {
+        $fatura = $this->faturaEmitida();
+
+        $this->actingAs($this->admin)->post(route('faturacao.notas.guardar'), $this->pedidoCredito($fatura))
+            ->assertSessionHasNoErrors();
+
+        $nota = NotaCreditoDebito::withoutGlobalScopes()->firstOrFail();
+
+        $this->actingAs($this->admin)->post(route('faturacao.notas.emitir', $nota->id))
+            ->assertSessionHas('sucesso');
+
+        return $nota->fresh();
+    }
+
+    public function test_prova_alternativa_fica_privada_com_hash_e_download_autorizado(): void
+    {
+        Storage::fake('local');
+        $nota = $this->notaCreditoEmitidaParaTeste();
+        $ficheiro = UploadedFile::fake()->createWithContent('comprovativo.pdf', "%PDF-1.4\nProva de comunicação\n");
+
+        $this->actingAs($this->admin)->post(route('faturacao.notas.evidencias-adquirente.store', $nota->id), [
+            'tipo_evento' => 'prova_alternativa',
+            'metodo' => 'documental',
+            'ocorrido_em' => now()->format('Y-m-d H:i:s'),
+            'adquirente_nome' => 'Cliente Notas',
+            'referencia_externa' => 'REF-2026-001',
+            'observacao' => 'Comprovativo recebido por via alternativa.',
+            'ficheiro' => $ficheiro,
+        ])->assertSessionHasNoErrors()
+            ->assertRedirect(route('faturacao.notas.mostrar', $nota->id));
+
+        $evento = DB::table('nota_credito_evidencias_adquirente')->where('nota_credito_debito_id', $nota->id)->first();
+
+        $this->assertNotNull($evento);
+        $this->assertSame('prova_alternativa', $evento->tipo_evento);
+        $this->assertNull($evento->estado_conhecimento);
+        $this->assertSame(hash('sha256', Storage::disk('local')->get($evento->ficheiro_caminho)), $evento->ficheiro_sha256);
+        Storage::disk('local')->assertExists($evento->ficheiro_caminho);
+
+        $resposta = $this->actingAs($this->admin)->get(route('faturacao.notas.evidencias-adquirente.ficheiro', [$nota->id, $evento->id]))
+            ->assertOk();
+
+        $cacheControl = strtolower((string) $resposta->headers->get('Cache-Control'));
+        $this->assertStringContainsString('private', $cacheControl);
+        $this->assertStringContainsString('no-store', $cacheControl);
+        $this->assertSame('nosniff', $resposta->headers->get('X-Content-Type-Options'));
+    }
+
+    public function test_conhecimento_electronico_regista_estado_sem_ser_confundido_com_prova_alternativa(): void
+    {
+        $nota = $this->notaCreditoEmitidaParaTeste();
+
+        $this->actingAs($this->admin)->post(route('faturacao.notas.evidencias-adquirente.store', $nota->id), [
+            'tipo_evento' => 'conhecimento_eletronico',
+            'estado_conhecimento' => 'V',
+            'metodo' => 'portal',
+            'ocorrido_em' => now()->format('Y-m-d H:i:s'),
+        ])->assertSessionHasNoErrors();
+
+        $evento = DB::table('nota_credito_evidencias_adquirente')->where('nota_credito_debito_id', $nota->id)->first();
+
+        $this->assertSame('conhecimento_eletronico', $evento->tipo_evento);
+        $this->assertSame('V', $evento->estado_conhecimento);
+        $this->assertNull($evento->ficheiro_caminho);
+    }
+
+    public function test_eventos_de_evidencia_nao_podem_ser_alterados_ou_apagados(): void
+    {
+        $nota = $this->notaCreditoEmitidaParaTeste();
+
+        $this->actingAs($this->admin)->post(route('faturacao.notas.evidencias-adquirente.store', $nota->id), [
+            'tipo_evento' => 'conhecimento_eletronico',
+            'estado_conhecimento' => 'N',
+            'metodo' => 'email',
+            'ocorrido_em' => now()->format('Y-m-d H:i:s'),
+        ])->assertSessionHasNoErrors();
+
+        $id = DB::table('nota_credito_evidencias_adquirente')->value('id');
+
+        try {
+            DB::table('nota_credito_evidencias_adquirente')->where('id', $id)->update(['estado_conhecimento' => 'V']);
+            $this->fail('A base de dados devia impedir a alteração de um evento.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('nota_credito_evidencias_adquirente', ['id' => $id, 'estado_conhecimento' => 'N']);
+        }
+    }
+
+    public function test_outra_empresa_nao_pode_descarregar_evidencia_de_nota_alheia(): void
+    {
+        Storage::fake('local');
+        $nota = $this->notaCreditoEmitidaParaTeste();
+        $ficheiro = UploadedFile::fake()->createWithContent('prova.pdf', "%PDF-1.4\nConteudo\n");
+
+        $this->actingAs($this->admin)->post(route('faturacao.notas.evidencias-adquirente.store', $nota->id), [
+            'tipo_evento' => 'prova_alternativa',
+            'metodo' => 'documental',
+            'ocorrido_em' => now()->format('Y-m-d H:i:s'),
+            'observacao' => 'Documento comprovativo.',
+            'ficheiro' => $ficheiro,
+        ])->assertSessionHasNoErrors();
+
+        $evento = DB::table('nota_credito_evidencias_adquirente')->first();
+        $outra = $this->criarEmpresa('Outra Loja', '5001636864');
+        $intruso = $this->criarUtilizador($outra, 'admin@outra.ao', true);
+
+        $this->actingAs($intruso)->get(route('faturacao.notas.evidencias-adquirente.ficheiro', [$nota->id, $evento->id]))
+            ->assertNotFound();
     }
 }

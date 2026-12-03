@@ -28,6 +28,7 @@ class NotaCreditoDebito extends Model implements DocumentoFiscalInterface
         'cliente_id',
         'fatura_id',
         'tipo',
+        'tipo_correcao',
         'motivo',
         'numero_sequencial',
         'numero_documento',
@@ -71,15 +72,20 @@ class NotaCreditoDebito extends Model implements DocumentoFiscalInterface
         return $this->belongsTo(Fatura::class);
     }
 
+    public function evidenciasAdquirente(): HasMany
+    {
+        return $this->hasMany(NotaCreditoEvidenciaAdquirente::class, 'nota_credito_debito_id')->orderBy('created_at');
+    }
+
     public function linhas(): HasMany
     {
         return $this->hasMany(NotaCreditoDebitoLinha::class)->orderBy('ordem');
     }
 
     /**
-     * Art. 8.º n.º 5 do Regime Jurídico das Facturas (DP 71/25): a nota de crédito tem de conter a
-     * expressão «anulação» ou «rectificação». É anulação quando credita o total da fatura de
-     * origem; qualquer crédito inferior é rectificação. Nas notas de débito não se aplica.
+     * Art. 8.º n.º 5 do Regime Jurídico das Facturas (DP 71/25): a nota de crédito contém
+     * a intenção fiscal explícita. A comparação pelo total mantém-se apenas na leitura de
+     * documentos legados, que ainda não guardavam esse campo.
      */
     public function expressaoFiscal(): ?string
     {
@@ -87,6 +93,15 @@ class NotaCreditoDebito extends Model implements DocumentoFiscalInterface
             return null;
         }
 
+        if ($this->tipo_correcao === 'anulacao') {
+            return 'Anulação';
+        }
+
+        if ($this->tipo_correcao === 'rectificacao') {
+            return 'Rectificação';
+        }
+
+        // Compatibilidade de leitura: documentos antigos não tinham intenção explícita.
         $totalOrigem = $this->fatura_id
             ? Fatura::withoutGlobalScopes()->where('empresa_id', $this->empresa_id)->whereKey($this->fatura_id)->value('valor_total')
             : null;

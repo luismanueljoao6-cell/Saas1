@@ -93,6 +93,11 @@ Route::middleware(['auth', 'tenant', 'subscricao.ativa', 'servico:faturacao', 'p
             Route::post('/notas/{nota}/emitir', [NotaController::class, 'emitir'])
                 ->whereNumber('nota')->middleware('throttle:20,1')->name('notas.emitir');
 
+            Route::post('/notas/{nota}/evidencias-adquirente', [NotaController::class, 'registarEvidenciaAdquirente'])
+                ->whereNumber('nota')->middleware('throttle:20,1')->name('notas.evidencias-adquirente.store');
+            Route::get('/notas/{nota}/evidencias-adquirente/{evidencia}/ficheiro', [NotaController::class, 'descarregarEvidenciaAdquirente'])
+                ->whereNumber('nota')->whereNumber('evidencia')->name('notas.evidencias-adquirente.ficheiro');
+
             // O recibo é emitido logo, sem rascunho: criar e guardar são de Administrador.
             Route::get('/recibos/criar', [ReciboController::class, 'criar'])->name('recibos.criar');
             Route::post('/recibos', [ReciboController::class, 'guardar'])->middleware('throttle:20,1')->name('recibos.guardar');

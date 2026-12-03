@@ -60,6 +60,13 @@ class LimiteCreditoPorTaxaTest extends TestCase
 
     protected function rascunhoDeCredito(Fatura $fatura, array $linhas): NotaCreditoDebito
     {
+        $originais = $fatura->linhas()->get();
+        $linhas = array_map(function (array $linha) use ($originais): array {
+            $original = $originais->first(fn ($item) => number_format((float) $item->taxa_iva, 2, '.', '') === number_format((float) $linha['taxa_iva'], 2, '.', ''));
+
+            return [...$linha, 'fatura_linha_id' => $original?->id, 'tipo_ajuste' => 'valor', 'valor_ajuste' => number_format((float) $linha['preco_unitario'], 2, '.', '')];
+        }, $linhas);
+
         return app(NotaCreditoDebitoService::class)->criarRascunho($this->empresa->id, $this->cliente->id, 'credito', 'Devolução', $linhas, $fatura->id);
     }
 
@@ -68,13 +75,11 @@ class LimiteCreditoPorTaxaTest extends TestCase
         $servico = app(FaturaService::class);
         $fatura = $servico->emitir($servico->criarRascunho($this->empresa, $this->cliente, [$this->linha(1000, 14)]));
 
-        // 500 a 7% cabe no total da fatura (1140), mas a fatura não tem linhas a 7%.
-        $rascunho = $this->rascunhoDeCredito($fatura, [$this->linha(500, 7)]);
-
+        // Não existe linha original a 7%: a associação fiscal é recusada já na criação.
         $this->expectException(\DomainException::class);
-        $this->expectExceptionMessage('IVA 7.00%');
+        $this->expectExceptionMessage('identificar uma linha original única');
 
-        app(NotaCreditoDebitoService::class)->emitir($rascunho);
+        $this->rascunhoDeCredito($fatura, [$this->linha(500, 7)]);
     }
 
     public function test_credito_acima_da_base_de_uma_taxa_e_recusado_mesmo_cabendo_no_total(): void

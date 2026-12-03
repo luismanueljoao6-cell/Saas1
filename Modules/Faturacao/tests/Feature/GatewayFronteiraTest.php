@@ -131,7 +131,7 @@ class GatewayFronteiraTest extends TestCase
         $fatura = $this->emitirPeloGateway($empresa, $cliente, '1000.00', '1', '14'); // total 1140,00
 
         $notas = app(NotaCreditoDebitoService::class);
-        $linha = [['descricao' => 'Desconto', 'quantidade' => 1, 'preco_unitario' => '500.00', 'taxa_iva' => '14']];
+        $linha = [['fatura_linha_id' => $fatura->linhas()->firstOrFail()->id, 'tipo_ajuste' => 'valor', 'valor_ajuste' => '500.00', 'descricao' => 'Desconto', 'quantidade' => 1, 'preco_unitario' => '500.00', 'taxa_iva' => '14']];
         $notas->emitir($notas->criarRascunho($empresa->id, $cliente->id, 'credito', 'Desconto comercial', $linha, $fatura->id));
 
         $this->assertSame(['recebido' => 0, 'creditado' => 57000, 'abatido' => 0, 'saldo' => 57000], $gateway->resumoDaFatura($fatura->fresh()));

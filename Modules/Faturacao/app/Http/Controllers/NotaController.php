@@ -4,7 +4,9 @@ namespace Modules\Faturacao\Http\Controllers;
 
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Modules\Core\Models\Empresa;
 use Modules\Faturacao\Exceptions\AssinaturaFiscalException;
@@ -13,8 +15,11 @@ use Modules\Faturacao\Http\Requests\GuardarNotaRequest;
 use Modules\Faturacao\Models\Cliente;
 use Modules\Faturacao\Models\Fatura;
 use Modules\Faturacao\Models\NotaCreditoDebito;
+use Modules\Faturacao\Models\NotaCreditoEvidenciaAdquirente;
 use Modules\Faturacao\Services\NotaCreditoDebitoService;
+use Modules\Faturacao\Services\NotaCreditoEvidenciaAdquirenteService;
 use Modules\Faturacao\Support\ConfiguracaoFiscalEmpresa;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 /**
@@ -70,6 +75,9 @@ class NotaController extends Controller
 
         // Depois de um erro, o formulário volta com o que o utilizador tinha escrito.
         $linhasAntigas = collect((array) old('linhas', []))->map(fn ($linha) => [
+            'fatura_linha_id' => $linha['fatura_linha_id'] ?? null,
+            'tipo_ajuste' => $linha['tipo_ajuste'] ?? 'quantidade',
+            'valor_ajuste' => $linha['valor_ajuste'] ?? null,
             'produto_id' => $linha['produto_id'] ?? null,
             'descricao' => (string) ($linha['descricao'] ?? ''),
             'quantidade' => $linha['quantidade'] ?? 1,
@@ -81,11 +89,16 @@ class NotaController extends Controller
         // Nota de crédito: parte das linhas da fatura (reduz as quantidades para creditar só uma parte).
         $linhasDaFatura = $tipo === 'credito' && $fatura
             ? $fatura->linhas->map(fn ($linha) => [
+                'fatura_linha_id' => $linha->id,
+                'tipo_ajuste' => 'quantidade',
+                'valor_ajuste' => null,
                 'produto_id' => $linha->produto_id,
                 'descricao' => $linha->descricao,
-                'quantidade' => (float) $linha->quantidade,
-                'preco_unitario' => (float) $linha->preco_unitario,
-                'taxa_iva' => (float) $linha->taxa_iva,
+                // Preservar os decimais como texto até ao formulário e serviço.
+                // Float pode introduzir erros binários antes do cálculo monetário.
+                'quantidade' => (string) $linha->quantidade,
+                'preco_unitario' => (string) $linha->preco_unitario,
+                'taxa_iva' => (string) $linha->taxa_iva,
                 'motivo_isencao' => $linha->motivo_isencao ?? '',
             ])->values()->all()
             : [];
@@ -129,6 +142,7 @@ class NotaController extends Controller
                 $request->validated('motivo'),
                 $linhas,
                 $faturaId !== null ? (int) $faturaId : null,
+                $tipo === 'credito' ? ($request->validated('tipo_correcao') ?: 'rectificacao') : 'rectificacao',
             );
         } catch (\DomainException|\InvalidArgumentException $e) {
             // Regras de negócio: mensagens seguras para o utilizador.
@@ -142,8 +156,75 @@ class NotaController extends Controller
     public function mostrar(int $nota): View
     {
         return view('faturacao::notas.mostrar', [
-            'nota' => NotaCreditoDebito::with('linhas', 'cliente', 'fatura', 'agtSubmissao')->findOrFail($nota),
+            'nota' => NotaCreditoDebito::with('linhas', 'cliente', 'fatura', 'agtSubmissao', 'evidenciasAdquirente.registadoPor')->findOrFail($nota),
         ]);
+    }
+
+    public function registarEvidenciaAdquirente(
+        Request $request,
+        int $nota,
+        NotaCreditoEvidenciaAdquirenteService $evidencias,
+    ): RedirectResponse {
+        $modelo = NotaCreditoDebito::findOrFail($nota);
+
+        $dados = $request->validate([
+            'tipo_evento' => ['required', 'in:conhecimento_eletronico,prova_alternativa'],
+            'estado_conhecimento' => ['nullable', 'required_if:tipo_evento,conhecimento_eletronico', 'in:V,N,R'],
+            'metodo' => ['required', 'string', 'max:40'],
+            'ocorrido_em' => ['required', 'date'],
+            'adquirente_nome' => ['nullable', 'string', 'max:180'],
+            'adquirente_nif' => ['nullable', 'string', 'max:30'],
+            'referencia_externa' => ['nullable', 'string', 'max:180'],
+            'observacao' => ['nullable', 'string', 'max:4000'],
+            'ficheiro' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+        ]);
+
+        if (
+            $dados['tipo_evento'] === 'prova_alternativa'
+            && ! $request->hasFile('ficheiro')
+            && blank($dados['referencia_externa'] ?? null)
+            && blank($dados['observacao'] ?? null)
+        ) {
+            return back()->withErrors([
+                'ficheiro' => 'A prova alternativa exige um anexo, uma referência ou uma descrição verificável.',
+            ])->withInput();
+        }
+
+        try {
+            $evidencias->registar(
+                $modelo,
+                $dados,
+                $request->file('ficheiro'),
+                (int) $request->user()->id,
+            );
+        } catch (\DomainException $e) {
+            return back()->with('erro', $e->getMessage());
+        } catch (Throwable $e) {
+            report($e);
+
+            return back()->with('erro', 'Não foi possível registar a evidência. Tenta novamente.');
+        }
+
+        return redirect()->route('faturacao.notas.mostrar', $modelo->id)
+            ->with('sucesso', 'Evento do adquirente registado. O registo é permanente.');
+    }
+
+    public function descarregarEvidenciaAdquirente(int $nota, int $evidencia): Response|StreamedResponse
+    {
+        $modelo = NotaCreditoDebito::findOrFail($nota);
+        $evento = NotaCreditoEvidenciaAdquirente::query()
+            ->where('empresa_id', $modelo->empresa_id)
+            ->where('nota_credito_debito_id', $modelo->id)
+            ->findOrFail($evidencia);
+
+        abort_unless($evento->ficheiro_caminho, 404);
+        abort_unless(Storage::disk('local')->exists($evento->ficheiro_caminho), 404, 'O anexo já não está disponível.');
+
+        return Storage::disk('local')->download(
+            $evento->ficheiro_caminho,
+            $evento->ficheiro_nome ?: 'evidencia-adquirente',
+            ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff'],
+        );
     }
 
     public function emitir(int $nota): RedirectResponse
