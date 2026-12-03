@@ -302,7 +302,7 @@ class NotasInterfaceTest extends TestCase
     {
         Storage::fake('local');
         $nota = $this->notaCreditoEmitidaParaTeste();
-        $ficheiro = UploadedFile::fake()->createWithContent('comprovativo.pdf', "%PDF-1.4\\nProva de comunicação\\n");
+        $ficheiro = UploadedFile::fake()->createWithContent('comprovativo.pdf', "%PDF-1.4\nProva de comunicação\n");
 
         $this->actingAs($this->admin)->post(route('faturacao.notas.evidencias-adquirente.store', $nota->id), [
             'tipo_evento' => 'prova_alternativa',
@@ -362,7 +362,7 @@ class NotasInterfaceTest extends TestCase
         try {
             DB::table('nota_credito_evidencias_adquirente')->where('id', $id)->update(['estado_conhecimento' => 'V']);
             $this->fail('A base de dados devia impedir a alteração de um evento.');
-        } catch (\\Illuminate\\Database\\QueryException) {
+        } catch (\Illuminate\\Database\\QueryException) {
             $this->assertDatabaseHas('nota_credito_evidencias_adquirente', ['id' => $id, 'estado_conhecimento' => 'N']);
         }
     }
@@ -371,7 +371,7 @@ class NotasInterfaceTest extends TestCase
     {
         Storage::fake('local');
         $nota = $this->notaCreditoEmitidaParaTeste();
-        $ficheiro = UploadedFile::fake()->createWithContent('prova.pdf', "%PDF-1.4\\nConteudo\\n");
+        $ficheiro = UploadedFile::fake()->createWithContent('prova.pdf', "%PDF-1.4\nConteudo\n");
 
         $this->actingAs($this->admin)->post(route('faturacao.notas.evidencias-adquirente.store', $nota->id), [
             'tipo_evento' => 'prova_alternativa',
