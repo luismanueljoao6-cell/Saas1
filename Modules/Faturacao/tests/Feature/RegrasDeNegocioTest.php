@@ -140,7 +140,8 @@ class RegrasDeNegocioTest extends TestCase
         $nc = app(NotaCreditoDebitoService::class);
         $linhas = $this->linha(500);
         $linhas[0]['fatura_linha_id'] = $f->linhas()->firstOrFail()->id;
-        $linhas[0]['tipo_ajuste'] = 'quantidade';
+        $linhas[0]['tipo_ajuste'] = 'valor';
+        $linhas[0]['valor_ajuste'] = '500.00';
         $nc->emitir($nc->criarRascunho($e->id, $c->id, 'credito', 'Parcial', $linhas, $f->id));
         $recibos = app(ReciboService::class);
 
