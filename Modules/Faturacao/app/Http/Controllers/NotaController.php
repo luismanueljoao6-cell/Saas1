@@ -70,6 +70,8 @@ class NotaController extends Controller
 
         // Depois de um erro, o formulário volta com o que o utilizador tinha escrito.
         $linhasAntigas = collect((array) old('linhas', []))->map(fn ($linha) => [
+            'fatura_linha_id' => $linha['fatura_linha_id'] ?? null,
+            'tipo_ajuste' => $linha['tipo_ajuste'] ?? 'quantidade',
             'produto_id' => $linha['produto_id'] ?? null,
             'descricao' => (string) ($linha['descricao'] ?? ''),
             'quantidade' => $linha['quantidade'] ?? 1,
@@ -81,6 +83,8 @@ class NotaController extends Controller
         // Nota de crédito: parte das linhas da fatura (reduz as quantidades para creditar só uma parte).
         $linhasDaFatura = $tipo === 'credito' && $fatura
             ? $fatura->linhas->map(fn ($linha) => [
+                'fatura_linha_id' => $linha->id,
+                'tipo_ajuste' => 'quantidade',
                 'produto_id' => $linha->produto_id,
                 'descricao' => $linha->descricao,
                 'quantidade' => (float) $linha->quantidade,
