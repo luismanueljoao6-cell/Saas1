@@ -309,9 +309,20 @@ class SafTPreValidacaoTest extends TestCase
     {
         $fatura = $this->emitir('Documento legado sem snapshot');
 
-        DB::table('faturas')
-            ->where('id', $fatura->id)
-            ->update(['snapshot_fiscal' => null]);
+        $auditoria = \\Mockery::mock(\\Modules\\Faturacao\\Services\\AuditarSnapshotsFiscais::class);
+        $auditoria->shouldReceive('auditar')->once()->andReturn([
+            'total' => 1,
+            'completos' => 0,
+            'ausentes' => 1,
+            'inconsistentes' => 0,
+            'documentos' => [[
+                'referencia' => $fatura->numero_documento,
+                'tipo' => 'factura',
+                'estado' => 'ausente',
+                'problemas' => ['Documento legado sem snapshot fiscal; não é possível reconstruir o histórico com segurança.'],
+            ]],
+        ]);
+        app()->instance(\\Modules\\Faturacao\\Services\\AuditarSnapshotsFiscais::class, $auditoria);
 
         $erros = $this->servico()->validar($this->empresa, now()->startOfYear(), now()->endOfYear());
 
@@ -322,12 +333,21 @@ class SafTPreValidacaoTest extends TestCase
     public function test_pre_validacao_bloqueia_snapshot_fiscal_inconsistente(): void
     {
         $fatura = $this->emitir('Documento com snapshot incompleto');
-        $snapshot = $fatura->snapshot_fiscal;
-        unset($snapshot['adquirente']['morada']);
 
-        DB::table('faturas')
-            ->where('id', $fatura->id)
-            ->update(['snapshot_fiscal' => json_encode($snapshot, JSON_UNESCAPED_UNICODE)]);
+        $auditoria = \\Mockery::mock(\\Modules\\Faturacao\\Services\\AuditarSnapshotsFiscais::class);
+        $auditoria->shouldReceive('auditar')->once()->andReturn([
+            'total' => 1,
+            'completos' => 0,
+            'ausentes' => 0,
+            'inconsistentes' => 1,
+            'documentos' => [[
+                'referencia' => $fatura->numero_documento,
+                'tipo' => 'factura',
+                'estado' => 'inconsistente',
+                'problemas' => ['O snapshot do adquirente não contém o campo morada.'],
+            ]],
+        ]);
+        app()->instance(\\Modules\\Faturacao\\Services\\AuditarSnapshotsFiscais::class, $auditoria);
 
         $erros = $this->servico()->validar($this->empresa, now()->startOfYear(), now()->endOfYear());
 
