@@ -26,7 +26,7 @@ class FaturacaoServiceProvider extends ServiceProvider
 
         $this->app->register(RouteServiceProvider::class);
 
-        $this->commands([ValidarSafTCommand::class, VerificarChavesCommand::class]);
+        $this->commands([ValidarSafTCommand::class, VerificarChavesCommand::class, AuditarSnapshotsFiscaisCommand::class]);
 
         $menu = $this->app->make(MenuRegistry::class);
         $menu->adicionar('faturacao.painel', 'Visão geral', 10);
