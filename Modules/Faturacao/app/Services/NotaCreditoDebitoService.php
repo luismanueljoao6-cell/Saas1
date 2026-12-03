@@ -144,7 +144,7 @@ class NotaCreditoDebitoService
         if ($debitoSemIva) {
             foreach (array_values($linhas) as $indice => $dadosLinha) {
                 if (! array_key_exists('taxa_iva', $dadosLinha)) {
-                    throw new \\InvalidArgumentException('A taxa de IVA é obrigatória para esta nota de débito.');
+                    throw new \InvalidArgumentException('A taxa de IVA é obrigatória para esta nota de débito.');
                 }
                 if (Dinheiro::centimos($dadosLinha['taxa_iva']) !== 0) {
                     throw new \DomainException('Linha '.($indice + 1).': uma nota de débito não liquida IVA; a taxa tem de ser 0.');
