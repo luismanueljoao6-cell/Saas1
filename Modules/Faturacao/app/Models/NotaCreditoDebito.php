@@ -28,6 +28,7 @@ class NotaCreditoDebito extends Model implements DocumentoFiscalInterface
         'cliente_id',
         'fatura_id',
         'tipo',
+        'tipo_correcao',
         'motivo',
         'numero_sequencial',
         'numero_documento',
@@ -87,6 +88,15 @@ class NotaCreditoDebito extends Model implements DocumentoFiscalInterface
             return null;
         }
 
+        if ($this->tipo_correcao === 'anulacao') {
+            return 'Anulação';
+        }
+
+        if ($this->tipo_correcao === 'rectificacao') {
+            return 'Rectificação';
+        }
+
+        // Compatibilidade de leitura: documentos antigos não tinham intenção explícita.
         $totalOrigem = $this->fatura_id
             ? Fatura::withoutGlobalScopes()->where('empresa_id', $this->empresa_id)->whereKey($this->fatura_id)->value('valor_total')
             : null;
