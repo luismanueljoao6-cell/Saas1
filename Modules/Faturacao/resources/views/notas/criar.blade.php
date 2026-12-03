@@ -75,17 +75,19 @@
                 <div class="mt-2 space-y-2" data-nota-linhas>
                     @foreach ($linhasParaMostrar as $indice => $linha)
                         <div class="grid grid-cols-12 gap-2 rounded-md border border-slate-200 p-2" data-nota-linha data-indice="{{ $indice }}">
-                            <input type="text" name="linhas[{{ $indice }}][descricao]" value="{{ $linha['descricao'] ?? '' }}" placeholder="Descrição" required
+                            <input type="text" name="linhas[{{ $indice }}][descricao]" value="{{ $linha['descricao'] ?? '' }}" placeholder="Descrição" required @readonly($tipo === 'credito')
                                    class="col-span-12 sm:col-span-5 rounded-md border border-slate-300 px-2 py-1.5 text-sm">
                             <input type="number" step="0.001" min="0.001" name="linhas[{{ $indice }}][quantidade]" value="{{ $linha['quantidade'] ?? 1 }}" placeholder="Qtd" required
                                    class="col-span-4 sm:col-span-2 rounded-md border border-slate-300 px-2 py-1.5 text-sm">
-                            <input type="number" step="0.01" min="0" name="linhas[{{ $indice }}][preco_unitario]" value="{{ $linha['preco_unitario'] ?? 0 }}" placeholder="Preço" required
+                            <input type="number" step="0.01" min="0" name="linhas[{{ $indice }}][preco_unitario]" value="{{ $linha['preco_unitario'] ?? 0 }}" placeholder="Preço" required @readonly($tipo === 'credito')
                                    class="col-span-4 sm:col-span-2 rounded-md border border-slate-300 px-2 py-1.5 text-sm">
                             @if ($taxaNaInterface)
                                 <input type="number" step="0.01" min="0" max="100" name="linhas[{{ $indice }}][taxa_iva]" value="{{ $linha['taxa_iva'] ?? 0 }}" placeholder="IVA %"
                                        @readonly($tipo === 'credito')
                                        @class(['col-span-3 sm:col-span-2 rounded-md border border-slate-300 px-2 py-1.5 text-sm', 'bg-slate-100 text-slate-500' => $tipo === 'credito'])>
                             @endif
+                            <input type="hidden" name="linhas[{{ $indice }}][fatura_linha_id]" value="{{ $linha['fatura_linha_id'] ?? '' }}">
+                            <input type="hidden" name="linhas[{{ $indice }}][tipo_ajuste]" value="{{ $linha['tipo_ajuste'] ?? 'quantidade' }}">
                             <input type="hidden" name="linhas[{{ $indice }}][produto_id]" value="{{ $linha['produto_id'] ?? '' }}">
                             <input type="hidden" name="linhas[{{ $indice }}][motivo_isencao]" value="{{ $linha['motivo_isencao'] ?? '' }}">
                             @if ($tipo === 'credito' && !empty($linha['motivo_isencao']))
