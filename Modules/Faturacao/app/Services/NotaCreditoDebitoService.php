@@ -76,7 +76,7 @@ class NotaCreditoDebitoService
             'motivo_isencao' => $linha->motivo_isencao,
         ])->all();
 
-        return $this->criarRascunho($fatura->empresa_id, $fatura->cliente_id, 'credito', $motivo, $linhas, $fatura->id);
+        return $this->criarRascunho($fatura->empresa_id, $fatura->cliente_id, 'credito', $motivo, $linhas, $fatura->id, 'anulacao');
     }
 
     /**
@@ -114,6 +114,7 @@ class NotaCreditoDebitoService
         string $motivo,
         array $linhas,
         ?int $faturaId = null,
+        string $tipoCorrecao = 'rectificacao',
     ): NotaCreditoDebito {
         GuardaEmissao::garantirTenant($empresaId);
 
@@ -179,7 +180,7 @@ class NotaCreditoDebitoService
             }
         }
 
-        return DB::transaction(function () use ($empresaId, $clienteId, $tipo, $motivo, $linhas, $faturaId, $debitoSemIva) {
+        return DB::transaction(function () use ($empresaId, $clienteId, $tipo, $motivo, $linhas, $faturaId, $debitoSemIva, $tipoCorrecao) {
             $tipoDocumento = $tipo === 'debito' ? 'ND' : 'NC';
 
             $nota = NotaCreditoDebito::create([
@@ -187,7 +188,7 @@ class NotaCreditoDebitoService
                 'cliente_id' => $clienteId,
                 'fatura_id' => $faturaId,
                 'tipo' => $tipo,
-                'tipo_correcao' => $tipo === 'credito' ? 'rectificacao' : null,
+                'tipo_correcao' => $tipo === 'credito' ? $tipoCorrecao : null,
                 'motivo' => $motivo,
                 'serie_id' => $this->numeracaoService->obterOuCriarSerie($empresaId, $tipoDocumento)->id,
                 'estado' => 'rascunho',
@@ -485,6 +486,63 @@ class NotaCreditoDebitoService
 
         $this->garantirCreditoCompativelComAbatimentos($nota, $fatura, (int) $jaCreditado);
         $this->garantirLimitePorTaxa($nota, $fatura);
+        $this->garantirLimitePorLinha($nota, $fatura);
+    }
+
+    /**
+     * Impede que as notas excedam a quantidade ou a base líquida de cada linha original.
+     * Notas legadas sem associação impedem novos créditos: não se adivinha o consumo histórico.
+     */
+    protected function garantirLimitePorLinha(NotaCreditoDebito $nota, Fatura $fatura): void
+    {
+        $idsAnteriores = NotaCreditoDebito::withoutGlobalScopes()
+            ->where('empresa_id', $nota->empresa_id)
+            ->where('fatura_id', $fatura->id)
+            ->where('tipo', 'credito')
+            ->where('estado', 'emitida')
+            ->where('id', '!=', $nota->id)
+            ->pluck('id');
+
+        if ($idsAnteriores->isNotEmpty()
+            && DB::table('notas_credito_debito_linhas')
+                ->whereIn('nota_credito_debito_id', $idsAnteriores)
+                ->whereNull('fatura_linha_id')
+                ->exists()) {
+            throw new \\DomainException('Esta factura tem notas de crédito antigas sem associação segura às linhas. É necessária reconciliação antes de emitir novos créditos.');
+        }
+
+        $anteriores = DB::table('notas_credito_debito_linhas')
+            ->whereIn('nota_credito_debito_id', $idsAnteriores)
+            ->whereNotNull('fatura_linha_id')
+            ->get()
+            ->groupBy('fatura_linha_id');
+
+        foreach ($nota->linhas()->get() as $linha) {
+            if (! $linha->fatura_linha_id) {
+                throw new \\DomainException('A linha da nota de crédito não está associada à factura original.');
+            }
+
+            $original = $fatura->linhas()->whereKey($linha->fatura_linha_id)->first();
+            if (! $original) {
+                throw new \\DomainException('A linha da nota de crédito não pertence à factura original.');
+            }
+
+            $anterioresLinha = $anteriores->get($linha->fatura_linha_id, collect());
+            $valorAnterior = (int) $anterioresLinha->sum(fn ($item) => Dinheiro::centimos($item->valor_sem_iva));
+            $valorAtual = Dinheiro::centimos($linha->valor_sem_iva);
+            if ($valorAnterior + $valorAtual > Dinheiro::centimos($original->valor_sem_iva)) {
+                throw new \\DomainException('O valor creditado excede a base disponível da linha original.');
+            }
+
+            if ($linha->tipo_ajuste === 'quantidade') {
+                $quantidadeAnterior = (float) $anterioresLinha
+                    ->where('tipo_ajuste', 'quantidade')
+                    ->sum('quantidade');
+                if ($quantidadeAnterior + (float) $linha->quantidade > (float) $original->quantidade + 0.0005) {
+                    throw new \\DomainException('A quantidade creditada acumulada excede a quantidade da linha original.');
+                }
+            }
+        }
     }
 
     /**
