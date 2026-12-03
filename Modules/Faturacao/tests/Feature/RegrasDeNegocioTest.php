@@ -90,7 +90,10 @@ class RegrasDeNegocioTest extends TestCase
         [$e, $c] = $this->cenario('600000005');
         $fatura = $this->faturaEmitida($e, $c, 1000);
         $nc = app(NotaCreditoDebitoService::class);
-        $rascunho = $nc->criarRascunho($e->id, $c->id, 'credito', 'Excesso', $this->linha(2000), $fatura->id);
+        $linhas = $this->linha(2000);
+        $linhas[0]['fatura_linha_id'] = $fatura->linhas()->firstOrFail()->id;
+        $linhas[0]['tipo_ajuste'] = 'quantidade';
+        $rascunho = $nc->criarRascunho($e->id, $c->id, 'credito', 'Excesso', $linhas, $fatura->id);
 
         $this->expectException(\DomainException::class);
         $nc->emitir($rascunho);
