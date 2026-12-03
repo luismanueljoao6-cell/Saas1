@@ -32,7 +32,7 @@ class NotaCreditoEvidenciaAdquirenteService
             ($dados['tipo_evento'] === 'conhecimento_eletronico' && ! in_array($dados['estado_conhecimento'] ?? null, ['V', 'N', 'R'], true))
             || ($dados['tipo_evento'] === 'prova_alternativa' && ($dados['estado_conhecimento'] ?? null) !== null)
         ) {
-            throw new \InvalidArgumentException('A resposta V/N/R só se aplica ao conhecimento electrónico; a prova alternativa é registada separadamente.');
+            throw new \DomainException('A resposta V/N/R só se aplica ao conhecimento electrónico; a prova alternativa é registada separadamente.');
         }
 
         $caminho = null;
