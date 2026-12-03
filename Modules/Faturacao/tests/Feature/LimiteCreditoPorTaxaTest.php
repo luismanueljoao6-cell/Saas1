@@ -64,7 +64,7 @@ class LimiteCreditoPorTaxaTest extends TestCase
         $linhas = array_map(function (array $linha) use ($originais): array {
             $original = $originais->first(fn ($item) => number_format((float) $item->taxa_iva, 2, '.', '') === number_format((float) $linha['taxa_iva'], 2, '.', ''));
 
-            return [...$linha, 'fatura_linha_id' => $original?->id, 'tipo_ajuste' => 'valor', 'valor_ajuste' => $linha['preco_unitario']];
+            return [...$linha, 'fatura_linha_id' => $original?->id, 'tipo_ajuste' => 'valor', 'valor_ajuste' => number_format((float) $linha['preco_unitario'], 2, '.', '')];
         }, $linhas);
 
         return app(NotaCreditoDebitoService::class)->criarRascunho($this->empresa->id, $this->cliente->id, 'credito', 'Devolução', $linhas, $fatura->id);
