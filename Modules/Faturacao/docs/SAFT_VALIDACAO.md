@@ -57,7 +57,7 @@ Para tornar a referência reproduzível, o artefacto de referência é o ficheir
 8b48b5a834ac91ad49e1d0e73fb843ce938db0b26182a3c020813a7b033389e2  XSD/SAFTAO1.01_01.xsd
 ```
 
-O nome configurável `SAF-T-AO.xsd` no servidor é apenas um caminho operacional; não identifica, por si só, a versão do esquema. Antes de considerar uma validação como evidência da referência 1.01_01, é necessário confirmar a versão e o SHA-256 do ficheiro efectivamente carregado. A validação contra um XSD diferente não deve ser apresentada como validação contra esta referência.
+O nome configurável `SAF-T-AO.xsd` no servidor é apenas um caminho operacional; não identifica, por si só, a versão do esquema. O validador calcula o SHA-256 do ficheiro efectivamente carregado. Em produção, a geração e a validação SAF-T ficam bloqueadas se o ficheiro não corresponder exactamente ao SHA-256 acima; a mera existência de um ficheiro XSD não é suficiente. Em desenvolvimento e testes podem ser usados esquemas auxiliares, mas o resultado fica limitado ao XSD indicado e não é identificado como validação da referência 1.01_01. A execução regista no metadata o nome, o SHA-256 e se a referência adoptada foi efectivamente verificada.
 
 ## Namespace
 

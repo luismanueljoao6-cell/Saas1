@@ -90,7 +90,19 @@ class ValidarSafTCommand extends Command
             return self::FAILURE;
         }
 
+        $sha256 = $validador->sha256();
         $this->line('XSD: '.$validador->caminhoXsd().' (targetNamespace: '.($validador->namespaceAlvo() ?? 'nenhum').')');
+        $this->line('SHA-256: '.($sha256 ?? 'indisponível'));
+
+        if (app()->isProduction() && ! $validador->referenciaAdotadaVerificada()) {
+            $this->error('Em produção, a validação exige o XSD SAF-T AO 1.01_01 exacto, confirmado pelo SHA-256 adoptado pelo projecto.');
+
+            return self::FAILURE;
+        }
+
+        if (! $validador->referenciaAdotadaVerificada()) {
+            $this->warn('O XSD carregado não corresponde à referência técnica 1.01_01 fixada pelo projecto; o resultado abaixo aplica-se apenas ao XSD indicado.');
+        }
 
         $errosXsd = $validador->validar($xml);
 
