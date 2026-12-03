@@ -72,6 +72,11 @@ class NotaCreditoDebito extends Model implements DocumentoFiscalInterface
         return $this->belongsTo(Fatura::class);
     }
 
+    public function evidenciasAdquirente(): HasMany
+    {
+        return $this->hasMany(NotaCreditoEvidenciaAdquirente::class, 'nota_credito_debito_id')->orderBy('created_at');
+    }
+
     public function linhas(): HasMany
     {
         return $this->hasMany(NotaCreditoDebitoLinha::class)->orderBy('ordem');
