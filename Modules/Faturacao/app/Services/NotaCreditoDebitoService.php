@@ -499,7 +499,11 @@ class NotaCreditoDebitoService
             throw new \DomainException('Esta factura tem notas de crédito antigas sem associação segura às linhas. É necessária reconciliação antes de emitir novos créditos.');
         }
 
+        // O Query Builder não aplica os casts decimais do Eloquent. SQLite pode
+        // devolver DECIMAL como float; força texto na fronteira SQL para manter
+        // a aritmética monetária exacta e compatível com Dinheiro.
         $anteriores = DB::table('notas_credito_debito_linhas')
+            ->selectRaw('fatura_linha_id, tipo_ajuste, quantidade, CAST(valor_sem_iva AS CHAR) AS valor_sem_iva')
             ->whereIn('nota_credito_debito_id', $idsAnteriores)
             ->whereNotNull('fatura_linha_id')
             ->get()
