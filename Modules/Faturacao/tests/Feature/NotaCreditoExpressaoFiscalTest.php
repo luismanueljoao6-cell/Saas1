@@ -32,7 +32,7 @@ class NotaCreditoExpressaoFiscalTest extends TestCase
 
         $fatura = $faturas->emitir($faturas->criarRascunho($empresa, $cliente, $linhas));
         $parcial = $notas->criarRascunho($empresa->id, $cliente->id, 'credito', 'Devolução de uma unidade', [
-            ['descricao' => 'Serviço', 'quantidade' => '1', 'preco_unitario' => '100.00', 'taxa_iva' => '14'],
+            ['fatura_linha_id' => $fatura->linhas()->firstOrFail()->id, 'tipo_ajuste' => 'quantidade', 'descricao' => 'Serviço', 'quantidade' => '1', 'preco_unitario' => '100.00', 'taxa_iva' => '14'],
         ], $fatura->id);
         $this->assertSame('Rectificação', $parcial->expressaoFiscal());
 

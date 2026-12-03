@@ -90,7 +90,12 @@ class RegrasDeNegocioTest extends TestCase
         [$e, $c] = $this->cenario('600000005');
         $fatura = $this->faturaEmitida($e, $c, 1000);
         $nc = app(NotaCreditoDebitoService::class);
-        $rascunho = $nc->criarRascunho($e->id, $c->id, 'credito', 'Excesso', $this->linha(2000), $fatura->id);
+        $linhas = $this->linha(2000);
+        $linhas[0]['fatura_linha_id'] = $fatura->linhas()->firstOrFail()->id;
+        $linhas[0]['tipo_ajuste'] = 'quantidade';
+        $linhas[0]['quantidade'] = 2;
+
+        $rascunho = $nc->criarRascunho($e->id, $c->id, 'credito', 'Excesso', $linhas, $fatura->id);
 
         $this->expectException(\DomainException::class);
         $nc->emitir($rascunho);
@@ -135,7 +140,11 @@ class RegrasDeNegocioTest extends TestCase
         [$e, $c] = $this->cenario('600000008');
         $f = $this->faturaEmitida($e, $c, 1000);
         $nc = app(NotaCreditoDebitoService::class);
-        $nc->emitir($nc->criarRascunho($e->id, $c->id, 'credito', 'Parcial', $this->linha(500), $f->id));
+        $linhas = $this->linha(500);
+        $linhas[0]['fatura_linha_id'] = $f->linhas()->firstOrFail()->id;
+        $linhas[0]['tipo_ajuste'] = 'valor';
+        $linhas[0]['valor_ajuste'] = '500.00';
+        $nc->emitir($nc->criarRascunho($e->id, $c->id, 'credito', 'Parcial', $linhas, $f->id));
         $recibos = app(ReciboService::class);
 
         $recibo = $recibos->emitir($e->id, $c->id, '570.00', 'dinheiro', $f->id);

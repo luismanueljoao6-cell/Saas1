@@ -111,17 +111,31 @@ class IsencaoIvaTest extends TestCase
         $this->assertSame('M13', $nota->linhas()->first()->motivo_isencao);
     }
 
-    public function test_nota_de_credito_isenta_sem_motivo_e_recusada(): void
+    public function test_nota_de_credito_herda_motivo_de_isencao_da_linha_original(): void
     {
         $faturas = app(FaturaService::class);
         $fatura = $faturas->emitir($faturas->criarRascunho($this->empresa, $this->cliente, $this->linha()));
 
-        $this->expectException(\DomainException::class);
-        $this->expectExceptionMessage('exige o motivo de isenção');
-
-        app(NotaCreditoDebitoService::class)->criarRascunho(
-            $this->empresa->id, $this->cliente->id, 'credito', 'Devolução', $this->linha(['motivo_isencao' => null]), $fatura->id,
+        $nota = app(NotaCreditoDebitoService::class)->criarRascunho(
+            $this->empresa->id,
+            $this->cliente->id,
+            'credito',
+            'Devolução',
+            [[
+                'fatura_linha_id' => $fatura->linhas()->firstOrFail()->id,
+                'tipo_ajuste' => 'quantidade',
+                'descricao' => 'Descrição adulterada',
+                'quantidade' => 1,
+                'preco_unitario' => '1.00',
+                'taxa_iva' => 14,
+                'motivo_isencao' => null,
+            ]],
+            $fatura->id,
         );
+
+        $this->assertSame('Livro', $nota->linhas->first()->descricao);
+        $this->assertSame('0.00', $nota->linhas->first()->taxa_iva);
+        $this->assertSame('M13', $nota->linhas->first()->motivo_isencao);
     }
 
     public function test_com_agt_ativa_a_isencao_so_e_aceite_com_a_tabela_confirmada(): void

@@ -153,7 +153,7 @@ class FluxoFiscalIntegradoTest extends TestCase
             $this->cliente->id,
             'credito',
             'Ajuste',
-            [['descricao' => 'Correção', 'quantidade' => 1, 'preco_unitario' => '100.00', 'taxa_iva' => 14]],
+            [['fatura_linha_id' => $fa->linhas()->firstOrFail()->id, 'tipo_ajuste' => 'valor', 'valor_ajuste' => '100.00', 'descricao' => 'Correção', 'quantidade' => 1, 'preco_unitario' => '100.00', 'taxa_iva' => 14]],
             $fa->id,
         ));
         $this->assertSame('emitida', $nota->estado);

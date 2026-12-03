@@ -80,9 +80,17 @@ class AdiantamentoNotaCreditoTest extends TestCase
     }
 
     /** @return list<array<string, mixed>> */
-    protected function linhaNc(string $preco): array
+    protected function linhaNc(Fatura $fatura, string $valor): array
     {
-        return [['descricao' => 'Correção', 'quantidade' => 1, 'preco_unitario' => $preco, 'taxa_iva' => 14]];
+        return [[
+            'fatura_linha_id' => $fatura->linhas()->firstOrFail()->id,
+            'tipo_ajuste' => 'valor',
+            'valor_ajuste' => $valor,
+            'descricao' => 'Correção',
+            'quantidade' => 1,
+            'preco_unitario' => $valor,
+            'taxa_iva' => 14,
+        ]];
     }
 
     public function test_operacoes_sobre_notas_recusam_empresa_fora_do_tenant_ativo(): void
@@ -94,7 +102,7 @@ class AdiantamentoNotaCreditoTest extends TestCase
             $this->cliente->id,
             'credito',
             'Ajuste',
-            $this->linhaNc('10.00'),
+            $this->linhaNc($fatura, '10.00'),
             $fatura->id,
         );
 
@@ -127,7 +135,7 @@ class AdiantamentoNotaCreditoTest extends TestCase
         $this->abater($fa, $this->faturaFinal(), '500.00');
 
         $notas = app(NotaCreditoDebitoService::class);
-        $nota = $notas->emitir($notas->criarRascunho($this->empresa->id, $this->cliente->id, 'credito', 'Ajuste', $this->linhaNc('100.00'), $fa->id));
+        $nota = $notas->emitir($notas->criarRascunho($this->empresa->id, $this->cliente->id, 'credito', 'Ajuste', $this->linhaNc($fa, '100.00'), $fa->id));
 
         $this->assertSame('emitida', $nota->estado);
     }
@@ -138,7 +146,7 @@ class AdiantamentoNotaCreditoTest extends TestCase
         $this->abater($fa, $this->faturaFinal(), '500.00');
 
         $notas = app(NotaCreditoDebitoService::class);
-        $rascunho = $notas->criarRascunho($this->empresa->id, $this->cliente->id, 'credito', 'Ajuste', $this->linhaNc('600.00'), $fa->id);
+        $rascunho = $notas->criarRascunho($this->empresa->id, $this->cliente->id, 'credito', 'Ajuste', $this->linhaNc($fa, '600.00'), $fa->id);
 
         $this->expectException(\DomainException::class);
         $this->expectExceptionMessage('parte já abatida');
