@@ -23,12 +23,14 @@ class AuditarSnapshotsFiscaisCommand extends Command
 
         if (! $inicio || ! $fim || $fim->lt($inicio)) {
             $this->error('Período inválido. Usa datas AAAA-MM-DD e fim igual ou posterior ao início.');
+
             return self::FAILURE;
         }
 
         $empresa = Empresa::query()->find((int) $this->argument('empresa'));
         if (! $empresa) {
             $this->error('Empresa não encontrada.');
+
             return self::FAILURE;
         }
 
