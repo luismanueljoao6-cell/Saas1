@@ -175,5 +175,4 @@ class ExportacaoSafTTest extends TestCase
         $this->assertNotEmpty($snapshot['documento_origem']);
         $this->assertSame('SKU-NOTA', $snapshot['documento_origem']['linhas'][0]['produto']['codigo']);
     }
-
 }
