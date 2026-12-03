@@ -77,7 +77,7 @@ class LimiteCreditoPorTaxaTest extends TestCase
 
         // Não existe linha original a 7%: a associação fiscal é recusada já na criação.
         $this->expectException(\DomainException::class);
-        $this->expectExceptionMessage('não pertencem à factura de origem');
+        $this->expectExceptionMessage('identificar uma linha original única');
 
         $this->rascunhoDeCredito($fatura, [$this->linha(500, 7)]);
     }
