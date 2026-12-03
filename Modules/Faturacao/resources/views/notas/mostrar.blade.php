@@ -91,6 +91,107 @@
             </div>
         @endif
 
+        @if ($nota->tipo === 'credito' && $nota->estaEmitido())
+            <section class="mt-8 border-t border-slate-200 pt-6">
+                <h2 class="text-base font-semibold text-slate-900">Conhecimento do adquirente e prova</h2>
+                <p class="mt-1 text-sm text-slate-500">
+                    Regista a resposta electrónica do adquirente ou, separadamente, a prova alternativa aplicável.
+                    Estes eventos são permanentes e não alteram o estado de submissão à AGT.
+                </p>
+
+                @if ($nota->evidenciasAdquirente->isNotEmpty())
+                    <ol class="mt-4 space-y-3">
+                        @foreach ($nota->evidenciasAdquirente as $evento)
+                            <li class="rounded-lg border border-slate-200 p-3 text-sm">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <strong>{{ $evento->tipo_evento === 'conhecimento_eletronico' ? 'Conhecimento electrónico' : 'Prova alternativa' }}</strong>
+                                    <span class="text-xs text-slate-500">{{ $evento->created_at->format('d/m/Y H:i') }}</span>
+                                </div>
+                                @if ($evento->estado_conhecimento)
+                                    <p class="mt-1">Resposta: {{ ['V' => 'Confirmado', 'N' => 'Não confirmado', 'R' => 'Rejeitado'][$evento->estado_conhecimento] ?? $evento->estado_conhecimento }}</p>
+                                @endif
+                                <p class="text-slate-600">Método: {{ $evento->metodo }} · Ocorrido em: {{ $evento->ocorrido_em->format('d/m/Y H:i') }}</p>
+                                @if ($evento->adquirente_nome)
+                                    <p class="text-slate-600">Adquirente: {{ $evento->adquirente_nome }}@if($evento->adquirente_nif) — NIF {{ $evento->adquirente_nif }}@endif</p>
+                                @endif
+                                @if ($evento->referencia_externa)
+                                    <p class="text-slate-600">Referência: {{ $evento->referencia_externa }}</p>
+                                @endif
+                                @if ($evento->observacao)
+                                    <p class="mt-1 whitespace-pre-line text-slate-600">{{ $evento->observacao }}</p>
+                                @endif
+                                @if ($evento->ficheiro_caminho)
+                                    <a class="mt-2 inline-block font-medium text-indigo-600 hover:text-indigo-500"
+                                       href="{{ route('faturacao.notas.evidencias-adquirente.ficheiro', [$nota->id, $evento->id]) }}">
+                                        Consultar anexo privado ({{ number_format($evento->ficheiro_tamanho / 1024, 1, ',', ' ') }} KB)
+                                    </a>
+                                    <p class="text-xs text-slate-400">SHA-256: {{ $evento->ficheiro_sha256 }}</p>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ol>
+                @else
+                    <p class="mt-3 text-sm text-slate-500">Ainda não existem eventos registados.</p>
+                @endif
+
+                <form method="POST" enctype="multipart/form-data"
+                      action="{{ route('faturacao.notas.evidencias-adquirente.store', $nota->id) }}"
+                      class="mt-5 space-y-3 rounded-lg bg-slate-50 p-4">
+                    @csrf
+                    <h3 class="text-sm font-semibold text-slate-800">Adicionar evento</h3>
+                    <div>
+                        <label for="tipo_evento" class="block text-sm font-medium text-slate-700">Tipo de registo</label>
+                        <select id="tipo_evento" name="tipo_evento" required class="mt-1 w-full rounded-md border-slate-300 text-sm">
+                            <option value="conhecimento_eletronico">Conhecimento electrónico do adquirente</option>
+                            <option value="prova_alternativa">Prova alternativa</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="estado_conhecimento" class="block text-sm font-medium text-slate-700">Resposta electrónica (V/N/R; não preencher para prova alternativa)</label>
+                        <select id="estado_conhecimento" name="estado_conhecimento" class="mt-1 w-full rounded-md border-slate-300 text-sm">
+                            <option value="">—</option>
+                            <option value="V">V — Confirmado</option>
+                            <option value="N">N — Não confirmado</option>
+                            <option value="R">R — Rejeitado</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="metodo" class="block text-sm font-medium text-slate-700">Método / meio</label>
+                        <input id="metodo" name="metodo" maxlength="40" required placeholder="Ex.: portal, email, documental" class="mt-1 w-full rounded-md border-slate-300 text-sm">
+                    </div>
+                    <div>
+                        <label for="ocorrido_em" class="block text-sm font-medium text-slate-700">Data e hora do evento</label>
+                        <input id="ocorrido_em" name="ocorrido_em" type="datetime-local" required value="{{ now()->format('Y-m-d\TH:i') }}" class="mt-1 w-full rounded-md border-slate-300 text-sm">
+                    </div>
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div>
+                            <label for="adquirente_nome" class="block text-sm font-medium text-slate-700">Nome do adquirente</label>
+                            <input id="adquirente_nome" name="adquirente_nome" maxlength="180" class="mt-1 w-full rounded-md border-slate-300 text-sm">
+                        </div>
+                        <div>
+                            <label for="adquirente_nif" class="block text-sm font-medium text-slate-700">NIF do adquirente</label>
+                            <input id="adquirente_nif" name="adquirente_nif" maxlength="30" class="mt-1 w-full rounded-md border-slate-300 text-sm">
+                        </div>
+                    </div>
+                    <div>
+                        <label for="referencia_externa" class="block text-sm font-medium text-slate-700">Referência externa</label>
+                        <input id="referencia_externa" name="referencia_externa" maxlength="180" class="mt-1 w-full rounded-md border-slate-300 text-sm">
+                    </div>
+                    <div>
+                        <label for="observacao" class="block text-sm font-medium text-slate-700">Observação / descrição da prova</label>
+                        <textarea id="observacao" name="observacao" rows="2" maxlength="4000" class="mt-1 w-full rounded-md border-slate-300 text-sm"></textarea>
+                    </div>
+                    <div>
+                        <label for="ficheiro" class="block text-sm font-medium text-slate-700">Anexo (PDF, JPG ou PNG; máximo 10 MB)</label>
+                        <input id="ficheiro" name="ficheiro" type="file" accept=".pdf,.jpg,.jpeg,.png" class="mt-1 block w-full text-sm">
+                    </div>
+                    <button type="submit" class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500">
+                        Registar evento permanente
+                    </button>
+                </form>
+            </section>
+        @endif
+
         @if ($nota->estado === 'rascunho')
             <form method="POST" action="{{ route('faturacao.notas.emitir', $nota->id) }}" class="mt-6">
                 @csrf
