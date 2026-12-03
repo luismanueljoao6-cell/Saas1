@@ -135,7 +135,7 @@ class NotaController extends Controller
                 $request->validated('motivo'),
                 $linhas,
                 $faturaId !== null ? (int) $faturaId : null,
-                $tipo === 'credito' ? (string) $request->validated('tipo_correcao') : 'rectificacao',
+                $tipo === 'credito' ? ($request->validated('tipo_correcao') ?: 'rectificacao') : 'rectificacao',
             );
         } catch (\DomainException|\InvalidArgumentException $e) {
             // Regras de negócio: mensagens seguras para o utilizador.
