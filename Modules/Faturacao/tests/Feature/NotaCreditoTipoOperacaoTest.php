@@ -81,6 +81,7 @@ class NotaCreditoTipoOperacaoTest extends TestCase
         $originais = $fatura->linhas()->get();
         $linhas = array_map(function (array $linha) use ($originais): array {
             $original = $originais->first(fn ($item) => $item->descricao === $linha['descricao']);
+
             return [...$linha, 'fatura_linha_id' => $original?->id, 'tipo_ajuste' => 'quantidade'];
         }, $linhas);
 
