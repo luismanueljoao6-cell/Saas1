@@ -116,7 +116,6 @@ class AuditarSnapshotsFiscais
                     'tipo' => $documento->tipoDocumentoFiscal(),
                     'numero' => (string) $documento->numero_documento,
                     'data_emissao' => $documento->data_emissao?->format('Y-m-d'),
-                    'estado' => (string) $documento->estado,
                     'valor' => (string) $documento->valor,
                     'moeda' => (string) $documento->moeda,
                     'meio_pagamento' => $documento->meio_pagamento,
