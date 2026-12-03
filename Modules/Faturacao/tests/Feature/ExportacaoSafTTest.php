@@ -118,5 +118,4 @@ class ExportacaoSafTTest extends TestCase
         $this->assertSame('Produto Original', $snapshotDepois['linhas'][0]['produto']['descricao']);
         $this->assertSame('kg', $snapshotDepois['linhas'][0]['produto']['unidade']);
     }
-
 }
