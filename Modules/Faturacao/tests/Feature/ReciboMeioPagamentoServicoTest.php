@@ -56,7 +56,6 @@ class ReciboMeioPagamentoServicoTest extends TestCase
         $this->assertSame(1, (int) $recibo->numero_sequencial);
     }
 
-
     public function test_snapshot_fiscal_do_recibo_congela_dados_do_emitente_adquirente_e_fatura(): void
     {
         $faturas = app(FaturaService::class);
