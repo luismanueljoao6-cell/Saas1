@@ -156,7 +156,7 @@ class NotaController extends Controller
     public function mostrar(int $nota): View
     {
         return view('faturacao::notas.mostrar', [
-            'nota' => NotaCreditoDebito::with('linhas', 'cliente', 'fatura', 'agtSubmissao', 'evidenciasAdquirente')->findOrFail($nota),
+            'nota' => NotaCreditoDebito::with('linhas', 'cliente', 'fatura', 'agtSubmissao', 'evidenciasAdquirente.registadoPor')->findOrFail($nota),
         ]);
     }
 
