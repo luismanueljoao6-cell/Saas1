@@ -124,6 +124,7 @@ class AuditarSnapshotsFiscais
                 foreach ($snapshot['linhas'] as $indice => $linha) {
                     if (! is_array($linha) || ! is_array($linha['produto'] ?? null)) {
                         $problemas[] = "A linha {$indice} não contém a estrutura de produto.";
+
                         continue;
                     }
                     foreach (['descricao', 'quantidade', 'preco_unitario', 'taxa_iva', 'valor_sem_iva', 'valor_iva', 'valor_total'] as $campo) {
