@@ -60,6 +60,11 @@ class LimiteCreditoPorTaxaTest extends TestCase
 
     protected function rascunhoDeCredito(Fatura $fatura, array $linhas): NotaCreditoDebito
     {
+        $originais = $fatura->linhas()->get();
+        $linhas = array_map(function (array $linha) use ($originais): array {
+            $original = $originais->first(fn ($item) => number_format((float) $item->taxa_iva, 2, '.', '') === number_format((float) $linha['taxa_iva'], 2, '.', ''));
+            return [...$linha, 'fatura_linha_id' => $original?->id, 'tipo_ajuste' => 'quantidade'];
+        }, $linhas);
         return app(NotaCreditoDebitoService::class)->criarRascunho($this->empresa->id, $this->cliente->id, 'credito', 'Devolução', $linhas, $fatura->id);
     }
 
