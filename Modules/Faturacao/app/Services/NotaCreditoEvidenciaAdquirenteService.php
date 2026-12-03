@@ -28,6 +28,13 @@ class NotaCreditoEvidenciaAdquirenteService
             throw new \DomainException('O conhecimento do adquirente só pode ser registado numa nota de crédito emitida.');
         }
 
+        if (
+            ($dados['tipo_evento'] === 'conhecimento_eletronico' && ! in_array($dados['estado_conhecimento'] ?? null, ['V', 'N', 'R'], true))
+            || ($dados['tipo_evento'] === 'prova_alternativa' && ($dados['estado_conhecimento'] ?? null) !== null)
+        ) {
+            throw new \InvalidArgumentException('A resposta V/N/R só se aplica ao conhecimento electrónico; a prova alternativa é registada separadamente.');
+        }
+
         $caminho = null;
 
         try {
