@@ -49,6 +49,16 @@ O projecto adopta o XSD `SAFTAO1.01_01.xsd`, versão **1.01_01** (namespace `urn
 
 O comando devolve erro se faltar o XSD, se falharem as regras fiscais internas ou se o XML não for conforme ao XSD configurado.
 
+## Identificação exacta do XSD adoptado
+
+Para tornar a referência reproduzível, o artefacto de referência é o ficheiro `XSD/SAFTAO1.01_01.xsd` do repositório público `assoft-portugal/SAF-T-AO`, na revisão registada nesta documentação. A publicação de referência identifica o artefacto como `1.01_01.0.008` e publica o seguinte SHA-256:
+
+```text
+8b48b5a834ac91ad49e1d0e73fb843ce938db0b26182a3c020813a7b033389e2  XSD/SAFTAO1.01_01.xsd
+```
+
+O nome configurável `SAF-T-AO.xsd` no servidor é apenas um caminho operacional; não identifica, por si só, a versão do esquema. Antes de considerar uma validação como evidência da referência 1.01_01, é necessário confirmar a versão e o SHA-256 do ficheiro efectivamente carregado. A validação contra um XSD diferente não deve ser apresentada como validação contra esta referência.
+
 ## Namespace
 
 O `xmlns` do ficheiro é, por ordem: `faturacao.saft_namespace` (`FATURACAO_SAFT_NAMESPACE`) ou o `targetNamespace` do XSD configurado, se existir. Sem nenhum dos dois, o ficheiro não leva namespace. A compatibilidade de `elementFormDefault` só fica demonstrada pela validação contra o XSD correcto.
