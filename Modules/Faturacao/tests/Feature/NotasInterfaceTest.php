@@ -324,9 +324,13 @@ class NotasInterfaceTest extends TestCase
         $this->assertSame(hash('sha256', Storage::disk('local')->get($evento->ficheiro_caminho)), $evento->ficheiro_sha256);
         Storage::disk('local')->assertExists($evento->ficheiro_caminho);
 
-        $this->actingAs($this->admin)->get(route('faturacao.notas.evidencias-adquirente.ficheiro', [$nota->id, $evento->id]))
-            ->assertOk()
-            ->assertHeader('cache-control', 'private, no-store');
+        $resposta = $this->actingAs($this->admin)->get(route('faturacao.notas.evidencias-adquirente.ficheiro', [$nota->id, $evento->id]))
+            ->assertOk();
+
+        $cacheControl = strtolower((string) $resposta->headers->get('Cache-Control'));
+        $this->assertStringContainsString('private', $cacheControl);
+        $this->assertStringContainsString('no-store', $cacheControl);
+        $this->assertSame('nosniff', $resposta->headers->get('X-Content-Type-Options'));
     }
 
     public function test_conhecimento_electronico_regista_estado_sem_ser_confundido_com_prova_alternativa(): void
