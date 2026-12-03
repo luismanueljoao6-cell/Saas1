@@ -91,6 +91,19 @@ class SafTPreValidacao
             $erros[] = $erro;
         }
 
+        // A geração só pode usar dados históricos comprovadamente congelados.
+        // Snapshots ausentes/inconsistentes bloqueiam o período; nunca reconstruir pelo cadastro actual.
+        $auditoriaSnapshots = app(AuditarSnapshotsFiscais::class)->auditar($empresa, $inicio, $fim);
+
+        foreach ($auditoriaSnapshots['documentos'] as $documentoAuditado) {
+            if ($documentoAuditado['estado'] === 'completo') {
+                continue;
+            }
+
+            $detalhes = implode(' ', $documentoAuditado['problemas']);
+            $erros[] = "{$documentoAuditado['referencia']}: snapshot fiscal {$documentoAuditado['estado']}; exportação bloqueada. {$detalhes}";
+        }
+
         return array_slice(array_values(array_unique($erros)), 0, self::MAX_ERROS);
     }
 
