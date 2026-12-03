@@ -63,6 +63,19 @@ class NotaDebitoSemIvaTest extends TestCase
         return $s->emitir($s->criarRascunho($e, $c, $this->linha($preco, 14)));
     }
 
+    protected function linhaCredito(Fatura $fatura, string|int $valor): array
+    {
+        return [[
+            'fatura_linha_id' => $fatura->linhas()->firstOrFail()->id,
+            'tipo_ajuste' => 'valor',
+            'valor_ajuste' => $valor,
+            'descricao' => 'Serviço',
+            'quantidade' => 1,
+            'preco_unitario' => $valor,
+            'taxa_iva' => 14,
+        ]];
+    }
+
     public function test_nota_de_debito_com_iva_e_rejeitada(): void
     {
         [$e, $c] = $this->cenario('610000001');
@@ -164,20 +177,27 @@ class NotaDebitoSemIvaTest extends TestCase
         $this->assertSame('140.00', $nota->valor_iva);
     }
 
-    public function test_nota_de_credito_nao_pode_creditar_a_uma_taxa_que_nao_foi_faturada(): void
+    public function test_nota_de_credito_ignora_taxa_enviada_e_herda_a_taxa_original(): void
     {
         [$e, $c] = $this->cenario('610000005');
-        $fatura = $this->faturaEmitida($e, $c, 1000); // 1000 a 14% => total 1140
+        $fatura = $this->faturaEmitida($e, $c, 1000);
         $nc = app(NotaCreditoDebitoService::class);
 
-        // 900 a 0% cabe no total bruto (1140), mas não existe valor faturado a 0%.
-        // (Uma linha isenta tem de trazer o motivo de isenção: M10 é só um código válido da tabela.)
-        $linhaIsenta = [['descricao' => 'Serviço', 'quantidade' => 1, 'preco_unitario' => 900, 'taxa_iva' => 0, 'motivo_isencao' => 'M10']];
-        $rascunho = $nc->criarRascunho($e->id, $c->id, 'credito', 'Taxa errada', $linhaIsenta, $fatura->id);
+        $rascunho = $nc->criarRascunho($e->id, $c->id, 'credito', 'Ajuste', [[
+            'fatura_linha_id' => $fatura->linhas()->firstOrFail()->id,
+            'tipo_ajuste' => 'valor',
+            'valor_ajuste' => '900.00',
+            'descricao' => 'Descrição adulterada',
+            'quantidade' => 1,
+            'preco_unitario' => '900.00',
+            'taxa_iva' => 0,
+            'motivo_isencao' => 'M10',
+        ]], $fatura->id);
 
-        $this->expectException(\DomainException::class);
-        $nc->emitir($rascunho);
+        $this->assertSame('14.00', $rascunho->linhas->first()->taxa_iva);
+        $this->assertNull($rascunho->linhas->first()->motivo_isencao);
     }
+
 
     public function test_notas_de_credito_parciais_acumulam_ate_ao_limite_da_taxa(): void
     {
@@ -185,13 +205,13 @@ class NotaDebitoSemIvaTest extends TestCase
         $fatura = $this->faturaEmitida($e, $c, 1000);
         $nc = app(NotaCreditoDebitoService::class);
 
-        $primeira = $nc->emitir($nc->criarRascunho($e->id, $c->id, 'credito', 'Parcial 1', $this->linha(500, 14), $fatura->id));
+        $primeira = $nc->emitir($nc->criarRascunho($e->id, $c->id, 'credito', 'Parcial 1', $this->linhaCredito($fatura, 500), $fatura->id));
         $segunda = $nc->emitir($nc->criarRascunho($e->id, $c->id, 'credito', 'Parcial 2', $this->linha(500, 14), $fatura->id));
 
         $this->assertSame('emitida', $primeira->estado);
         $this->assertSame('emitida', $segunda->estado);
 
-        $terceira = $nc->criarRascunho($e->id, $c->id, 'credito', 'Excesso', $this->linha(1, 14), $fatura->id);
+        $terceira = $nc->criarRascunho($e->id, $c->id, 'credito', 'Excesso', $this->linhaCredito($fatura, 1), $fatura->id);
 
         $this->expectException(\DomainException::class);
         $nc->emitir($terceira);
