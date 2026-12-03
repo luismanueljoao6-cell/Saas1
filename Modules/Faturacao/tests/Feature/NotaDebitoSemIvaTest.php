@@ -206,7 +206,7 @@ class NotaDebitoSemIvaTest extends TestCase
         $nc = app(NotaCreditoDebitoService::class);
 
         $primeira = $nc->emitir($nc->criarRascunho($e->id, $c->id, 'credito', 'Parcial 1', $this->linhaCredito($fatura, 500), $fatura->id));
-        $segunda = $nc->emitir($nc->criarRascunho($e->id, $c->id, 'credito', 'Parcial 2', $this->linha(500, 14), $fatura->id));
+        $segunda = $nc->emitir($nc->criarRascunho($e->id, $c->id, 'credito', 'Parcial 2', $this->linhaCredito($fatura, 500), $fatura->id));
 
         $this->assertSame('emitida', $primeira->estado);
         $this->assertSame('emitida', $segunda->estado);
