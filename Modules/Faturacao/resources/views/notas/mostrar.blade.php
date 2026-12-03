@@ -106,6 +106,7 @@
                                 <div class="flex flex-wrap items-center justify-between gap-2">
                                     <strong>{{ $evento->tipo_evento === 'conhecimento_eletronico' ? 'Conhecimento electrónico' : 'Prova alternativa' }}</strong>
                                     <span class="text-xs text-slate-500">{{ $evento->created_at->format('d/m/Y H:i') }}</span>
+                                <p class="mt-1 text-xs text-slate-500">Registado por: {{ $evento->registadoPor?->name ?? 'Utilizador #'.$evento->registado_por }}</p>
                                 </div>
                                 @if ($evento->estado_conhecimento)
                                     <p class="mt-1">Resposta: {{ ['V' => 'Confirmado', 'N' => 'Não confirmado', 'R' => 'Rejeitado'][$evento->estado_conhecimento] ?? $evento->estado_conhecimento }}</p>
