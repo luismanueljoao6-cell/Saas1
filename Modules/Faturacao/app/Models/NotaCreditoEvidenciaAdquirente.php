@@ -4,6 +4,7 @@ namespace Modules\Faturacao\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Modules\Core\Models\User;
 use Modules\Core\Traits\BelongsToTenant;
 
 class NotaCreditoEvidenciaAdquirente extends Model
@@ -37,6 +38,11 @@ class NotaCreditoEvidenciaAdquirente extends Model
             'ocorrido_em' => 'datetime',
             'ficheiro_tamanho' => 'integer',
         ];
+    }
+
+    public function registadoPor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'registado_por');
     }
 
     public function nota(): BelongsTo
