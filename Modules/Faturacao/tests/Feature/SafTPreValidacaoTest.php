@@ -305,6 +305,36 @@ class SafTPreValidacaoTest extends TestCase
         $this->assertSame([], $this->servico()->validar($this->empresa, now()->startOfYear(), now()->endOfYear()));
     }
 
+    public function test_pre_validacao_bloqueia_documento_legado_sem_snapshot_fiscal(): void
+    {
+        $fatura = $this->emitir('Documento legado sem snapshot');
+
+        DB::table('faturas')
+            ->where('id', $fatura->id)
+            ->update(['snapshot_fiscal' => null]);
+
+        $erros = $this->servico()->validar($this->empresa, now()->startOfYear(), now()->endOfYear());
+
+        $this->assertStringContainsString('snapshot fiscal ausente', strtolower(implode(' ', $erros)));
+        $this->assertStringContainsString('exportação bloqueada', strtolower(implode(' ', $erros)));
+    }
+
+    public function test_pre_validacao_bloqueia_snapshot_fiscal_inconsistente(): void
+    {
+        $fatura = $this->emitir('Documento com snapshot incompleto');
+        $snapshot = $fatura->snapshot_fiscal;
+        unset($snapshot['adquirente']['morada']);
+
+        DB::table('faturas')
+            ->where('id', $fatura->id)
+            ->update(['snapshot_fiscal' => json_encode($snapshot, JSON_UNESCAPED_UNICODE)]);
+
+        $erros = $this->servico()->validar($this->empresa, now()->startOfYear(), now()->endOfYear());
+
+        $this->assertStringContainsString('snapshot fiscal inconsistente', strtolower(implode(' ', $erros)));
+        $this->assertStringContainsString('adquirente não contém o campo morada', strtolower(implode(' ', $erros)));
+    }
+
     public function test_fatura_de_adiantamento_sai_no_saft_com_o_seu_tipo(): void
     {
         $this->emitir('Venda normal');
