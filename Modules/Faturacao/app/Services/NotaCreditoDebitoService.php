@@ -240,7 +240,7 @@ class NotaCreditoDebitoService
     /**
      * Reconstrói os campos fiscais da NC a partir das linhas imutáveis da factura.
      *
-     * @param array<int, array<string, mixed>> $linhas
+     * @param  array<int, array<string, mixed>>  $linhas
      * @return array<int, array<string, mixed>>
      */
     protected function reconstruirLinhasCreditoDaOrigem(Fatura $origem, array $linhas): array
