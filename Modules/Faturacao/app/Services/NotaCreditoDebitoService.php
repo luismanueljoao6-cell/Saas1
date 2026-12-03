@@ -2,7 +2,6 @@
 
 namespace Modules\Faturacao\Services;
 
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Faturacao\Models\Cliente;
