@@ -1,9 +1,10 @@
 <?php
 
-namespace Modules\Faturacao\Tests\Unit;
+namespace Modules\\Faturacao\\Tests\\Unit;
 
-use Modules\Faturacao\Services\AuditarSnapshotsFiscais;
-use Tests\TestCase;
+use Modules\\Faturacao\\Models\\Recibo;
+use Modules\\Faturacao\\Services\\AuditarSnapshotsFiscais;
+use Tests\\TestCase;
 
 class AuditarSnapshotsFiscaisTest extends TestCase
 {
@@ -16,7 +17,8 @@ class AuditarSnapshotsFiscaisTest extends TestCase
             'linhas' => [[
                 'produto' => ['id' => 4, 'codigo' => 'P-1', 'descricao' => 'Serviço', 'unidade' => 'un'],
                 'descricao' => 'Serviço', 'quantidade' => '1', 'preco_unitario' => '100.00',
-                'taxa_iva' => '14.00', 'valor_sem_iva' => '100.00', 'valor_iva' => '14.00', 'valor_total' => '114.00',
+                'preco_unitario_base' => '100.00', 'taxa_iva' => '14.00', 'valor_sem_iva' => '100.00',
+                'valor_iva' => '14.00', 'valor_total' => '114.00', 'operation_type' => null, 'motivo_isencao' => null,
             ]],
         ];
 
@@ -52,6 +54,56 @@ class AuditarSnapshotsFiscaisTest extends TestCase
         ];
 
         $this->assertSame([], app(AuditarSnapshotsFiscais::class)->validarSnapshot($snapshot, 'recibo', 7, 11));
+    }
+
+    public function test_detecta_divergencias_dos_campos_do_recibo(): void
+    {
+        $recibo = new Recibo;
+        $recibo->tipo_documento = 'RC';
+        $recibo->numero_documento = 'RC 2026/2';
+        $recibo->data_emissao = '2026-12-04';
+        $recibo->estado = 'anulado';
+        $recibo->valor = '75.00';
+        $recibo->moeda = 'AOA';
+        $recibo->meio_pagamento = 'transferencia';
+
+        $snapshot = [
+            'versao' => 1,
+            'emitente' => ['empresa_id' => 7],
+            'adquirente' => ['cliente_id' => 11, 'nome' => 'Cliente', 'nif' => null, 'morada' => null],
+            'documento' => [
+                'tipo' => 'RC', 'numero' => 'RC 2026/1', 'data_emissao' => '2026-12-03',
+                'estado' => 'emitido', 'valor' => '50.00', 'moeda' => 'AOA', 'meio_pagamento' => 'dinheiro',
+            ],
+        ];
+
+        $erros = app(AuditarSnapshotsFiscais::class)->validarSnapshot($snapshot, 'recibo', 7, 11, $recibo);
+
+        $this->assertCount(6, $erros);
+        $this->assertStringContainsString('numero', $erros[0]);
+        $this->assertStringContainsString('data_emissao', $erros[1]);
+        $this->assertStringContainsString('estado', $erros[2]);
+        $this->assertStringContainsString('valor', $erros[3]);
+        $this->assertStringContainsString('meio_pagamento', $erros[4]);
+    }
+
+    public function test_detecta_campos_ausentes_na_estrutura_historica_da_linha(): void
+    {
+        $snapshot = [
+            'versao' => 3,
+            'emitente' => ['empresa_id' => 7],
+            'adquirente' => ['cliente_id' => 11, 'nome' => 'Cliente', 'nif' => null, 'morada' => null],
+            'linhas' => [[
+                'produto' => ['id' => null, 'codigo' => null],
+                'descricao' => 'Serviço',
+            ]],
+        ];
+
+        $erros = app(AuditarSnapshotsFiscais::class)->validarSnapshot($snapshot, 'factura', 7, 11);
+
+        $this->assertContains('A estrutura de produto da linha 0 não contém descricao.', $erros);
+        $this->assertContains('A linha 0 não contém quantidade.', $erros);
+        $this->assertContains('A linha 0 não contém operation_type.', $erros);
     }
 
     public function test_nao_tenta_reconstruir_snapshot_ausente(): void
