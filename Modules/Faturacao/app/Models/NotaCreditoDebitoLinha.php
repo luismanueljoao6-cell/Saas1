@@ -12,6 +12,8 @@ class NotaCreditoDebitoLinha extends Model
 
     protected $fillable = [
         'nota_credito_debito_id',
+        'fatura_linha_id',
+        'tipo_ajuste',
         'descricao',
         'quantidade',
         'preco_unitario',
@@ -36,6 +38,11 @@ class NotaCreditoDebitoLinha extends Model
             'valor_iva' => 'decimal:2',
             'valor_total' => 'decimal:2',
         ];
+    }
+
+    public function linhaFatura(): BelongsTo
+    {
+        return $this->belongsTo(FaturaLinha::class, 'fatura_linha_id');
     }
 
     public function notaCreditoDebito(): BelongsTo
