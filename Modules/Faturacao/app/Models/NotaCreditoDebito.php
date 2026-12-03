@@ -78,9 +78,9 @@ class NotaCreditoDebito extends Model implements DocumentoFiscalInterface
     }
 
     /**
-     * Art. 8.º n.º 5 do Regime Jurídico das Facturas (DP 71/25): a nota de crédito tem de conter a
-     * expressão «anulação» ou «rectificação». É anulação quando credita o total da fatura de
-     * origem; qualquer crédito inferior é rectificação. Nas notas de débito não se aplica.
+     * Art. 8.º n.º 5 do Regime Jurídico das Facturas (DP 71/25): a nota de crédito contém
+     * a intenção fiscal explícita. A comparação pelo total mantém-se apenas na leitura de
+     * documentos legados, que ainda não guardavam esse campo.
      */
     public function expressaoFiscal(): ?string
     {
