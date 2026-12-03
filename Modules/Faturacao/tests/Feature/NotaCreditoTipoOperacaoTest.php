@@ -78,6 +78,12 @@ class NotaCreditoTipoOperacaoTest extends TestCase
     /** @param  array<int, array<string, mixed>>  $linhas */
     protected function rascunhoDeCredito(Fatura $fatura, array $linhas): NotaCreditoDebito
     {
+        $originais = $fatura->linhas()->get();
+        $linhas = array_map(function (array $linha) use ($originais): array {
+            $original = $originais->first(fn ($item) => $item->descricao === $linha['descricao']);
+            return [...$linha, 'fatura_linha_id' => $original?->id, 'tipo_ajuste' => 'quantidade'];
+        }, $linhas);
+
         return app(NotaCreditoDebitoService::class)->criarRascunho($this->empresa->id, $this->cliente->id, 'credito', 'Devolução', $linhas, $fatura->id);
     }
 
@@ -91,18 +97,17 @@ class NotaCreditoTipoOperacaoTest extends TestCase
         $this->assertSame(['TB', 'SG'], $rascunho->linhas->pluck('operation_type')->all());
     }
 
-    public function test_tipo_explicito_da_nota_nao_e_substituido(): void
+    public function test_tipo_explicito_enviado_pelo_cliente_e_ignorado(): void
     {
         $rascunho = $this->rascunhoDeCredito($this->faturaMista(), [$this->linha('Material B', 200, 'SG')]);
 
-        $this->assertSame(['SG'], $rascunho->linhas->pluck('operation_type')->all());
+        $this->assertSame(['TB'], $rascunho->linhas->pluck('operation_type')->all());
     }
 
     public function test_sem_correspondencia_e_com_origem_mista_fica_por_preencher(): void
     {
-        $rascunho = $this->rascunhoDeCredito($this->faturaMista(), [$this->linha('Outro', 100)]);
-
-        $this->assertSame([null], $rascunho->linhas->pluck('operation_type')->all());
+        $this->expectException(\\DomainException::class);
+        $this->rascunhoDeCredito($this->faturaMista(), [$this->linha('Outro', 100)]);
     }
 
     public function test_sem_correspondencia_usa_o_tipo_unico_da_fatura(): void
@@ -112,9 +117,8 @@ class NotaCreditoTipoOperacaoTest extends TestCase
             $this->linha('Material B', 500, 'TB'),
         ]);
 
-        $rascunho = $this->rascunhoDeCredito($fatura, [$this->linha('Outro', 100)]);
-
-        $this->assertSame(['TB'], $rascunho->linhas->pluck('operation_type')->all());
+        $this->expectException(\\DomainException::class);
+        $this->rascunhoDeCredito($fatura, [$this->linha('Outro', 100)]);
     }
 
     public function test_rascunho_antigo_sem_tipo_herda_ao_emitir(): void
