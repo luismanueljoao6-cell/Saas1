@@ -37,6 +37,7 @@ final class SnapshotFiscalDocumento
         }
 
         $faturaSnapshot = $fatura?->snapshot_fiscal;
+        $faturacao = ConfiguracaoFiscalEmpresa::obter((int) $empresa->id);
 
         return [
             'versao' => 1,
@@ -57,6 +58,13 @@ final class SnapshotFiscalDocumento
                 'nif' => $cliente->nif,
                 'pais' => $cliente->pais,
                 'morada' => $cliente->morada,
+            ],
+            'configuracao_fiscal' => [
+                'regime_iva' => $faturacao['regime_iva'],
+                'taxa_iva_padrao' => $faturacao['taxa_iva_padrao'],
+                'motivos_isencao_ativos' => $faturacao['motivos_isencao_ativos'],
+                'taxas_iva_permitidas' => array_values((array) config('faturacao.taxas_iva_permitidas', [])),
+                'motivos_isencao_confirmados' => (bool) config('faturacao.motivos_isencao_confirmados', false),
             ],
             'documento' => [
                 'tipo' => $recibo->tipoDocumentoFiscal(),
