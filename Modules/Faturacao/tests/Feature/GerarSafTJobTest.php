@@ -101,6 +101,25 @@ class GerarSafTJobTest extends TestCase
         $this->assertNotEmpty(Storage::disk('local')->files("faturacao/saft/{$empresa->id}/rejeitados"));
     }
 
+    public function test_em_producao_xsd_diferente_da_referencia_nao_publica(): void
+    {
+        $this->app['env'] = 'production';
+        config([
+            'faturacao.saft_numero_certificado' => '12345',
+            'faturacao.saft_xsd_path' => $this->xsd('AuditFile', 'xs:anyType'),
+        ]);
+        $empresa = $this->empresa();
+
+        try {
+            $this->executar($empresa);
+            $this->fail('O job devia recusar um XSD que não corresponde à referência 1.01_01.');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString('XSD 1.01_01', $e->getMessage());
+        }
+
+        Storage::disk('local')->assertMissing($this->principal($empresa));
+    }
+
     public function test_em_producao_sem_xsd_nao_publica(): void
     {
         $this->app['env'] = 'production';
