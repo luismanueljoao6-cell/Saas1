@@ -166,20 +166,23 @@ class NotasInterfaceTest extends TestCase
         $this->assertSame('rascunho', $nota->fresh()->estado);
     }
 
-    public function test_erro_de_regra_volta_ao_formulario_com_a_mensagem_e_as_linhas(): void
+    public function test_dados_fiscais_enviados_na_nota_sao_reconstruidos_da_origem(): void
     {
         $fatura = $this->faturaEmitida();
-        $volta = route('faturacao.notas.criar', ['tipo' => 'credito', 'fatura' => $fatura->id]);
+        $pedido = $this->pedidoCredito($fatura, [
+            'descricao' => 'Descrição adulterada',
+            'preco_unitario' => '1.00',
+            'taxa_iva' => 0,
+        ]);
 
-        // Linha a 0% sem motivo de isenção: regra de negócio, não de formato.
-        $resposta = $this->actingAs($this->admin)->from($volta)
-            ->post(route('faturacao.notas.guardar'), $this->pedidoCredito($fatura, ['descricao' => 'Linha-a-reter-XYZ', 'taxa_iva' => 0]));
+        $this->actingAs($this->admin)->post(route('faturacao.notas.guardar'), $pedido)
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
 
-        $resposta->assertRedirect($volta)->assertSessionHasErrors(['nota']);
-        $this->assertStringContainsString('exige o motivo de isenção', session('errors')->first('nota'));
-        $this->assertSame(0, NotaCreditoDebito::withoutGlobalScopes()->count());
-
-        $this->actingAs($this->admin)->get($volta)->assertOk()->assertSee('Linha-a-reter-XYZ');
+        $nota = NotaCreditoDebito::withoutGlobalScopes()->with('linhas')->firstOrFail();
+        $this->assertSame('Serviço Alfa', $nota->linhas->first()->descricao);
+        $this->assertSame('500.00', $nota->linhas->first()->preco_unitario);
+        $this->assertSame('14.00', $nota->linhas->first()->taxa_iva);
     }
 
     public function test_validacao_de_formato_motivo_curto(): void
