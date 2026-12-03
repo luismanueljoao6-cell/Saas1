@@ -198,7 +198,6 @@ class NotaDebitoSemIvaTest extends TestCase
         $this->assertNull($rascunho->linhas->first()->motivo_isencao);
     }
 
-
     public function test_notas_de_credito_parciais_acumulam_ate_ao_limite_da_taxa(): void
     {
         [$e, $c] = $this->cenario('610000006');
