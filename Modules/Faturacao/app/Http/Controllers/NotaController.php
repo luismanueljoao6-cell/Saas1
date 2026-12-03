@@ -19,6 +19,7 @@ use Modules\Faturacao\Models\NotaCreditoEvidenciaAdquirente;
 use Modules\Faturacao\Services\NotaCreditoDebitoService;
 use Modules\Faturacao\Services\NotaCreditoEvidenciaAdquirenteService;
 use Modules\Faturacao\Support\ConfiguracaoFiscalEmpresa;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 /**
@@ -208,7 +209,7 @@ class NotaController extends Controller
             ->with('sucesso', 'Evento do adquirente registado. O registo é permanente.');
     }
 
-    public function descarregarEvidenciaAdquirente(int $nota, int $evidencia): Response|\Symfony\Component\HttpFoundation\StreamedResponse
+    public function descarregarEvidenciaAdquirente(int $nota, int $evidencia): Response|StreamedResponse
     {
         $modelo = NotaCreditoDebito::findOrFail($nota);
         $evento = NotaCreditoEvidenciaAdquirente::query()
