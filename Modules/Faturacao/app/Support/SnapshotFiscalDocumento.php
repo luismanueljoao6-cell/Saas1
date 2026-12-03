@@ -24,6 +24,8 @@ final class SnapshotFiscalDocumento
             $motivo = $codigo !== '' ? ($catalogo[$codigo] ?? null) : null;
 
             return [
+                'fatura_linha_id' => $linha->fatura_linha_id ?? null,
+                'tipo_ajuste' => $linha->tipo_ajuste ?? null,
                 'descricao' => (string) $linha->descricao,
                 'quantidade' => (string) $linha->quantidade,
                 'preco_unitario' => (string) $linha->preco_unitario,
@@ -52,7 +54,8 @@ final class SnapshotFiscalDocumento
         }
 
         return [
-            'versao' => 1,
+            'versao' => 2,
+            'tipo_correcao' => $documento instanceof NotaCreditoDebito ? $documento->tipo_correcao : null,
             'capturado_em' => now()->toIso8601String(),
             'emitente' => [
                 'empresa_id' => (int) $empresa->id,
