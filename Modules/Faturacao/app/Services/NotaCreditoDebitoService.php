@@ -143,6 +143,9 @@ class NotaCreditoDebitoService
 
         if ($debitoSemIva) {
             foreach (array_values($linhas) as $indice => $dadosLinha) {
+                if (! array_key_exists('taxa_iva', $dadosLinha)) {
+                    throw new \\InvalidArgumentException('A taxa de IVA é obrigatória para esta nota de débito.');
+                }
                 if (Dinheiro::centimos($dadosLinha['taxa_iva']) !== 0) {
                     throw new \DomainException('Linha '.($indice + 1).': uma nota de débito não liquida IVA; a taxa tem de ser 0.');
                 }
@@ -266,7 +269,7 @@ class NotaCreditoDebitoService
 
             if ($tipoAjuste === 'quantidade') {
                 $quantidade = $dados['quantidade'] ?? null;
-                if (! is_numeric($quantidade) || (float) $quantidade <= 0 || (float) $quantidade > (float) $original->quantidade) {
+                if (! is_numeric($quantidade) || (float) $quantidade <= 0) {
                     throw new \DomainException('A quantidade creditada tem de ser positiva e não pode exceder a quantidade original.');
                 }
                 $preco = $original->preco_unitario;
@@ -285,7 +288,7 @@ class NotaCreditoDebitoService
                 'descricao' => $original->descricao,
                 'quantidade' => $quantidade,
                 'preco_unitario' => $preco,
-                'preco_unitario_base' => $original->preco_unitario_base ?? $original->preco_unitario,
+                'preco_unitario_base' => $tipoAjuste === 'valor' ? $preco : ($original->preco_unitario_base ?? $original->preco_unitario),
                 'taxa_iva' => $original->taxa_iva,
                 'operation_type' => $original->operation_type,
                 'motivo_isencao' => $original->motivo_isencao,
