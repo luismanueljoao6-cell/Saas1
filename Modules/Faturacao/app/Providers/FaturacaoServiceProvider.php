@@ -4,6 +4,7 @@ namespace Modules\Faturacao\Providers;
 
 use Illuminate\Support\ServiceProvider;
 use Modules\Core\Services\MenuRegistry;
+use Modules\Faturacao\Console\AuditarSnapshotsFiscaisCommand;
 use Modules\Faturacao\Console\ValidarSafTCommand;
 use Modules\Faturacao\Console\VerificarChavesCommand;
 use Modules\Faturacao\Contracts\FaturacaoGateway;
