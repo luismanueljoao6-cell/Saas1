@@ -65,6 +65,8 @@ class NotaCreditoDebitoService
         $this->garantirAdiantamentoSemAbatimentos($fatura);
 
         $linhas = $fatura->linhas()->get()->map(fn ($linha) => [
+            'fatura_linha_id' => $linha->id,
+            'tipo_ajuste' => 'quantidade',
             'descricao' => $linha->descricao,
             'quantidade' => $linha->quantidade,
             'preco_unitario' => $linha->preco_unitario,
@@ -171,9 +173,11 @@ class NotaCreditoDebitoService
             if ((int) $origem->cliente_id !== $clienteId) {
                 throw new \DomainException('O cliente da nota tem de ser o da fatura de origem.');
             }
-        }
 
-        $linhas = $this->herdarTiposOperacao($tipo, $empresaId, $faturaId, $linhas);
+            if ($tipo === 'credito') {
+                $linhas = $this->reconstruirLinhasCreditoDaOrigem($origem, $linhas);
+            }
+        }
 
         return DB::transaction(function () use ($empresaId, $clienteId, $tipo, $motivo, $linhas, $faturaId, $debitoSemIva) {
             $tipoDocumento = $tipo === 'debito' ? 'ND' : 'NC';
@@ -183,6 +187,7 @@ class NotaCreditoDebitoService
                 'cliente_id' => $clienteId,
                 'fatura_id' => $faturaId,
                 'tipo' => $tipo,
+                'tipo_correcao' => $tipo === 'credito' ? 'rectificacao' : null,
                 'motivo' => $motivo,
                 'serie_id' => $this->numeracaoService->obterOuCriarSerie($empresaId, $tipoDocumento)->id,
                 'estado' => 'rascunho',
@@ -192,6 +197,8 @@ class NotaCreditoDebitoService
             foreach (array_values($linhas) as $indice => $dadosLinha) {
                 (new NotaCreditoDebitoLinha([
                     'nota_credito_debito_id' => $nota->id,
+                    'fatura_linha_id' => $dadosLinha['fatura_linha_id'] ?? null,
+                    'tipo_ajuste' => $dadosLinha['tipo_ajuste'] ?? null,
                     'descricao' => $dadosLinha['descricao'],
                     'quantidade' => $dadosLinha['quantidade'],
                     'preco_unitario' => $dadosLinha['preco_unitario'],
@@ -207,6 +214,63 @@ class NotaCreditoDebitoService
 
             return $nota->fresh('linhas');
         });
+    }
+
+    /**
+     * Reconstrói os campos fiscais da NC a partir das linhas imutáveis da factura.
+     *
+     * @param array<int, array<string, mixed>> $linhas
+     * @return array<int, array<string, mixed>>
+     */
+    protected function reconstruirLinhasCreditoDaOrigem(Fatura $origem, array $linhas): array
+    {
+        $ids = array_map(fn (array $linha) => (int) ($linha['fatura_linha_id'] ?? 0), $linhas);
+
+        if (in_array(0, $ids, true) || count($ids) !== count(array_unique($ids))) {
+            throw new \DomainException('Cada linha da nota de crédito tem de identificar uma linha original única, sem repetições.');
+        }
+
+        $originais = $origem->linhas()->whereIn('id', $ids)->get()->keyBy('id');
+
+        if ($originais->count() !== count($ids)) {
+            throw new \DomainException('Uma ou mais linhas não pertencem à factura de origem.');
+        }
+
+        return array_values(array_map(function (array $dados) use ($originais): array {
+            $original = $originais->get((int) $dados['fatura_linha_id']);
+            $tipoAjuste = $dados['tipo_ajuste'] ?? 'quantidade';
+
+            if (! in_array($tipoAjuste, ['quantidade', 'valor'], true)) {
+                throw new \DomainException('Tipo de ajuste inválido na linha da nota de crédito.');
+            }
+
+            if ($tipoAjuste === 'quantidade') {
+                $quantidade = $dados['quantidade'] ?? null;
+                if (! is_numeric($quantidade) || (float) $quantidade <= 0 || (float) $quantidade > (float) $original->quantidade) {
+                    throw new \DomainException('A quantidade creditada tem de ser positiva e não pode exceder a quantidade original.');
+                }
+                $preco = $original->preco_unitario;
+            } else {
+                $valor = $dados['valor_ajuste'] ?? null;
+                if (! is_numeric($valor) || Dinheiro::centimos($valor) <= 0) {
+                    throw new \DomainException('O valor do ajuste tem de ser positivo.');
+                }
+                $quantidade = '1';
+                $preco = $valor;
+            }
+
+            return [
+                'fatura_linha_id' => $original->id,
+                'tipo_ajuste' => $tipoAjuste,
+                'descricao' => $original->descricao,
+                'quantidade' => $quantidade,
+                'preco_unitario' => $preco,
+                'preco_unitario_base' => $original->preco_unitario_base ?? $original->preco_unitario,
+                'taxa_iva' => $original->taxa_iva,
+                'operation_type' => $original->operation_type,
+                'motivo_isencao' => $original->motivo_isencao,
+            ];
+        }, $linhas));
     }
 
     /**
