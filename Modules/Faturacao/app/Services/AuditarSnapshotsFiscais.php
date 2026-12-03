@@ -111,11 +111,22 @@ class AuditarSnapshotsFiscais
                 }
             }
 
-            if ($documento && (string) ($dadosDocumento['numero'] ?? '') !== (string) $documento->numero_documento) {
-                $problemas[] = 'O número do recibo no snapshot difere do documento persistido.';
-            }
-            if ($documento && (string) ($dadosDocumento['valor'] ?? '') !== (string) $documento->valor) {
-                $problemas[] = 'O valor do recibo no snapshot difere do documento persistido.';
+            if ($documento instanceof Recibo) {
+                $valoresAtuais = [
+                    'tipo' => $documento->tipoDocumentoFiscal(),
+                    'numero' => (string) $documento->numero_documento,
+                    'data_emissao' => $documento->data_emissao?->format('Y-m-d'),
+                    'valor' => (string) $documento->valor,
+                    'moeda' => (string) $documento->moeda,
+                    'meio_pagamento' => $documento->meio_pagamento,
+                ];
+
+                foreach ($valoresAtuais as $campo => $valorActual) {
+                    if (array_key_exists($campo, $dadosDocumento)
+                        && (string) ($dadosDocumento[$campo] ?? '') !== (string) ($valorActual ?? '')) {
+                        $problemas[] = "O campo {$campo} do snapshot do recibo difere do documento persistido.";
+                    }
+                }
             }
         } else {
             if (! is_array($snapshot['linhas'] ?? null)) {
@@ -127,7 +138,14 @@ class AuditarSnapshotsFiscais
 
                         continue;
                     }
-                    foreach (['descricao', 'quantidade', 'preco_unitario', 'taxa_iva', 'valor_sem_iva', 'valor_iva', 'valor_total'] as $campo) {
+
+                    foreach (['id', 'codigo', 'descricao', 'unidade'] as $campo) {
+                        if (! array_key_exists($campo, $linha['produto'])) {
+                            $problemas[] = "A estrutura de produto da linha {$indice} não contém {$campo}.";
+                        }
+                    }
+
+                    foreach (['descricao', 'quantidade', 'preco_unitario', 'preco_unitario_base', 'taxa_iva', 'valor_sem_iva', 'valor_iva', 'valor_total', 'operation_type', 'motivo_isencao'] as $campo) {
                         if (! array_key_exists($campo, $linha)) {
                             $problemas[] = "A linha {$indice} não contém {$campo}.";
                         }
