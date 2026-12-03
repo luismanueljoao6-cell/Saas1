@@ -106,7 +106,7 @@ class NotaCreditoTipoOperacaoTest extends TestCase
 
     public function test_sem_correspondencia_e_com_origem_mista_fica_por_preencher(): void
     {
-        $this->expectException(\\DomainException::class);
+        $this->expectException(\DomainException::class);
         $this->rascunhoDeCredito($this->faturaMista(), [$this->linha('Outro', 100)]);
     }
 
@@ -117,7 +117,7 @@ class NotaCreditoTipoOperacaoTest extends TestCase
             $this->linha('Material B', 500, 'TB'),
         ]);
 
-        $this->expectException(\\DomainException::class);
+        $this->expectException(\DomainException::class);
         $this->rascunhoDeCredito($fatura, [$this->linha('Outro', 100)]);
     }
 
