@@ -6,6 +6,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Core\Models\Empresa;
 use Modules\Core\Services\TenantManager;
 use Modules\Faturacao\Models\Cliente;
+use Modules\Faturacao\Models\Produto;
 use Modules\Faturacao\Services\FaturaService;
 use Modules\Faturacao\Services\SafTExportService;
 use Tests\TestCase;
@@ -67,4 +68,55 @@ class ExportacaoSafTTest extends TestCase
         $this->assertStringContainsString('<NumberOfEntries>1</NumberOfEntries>', $xml);
         $this->assertStringContainsString($empresa->nif, $xml);
     }
+
+    public function test_snapshot_fiscal_preserva_adquirente_e_produto_apos_alteracao_do_cadastro(): void
+    {
+        $empresa = Empresa::create(['nome_comercial' => 'Empresa Snapshot', 'nif' => '400000002']);
+        $cliente = Cliente::create([
+            'empresa_id' => $empresa->id,
+            'nome' => 'Adquirente Original',
+            'nif' => '500000001',
+            'pais' => 'AO',
+            'morada' => 'Rua Original',
+        ]);
+        $produto = Produto::create([
+            'empresa_id' => $empresa->id,
+            'codigo' => 'SKU-ORIGINAL',
+            'nome' => 'Produto Original',
+            'unidade' => 'kg',
+            'preco_unitario' => '12.50',
+            'taxa_iva' => 14,
+        ]);
+
+        $faturas = app(FaturaService::class);
+        $fatura = $faturas->emitir($faturas->criarRascunho($empresa, $cliente, [
+            [
+                'produto_id' => $produto->id,
+                'descricao' => 'Linha fiscal original',
+                'quantidade' => '2.000',
+                'preco_unitario' => '12.50',
+                'taxa_iva' => 14,
+            ],
+        ]));
+
+        $snapshot = $fatura->fresh()->snapshot_fiscal;
+        $this->assertSame('Adquirente Original', $snapshot['adquirente']['nome']);
+        $this->assertSame('500000001', $snapshot['adquirente']['nif']);
+        $this->assertSame('Rua Original', $snapshot['adquirente']['morada']);
+        $this->assertSame('SKU-ORIGINAL', $snapshot['linhas'][0]['produto']['codigo']);
+        $this->assertSame('Produto Original', $snapshot['linhas'][0]['produto']['descricao']);
+        $this->assertSame('kg', $snapshot['linhas'][0]['produto']['unidade']);
+
+        $cliente->update(['nome' => 'Adquirente Alterado', 'nif' => '500000099', 'morada' => 'Rua Nova']);
+        $produto->update(['codigo' => 'SKU-NOVO', 'nome' => 'Produto Alterado', 'unidade' => 'un']);
+
+        $snapshotDepois = $fatura->fresh()->snapshot_fiscal;
+        $this->assertSame('Adquirente Original', $snapshotDepois['adquirente']['nome']);
+        $this->assertSame('500000001', $snapshotDepois['adquirente']['nif']);
+        $this->assertSame('Rua Original', $snapshotDepois['adquirente']['morada']);
+        $this->assertSame('SKU-ORIGINAL', $snapshotDepois['linhas'][0]['produto']['codigo']);
+        $this->assertSame('Produto Original', $snapshotDepois['linhas'][0]['produto']['descricao']);
+        $this->assertSame('kg', $snapshotDepois['linhas'][0]['produto']['unidade']);
+    }
+
 }
