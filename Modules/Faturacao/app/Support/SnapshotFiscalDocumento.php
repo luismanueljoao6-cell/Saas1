@@ -3,8 +3,10 @@
 namespace Modules\Faturacao\Support;
 
 use Modules\Core\Models\Empresa;
+use Modules\Faturacao\Models\Cliente;
 use Modules\Faturacao\Models\Fatura;
 use Modules\Faturacao\Models\NotaCreditoDebito;
+use Modules\Faturacao\Models\Produto;
 
 /**
  * Congela os dados fiscais operacionais usados no momento de emissão.
@@ -15,17 +17,37 @@ final class SnapshotFiscalDocumento
     public static function capturar(Fatura|NotaCreditoDebito $documento): array
     {
         $empresa = Empresa::withoutGlobalScopes()->findOrFail($documento->empresa_id);
+        $cliente = Cliente::withTrashed()->withoutGlobalScopes()
+            ->where('empresa_id', $documento->empresa_id)
+            ->findOrFail($documento->cliente_id);
         $faturacao = ConfiguracaoFiscalEmpresa::obter((int) $empresa->id);
         $linhas = $documento->linhas()->get();
         $catalogo = (array) config('faturacao.motivos_isencao', []);
 
-        $snapshotLinhas = $linhas->map(function ($linha) use ($catalogo): array {
+        $snapshotLinhas = $linhas->map(function ($linha) use ($documento, $catalogo): array {
+            $linhaOriginal = $documento instanceof NotaCreditoDebito
+                ? $linha->linhaFatura
+                : $linha;
+            $produtoId = $linhaOriginal?->produto_id;
+            $produto = $produtoId
+                ? Produto::withTrashed()
+                    ->withoutGlobalScopes()
+                    ->where('empresa_id', $documento->empresa_id)
+                    ->find($produtoId)
+                : null;
             $codigo = strtoupper(trim((string) $linha->motivo_isencao));
             $motivo = $codigo !== '' ? ($catalogo[$codigo] ?? null) : null;
 
             return [
+                'linha_id' => $linhaOriginal?->id,
                 'fatura_linha_id' => $linha->fatura_linha_id ?? null,
                 'tipo_ajuste' => $linha->tipo_ajuste ?? null,
+                'produto' => [
+                    'id' => $produto?->id,
+                    'codigo' => $produto?->codigo,
+                    'descricao' => $produto?->nome ?? (string) $linha->descricao,
+                    'unidade' => $produto?->unidade,
+                ],
                 'descricao' => (string) $linha->descricao,
                 'quantidade' => (string) $linha->quantidade,
                 'preco_unitario' => (string) $linha->preco_unitario,
@@ -54,7 +76,7 @@ final class SnapshotFiscalDocumento
         }
 
         return [
-            'versao' => 2,
+            'versao' => 3,
             'tipo_correcao' => $documento instanceof NotaCreditoDebito ? $documento->tipo_correcao : null,
             'capturado_em' => now()->toIso8601String(),
             'emitente' => [
@@ -66,6 +88,13 @@ final class SnapshotFiscalDocumento
                 'morada' => $empresa->morada,
                 'municipio' => $empresa->municipio,
                 'provincia' => $empresa->provincia,
+            ],
+            'adquirente' => [
+                'cliente_id' => (int) $cliente->id,
+                'nome' => $cliente->nome,
+                'nif' => $cliente->nif,
+                'pais' => $cliente->pais,
+                'morada' => $cliente->morada,
             ],
             'configuracao_fiscal' => [
                 'regime_iva' => $faturacao['regime_iva'],
