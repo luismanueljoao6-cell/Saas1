@@ -33,10 +33,11 @@ Desde a versão 3 do snapshot, novas emissões de facturas e notas de crédito/d
 
 Os snapshots históricos anteriores à alteração não são preenchidos retroactivamente com dados actuais do cadastro. Isso evitará apresentar como histórico um dado que pode ter sido alterado depois da emissão. As linhas sem produto associado continuam válidas como linhas de serviço/descrição livre, sujeitas aos requisitos do XSD que vier a ser confirmado.
 
-## Como validar contra o XSD oficial
+## Como validar contra o XSD de referência
 
-1. Obtém a versão vigente do XSD directamente nas especificações oficiais da AGT e confirma a sua versão/âmbito.
-2. Guarda-o em `storage/app/faturacao/saft/SAF-T-AO.xsd` ou define `FATURACAO_SAFT_XSD_PATH`.
+O projecto adoptou o XSD público `SAFTAO1.01_01.xsd` (namespace `urn:OECD:StandardAuditFile-Tax:AO_1.01_01`) como baseline técnico de implementação e testes. O ficheiro público declara estado **Development**; a escolha não prova que seja a versão final actualmente exigida ou homologada pela AGT. Antes de uma submissão real, confirmar a versão aplicável directamente com a AGT.
+
+1. Obtém o ficheiro `SAFTAO1.01_01.xsd` do repositório público `assoft-portugal/SAF-T-AO` e guarda-o em `storage/app/faturacao/saft/SAF-T-AO.xsd` ou define `FATURACAO_SAFT_XSD_PATH`.
 3. Corre:
 
    ```bash
@@ -100,6 +101,18 @@ O snapshot não altera o payload JWS, não substitui a assinatura fiscal e não 
 3. Definir campos de origem para `AccountID`, `SelfBillingIndicator`, `ProductType`, `TaxPointDate` e dados estruturados de morada; não usar valores fictícios para satisfazer o XSD.
 4. Definir tratamento de recibos e documentos legados sem snapshot.
 5. Só então implementar o mapeamento e acrescentar fixtures XML validadas contra o XSD confirmado, mantendo a indicação explícita de que validação XSD não equivale a homologação/aceitação AGT.
+
+## Auditoria de integridade dos snapshots — FATURAÇÃO-08
+
+Foi acrescentado o comando de leitura `php artisan faturacao:saft-auditar-snapshots <empresa_id> <inicio> <fim>`. A auditoria percorre facturas, notas de crédito/débito e recibos emitidos no período e classifica cada documento como `completo`, `ausente` ou `inconsistente`. Verifica versão, identidade da empresa/cliente e campos históricos essenciais, incluindo linhas de factura ou dados próprios do recibo.
+
+Documentos antigos sem snapshot são reportados como **ausentes/legados**; não são preenchidos com dados actuais do cadastro e não são alterados. A auditoria não muda o exportador XML, não bloqueia a emissão, não valida o XSD e não constitui prova de conformidade ou aceitação AGT. Inconsistências estruturais devolvem código de saída de erro para facilitar automação.
+
+Exemplo:
+
+```bash
+php artisan faturacao:saft-auditar-snapshots 12 2026-01-01 2026-12-31
+```
 
 ## Fora do âmbito desta validação técnica
 
