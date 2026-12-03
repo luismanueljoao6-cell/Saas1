@@ -23,7 +23,7 @@ class GuardarNotaRequest extends FormRequest
         return [
             'tipo' => ['required', Rule::in(['credito', 'debito'])],
             'fatura_id' => [$credito ? 'required' : 'nullable', 'integer', Rule::exists('faturas', 'id')->where('empresa_id', $empresaId)],
-            'tipo_correcao' => [$credito ? 'required' : 'nullable', Rule::in(['anulacao', 'rectificacao'])],
+            'tipo_correcao' => ['nullable', Rule::in(['anulacao', 'rectificacao'])],
             // Sem fatura de origem (só nota de débito) o cliente tem de ser indicado.
             'cliente_id' => ['required_without:fatura_id', 'nullable', 'integer', Rule::exists('clientes', 'id')->where('empresa_id', $empresaId)],
             // A AGT recebe no máximo 60 caracteres do motivo: não se aceita mais, para não truncar em silêncio.
