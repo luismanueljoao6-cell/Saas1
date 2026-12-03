@@ -362,7 +362,7 @@ class NotasInterfaceTest extends TestCase
         try {
             DB::table('nota_credito_evidencias_adquirente')->where('id', $id)->update(['estado_conhecimento' => 'V']);
             $this->fail('A base de dados devia impedir a alteração de um evento.');
-        } catch (\Illuminate\\Database\\QueryException) {
+        } catch (\Illuminate\Database\QueryException) {
             $this->assertDatabaseHas('nota_credito_evidencias_adquirente', ['id' => $id, 'estado_conhecimento' => 'N']);
         }
     }
