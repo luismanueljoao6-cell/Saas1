@@ -85,32 +85,36 @@ class AuditarSnapshotsFiscais
             $problemas[] = "Versão de snapshot inesperada; esperada {$versaoEsperada}.";
         }
 
-        if ((int) ($snapshot['emitente']['empresa_id'] ?? 0) !== $empresaId) {
+        $emitente = is_array($snapshot['emitente'] ?? null) ? $snapshot['emitente'] : [];
+        $adquirente = is_array($snapshot['adquirente'] ?? null) ? $snapshot['adquirente'] : [];
+
+        if ((int) ($emitente['empresa_id'] ?? 0) !== $empresaId) {
             $problemas[] = 'O identificador da empresa no snapshot não corresponde ao documento.';
         }
 
-        if ((int) ($snapshot['adquirente']['cliente_id'] ?? 0) !== $clienteId) {
+        if ((int) ($adquirente['cliente_id'] ?? 0) !== $clienteId) {
             $problemas[] = 'O identificador do cliente no snapshot não corresponde ao documento.';
         }
 
         foreach (['nome', 'nif', 'morada'] as $campo) {
-            if (! array_key_exists($campo, $snapshot['adquirente'] ?? [])) {
+            if (! array_key_exists($campo, $adquirente)) {
                 $problemas[] = "O snapshot do adquirente não contém o campo {$campo}.";
             }
         }
 
         if ($tipo === 'recibo') {
+            $dadosDocumento = is_array($snapshot['documento'] ?? null) ? $snapshot['documento'] : [];
             $campos = ['tipo', 'numero', 'data_emissao', 'estado', 'valor', 'moeda', 'meio_pagamento'];
             foreach ($campos as $campo) {
-                if (! array_key_exists($campo, $snapshot['documento'] ?? [])) {
+                if (! array_key_exists($campo, $dadosDocumento)) {
                     $problemas[] = "O snapshot do recibo não contém o campo {$campo}.";
                 }
             }
 
-            if ($documento && (string) ($snapshot['documento']['numero'] ?? '') !== (string) $documento->numero_documento) {
+            if ($documento && (string) ($dadosDocumento['numero'] ?? '') !== (string) $documento->numero_documento) {
                 $problemas[] = 'O número do recibo no snapshot difere do documento persistido.';
             }
-            if ($documento && (string) ($snapshot['documento']['valor'] ?? '') !== (string) $documento->valor) {
+            if ($documento && (string) ($dadosDocumento['valor'] ?? '') !== (string) $documento->valor) {
                 $problemas[] = 'O valor do recibo no snapshot difere do documento persistido.';
             }
         } else {
