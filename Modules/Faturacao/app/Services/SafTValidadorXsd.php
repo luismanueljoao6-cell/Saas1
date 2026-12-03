@@ -26,6 +26,33 @@ class SafTValidadorXsd
     }
 
     /**
+     * SHA-256 do ficheiro efectivamente carregado. A existência do caminho
+     * não prova que o esquema seja a referência técnica adoptada.
+     */
+    public function sha256(): ?string
+    {
+        if (! $this->disponivel()) {
+            return null;
+        }
+
+        $hash = hash_file('sha256', $this->caminhoXsd());
+
+        return is_string($hash) ? strtolower($hash) : null;
+    }
+
+    /** Confirma a identidade exacta do XSD 1.01_01 fixado pelo projecto. */
+    public function referenciaAdotadaVerificada(): bool
+    {
+        $hash = $this->sha256();
+
+        return $hash !== null
+            && hash_equals(
+                '8b48b5a834ac91ad49e1d0e73fb843ce938db0b26182a3c020813a7b033389e2',
+                $hash,
+            );
+    }
+
+    /**
      * targetNamespace declarado no XSD oficial (null se não houver XSD ou namespace).
      * O exportador usa-o como xmlns do ficheiro, em vez de se adivinhar um valor.
      */
