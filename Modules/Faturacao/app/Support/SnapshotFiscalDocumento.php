@@ -7,6 +7,7 @@ use Modules\Faturacao\Models\Cliente;
 use Modules\Faturacao\Models\Fatura;
 use Modules\Faturacao\Models\NotaCreditoDebito;
 use Modules\Faturacao\Models\Produto;
+use Modules\Faturacao\Models\Recibo;
 
 /**
  * Congela os dados fiscais operacionais usados no momento de emissão.
@@ -14,6 +15,78 @@ use Modules\Faturacao\Models\Produto;
  */
 final class SnapshotFiscalDocumento
 {
+    /**
+     * Captura os dados fiscais próprios do recibo no momento da emissão.
+     * A referência e o snapshot da factura são apenas informativos: o recibo
+     * mantém o seu valor, moeda e meio de pagamento como fonte autónoma.
+     */
+    public static function capturarRecibo(Recibo $recibo): array
+    {
+        $empresa = Empresa::withoutGlobalScopes()
+            ->findOrFail($recibo->empresa_id);
+        $cliente = Cliente::withTrashed()
+            ->withoutGlobalScopes()
+            ->where('empresa_id', $recibo->empresa_id)
+            ->findOrFail($recibo->cliente_id);
+
+        $fatura = null;
+        if ($recibo->fatura_id !== null) {
+            $fatura = Fatura::withoutGlobalScopes()
+                ->where('empresa_id', $recibo->empresa_id)
+                ->findOrFail($recibo->fatura_id);
+        }
+
+        $faturaSnapshot = $fatura?->snapshot_fiscal;
+        $faturacao = ConfiguracaoFiscalEmpresa::obter((int) $empresa->id);
+
+        return [
+            'versao' => 1,
+            'capturado_em' => now()->toIso8601String(),
+            'emitente' => [
+                'empresa_id' => (int) $empresa->id,
+                'nome_comercial' => $empresa->nome_comercial,
+                'nome_legal' => $empresa->nome_legal,
+                'nif' => $empresa->nif,
+                'regime_fiscal_empresa' => $empresa->regime_fiscal,
+                'morada' => $empresa->morada,
+                'municipio' => $empresa->municipio,
+                'provincia' => $empresa->provincia,
+            ],
+            'adquirente' => [
+                'cliente_id' => (int) $cliente->id,
+                'nome' => $cliente->nome,
+                'nif' => $cliente->nif,
+                'pais' => $cliente->pais,
+                'morada' => $cliente->morada,
+            ],
+            'configuracao_fiscal' => [
+                'regime_iva' => $faturacao['regime_iva'],
+                'taxa_iva_padrao' => $faturacao['taxa_iva_padrao'],
+                'motivos_isencao_ativos' => $faturacao['motivos_isencao_ativos'],
+                'taxas_iva_permitidas' => array_values((array) config('faturacao.taxas_iva_permitidas', [])),
+                'motivos_isencao_confirmados' => (bool) config('faturacao.motivos_isencao_confirmados', false),
+            ],
+            'documento' => [
+                'tipo' => $recibo->tipoDocumentoFiscal(),
+                'numero' => $recibo->numero_documento,
+                'numero_sequencial' => $recibo->numero_sequencial,
+                'data_emissao' => $recibo->data_emissao?->format('Y-m-d'),
+                'data_hora_sistema' => $recibo->data_hora_sistema?->toIso8601String(),
+                'estado' => $recibo->estado,
+                'valor' => (string) $recibo->valor,
+                'moeda' => (string) $recibo->moeda,
+                'meio_pagamento' => $recibo->meio_pagamento,
+            ],
+            'documento_origem' => $fatura ? [
+                'fatura_id' => (int) $fatura->id,
+                'tipo' => $fatura->tipoDocumentoFiscal(),
+                'numero' => $fatura->numero_documento,
+                'data_emissao' => $fatura->data_emissao?->format('Y-m-d'),
+                'snapshot_fiscal' => is_array($faturaSnapshot) ? $faturaSnapshot : null,
+            ] : null,
+        ];
+    }
+
     public static function capturar(Fatura|NotaCreditoDebito $documento): array
     {
         $empresa = Empresa::withoutGlobalScopes()->findOrFail($documento->empresa_id);

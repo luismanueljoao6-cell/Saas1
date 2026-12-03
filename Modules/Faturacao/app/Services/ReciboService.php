@@ -10,6 +10,7 @@ use Modules\Faturacao\Models\NotaCreditoDebito;
 use Modules\Faturacao\Models\Recibo;
 use Modules\Faturacao\Support\Dinheiro;
 use Modules\Faturacao\Support\GuardaEmissao;
+use Modules\Faturacao\Support\SnapshotFiscalDocumento;
 use Throwable;
 
 /**
@@ -150,6 +151,9 @@ class ReciboService
                     $hashAnterior,
                 );
 
+                // O snapshot é capturado depois de atribuir número/data e antes
+                // da gravação do estado emitido protegido por trigger.
+                $recibo->snapshot_fiscal = SnapshotFiscalDocumento::capturarRecibo($recibo);
                 $recibo->save();
 
                 Log::info('Recibo emitido', [

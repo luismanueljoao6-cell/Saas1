@@ -3,8 +3,10 @@
 namespace Modules\Faturacao\Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Modules\Core\Models\Empresa;
 use Modules\Faturacao\Models\Cliente;
+use Modules\Faturacao\Models\Recibo;
 use Modules\Faturacao\Services\FaturaService;
 use Modules\Faturacao\Services\OrcamentoService;
 use Modules\Faturacao\Services\ReciboService;
@@ -52,6 +54,59 @@ class ReciboMeioPagamentoServicoTest extends TestCase
         $recibo = app(ReciboService::class)->emitir($this->empresa->id, $this->cliente->id, '50.00', 'multicaixa', $fatura->id);
 
         $this->assertSame(1, (int) $recibo->numero_sequencial);
+    }
+
+    public function test_snapshot_fiscal_do_recibo_congela_dados_do_emitente_adquirente_e_fatura(): void
+    {
+        $faturas = app(FaturaService::class);
+        $fatura = $faturas->emitir($faturas->criarRascunho($this->empresa, $this->cliente, [
+            ['descricao' => 'Serviço', 'quantidade' => '1', 'preco_unitario' => '100.00', 'taxa_iva' => '14'],
+        ]));
+
+        $recibo = app(ReciboService::class)->emitir(
+            $this->empresa->id,
+            $this->cliente->id,
+            '50.00',
+            'multicaixa',
+            $fatura->id,
+        );
+
+        $snapshot = $recibo->fresh()->snapshot_fiscal;
+
+        $this->assertIsArray($snapshot);
+        $this->assertSame('Cliente', $snapshot['adquirente']['nome']);
+        $this->assertSame('Loja Meio', $snapshot['emitente']['nome_comercial']);
+        $this->assertSame('50.00', $snapshot['documento']['valor']);
+        $this->assertSame('AOA', $snapshot['documento']['moeda']);
+        $this->assertSame('multicaixa', $snapshot['documento']['meio_pagamento']);
+        $this->assertSame($recibo->numero_documento, $snapshot['documento']['numero']);
+        $this->assertSame($fatura->id, $snapshot['documento_origem']['fatura_id']);
+        $this->assertIsArray($snapshot['documento_origem']['snapshot_fiscal']);
+
+        DB::table('clientes')->where('id', $this->cliente->id)->update(['nome' => 'Cliente alterado']);
+        DB::table('empresas')->where('id', $this->empresa->id)->update(['nome_comercial' => 'Loja alterada']);
+
+        $snapshotPersistido = Recibo::withoutGlobalScopes()->findOrFail($recibo->id)->snapshot_fiscal;
+
+        $this->assertSame('Cliente', $snapshotPersistido['adquirente']['nome']);
+        $this->assertSame('Loja Meio', $snapshotPersistido['emitente']['nome_comercial']);
+    }
+
+    public function test_snapshot_fiscal_de_adiantamento_nao_depende_de_fatura(): void
+    {
+        $recibo = app(ReciboService::class)->emitir(
+            $this->empresa->id,
+            $this->cliente->id,
+            '75.00',
+            'transferencia',
+        );
+
+        $snapshot = $recibo->fresh()->snapshot_fiscal;
+
+        $this->assertIsArray($snapshot);
+        $this->assertSame('75.00', $snapshot['documento']['valor']);
+        $this->assertSame('transferencia', $snapshot['documento']['meio_pagamento']);
+        $this->assertNull($snapshot['documento_origem']);
     }
 
     public function test_orcamento_nao_pode_ser_criado_com_validade_no_passado(): void

@@ -82,9 +82,16 @@ Esta referência é útil para análise técnica, mas o estado Development imped
 
 - O snapshot v3 congela nome/NIF/país/morada do adquirente e código/descrição/unidade do produto, mas não congela `AccountID`, `SelfBillingIndicator` nem `ProductType`.
 - O modelo `Produto` actual não possui um atributo inequívoco para distinguir produto, serviço ou outro tipo SAF-T. Não inferir esse tipo apenas de `controla_stock`.
-- `Recibo` não tem `snapshot_fiscal`; o exportador ainda depende do cadastro actual do cliente e da factura de origem.
+- Os recibos emitidos passam a guardar `snapshot_fiscal` próprio; o exportador SAF-T ainda não consome esse snapshot e continua a depender do mapeamento actual do cliente e da factura de origem.
 - Como o XSD impõe unicidade de `CustomerID` e `ProductCode`, duplicar entradas com o mesmo identificador para representar versões históricas torna o XML inválido. Um identificador derivado por versão pode ser tecnicamente possível, mas exige uma regra determinística, estável, dentro dos limites do XSD e aplicada consistentemente a MasterFiles e documentos.
 - Documentos anteriores ao snapshot v3 não devem receber dados históricos inventados a partir do cadastro actual. A exportação deverá distinguir explicitamente dados congelados, dados recuperáveis e dados históricos indisponíveis.
+
+
+### Snapshot fiscal dos recibos — FATURAÇÃO-07
+
+A emissão de cada recibo guarda, na mesma transacção e antes de concluir a gravação do estado emitido, um snapshot próprio com emitente, adquirente, tipo/número/data do recibo, valor, moeda e meio de pagamento. Quando existe factura associada, o snapshot conserva também a referência e uma cópia do snapshot fiscal da factura de origem disponível naquele momento. Recibos de adiantamento sem factura guardam os seus próprios dados e deixam `documento_origem` a nulo.
+
+O snapshot não altera o payload JWS, não substitui a assinatura fiscal e não é ainda consumido pelo exportador SAF-T. A sua existência **não significa validação contra XSD, conformidade SAF-T nem homologação/aceitação pela AGT**. A transformação XML permanece fora desta fase até confirmação da versão de esquema aplicável e definição das regras para identificadores históricos únicos.
 
 ### Decisões técnicas antes de alterar o XML
 
