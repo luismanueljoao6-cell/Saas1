@@ -60,6 +60,40 @@ O `xmlns` do ficheiro é, por ordem: `faturacao.saft_namespace` (`FATURACAO_SAFT
 - Definir a origem fiscal dos dados de produto para documentos históricos sem snapshot.
 - Confirmar o âmbito e as regras aplicáveis ao ficheiro de facturação (SAF-T F); não o confundir com SAF-T C (contabilidade) nem com ficheiro de inventário.
 
+## Matriz técnica de referência — XSD público 1.01_01
+
+Foi feita uma leitura estrutural do ficheiro `XSD/SAFTAO1.01_01.xsd` no repositório público `assoft-portugal/SAF-T-AO`, branch `master`, commit `ed86c7d5a5ab21cf5ebb410507a5de04a86663f3`. O próprio XSD declara versão `1.01_01`, estado **Development** e data de modificação `2024-10-16`; identifica a AGT como autora e a ASSOFT e outros participantes como contribuidores.
+
+Esta referência é útil para análise técnica, mas o estado Development impede tratá-la, isoladamente, como prova da versão de produção actualmente exigida pela AGT. A matriz abaixo regista incompatibilidades observáveis entre esse ficheiro e o exportador actual; não é uma declaração de conformidade legal.
+
+| Área | Estrutura indicada pelo XSD 1.01_01 | Estado observado no exportador |
+|---|---|---|
+| Namespace | `urn:OECD:StandardAuditFile-Tax:AO_1.01_01` | Opcional/configurável; sem XSD configurado pode não existir namespace |
+| Header | Inclui, pela ordem definida, `TaxEntity`, `ProductCompanyTaxID`, `SoftwareValidationNumber` e `CompanyAddress` estruturada | Faltam campos obrigatórios; morada é texto simples; `SoftwareCertificateNumber` não substitui automaticamente `SoftwareValidationNumber` |
+| Customer | `CustomerID`, `AccountID`, `CustomerTaxID`, `CompanyName`, `BillingAddress` estruturada e `SelfBillingIndicator` | Exporta apenas ID, NIF, nome e endereço textual |
+| Identidade Customer | O XSD declara unicidade de `CustomerID` em `MasterFiles` | Não é possível exportar duas versões históricas do mesmo cliente com o mesmo ID; usar o ID actual também perde o retrato histórico |
+| Product | Exige `ProductType`, `ProductCode`, `ProductDescription` e `ProductNumberCode` | Exporta apenas código e descrição; o cadastro Produto não possui campo explícito para ProductType |
+| Identidade Product | O XSD declara unicidade de `ProductCode` em `MasterFiles` | A exportação actual percorre o catálogo actual, sem reconstruir versões a partir dos snapshots |
+| Invoice | Exige bloco `DocumentStatus`, datas/estado, `SourceID`, `SourceBilling`, hash, tipo, regimes especiais e CustomerID, entre outros | O exportador coloca `InvoiceStatus` directamente no documento e não gera o bloco completo |
+| Invoice Line | Exige número da linha, ProductCode, ProductDescription, Quantity, UnitOfMeasure, UnitPrice, TaxPointDate, Description, valor a débito/crédito e Tax | O exportador não gera vários destes campos, incluindo ProductCode, UnitOfMeasure e TaxPointDate |
+| Payments | Exige bloco `DocumentStatus`, SourceID, SystemEntryDate, CustomerID, linhas com origem/data e totais completos | A estrutura actual é provisória e não segue a sequência completa indicada no XSD |
+
+### Consequências para os snapshots
+
+- O snapshot v3 congela nome/NIF/país/morada do adquirente e código/descrição/unidade do produto, mas não congela `AccountID`, `SelfBillingIndicator` nem `ProductType`.
+- O modelo `Produto` actual não possui um atributo inequívoco para distinguir produto, serviço ou outro tipo SAF-T. Não inferir esse tipo apenas de `controla_stock`.
+- `Recibo` não tem `snapshot_fiscal`; o exportador ainda depende do cadastro actual do cliente e da factura de origem.
+- Como o XSD impõe unicidade de `CustomerID` e `ProductCode`, duplicar entradas com o mesmo identificador para representar versões históricas torna o XML inválido. Um identificador derivado por versão pode ser tecnicamente possível, mas exige uma regra determinística, estável, dentro dos limites do XSD e aplicada consistentemente a MasterFiles e documentos.
+- Documentos anteriores ao snapshot v3 não devem receber dados históricos inventados a partir do cadastro actual. A exportação deverá distinguir explicitamente dados congelados, dados recuperáveis e dados históricos indisponíveis.
+
+### Decisões técnicas antes de alterar o XML
+
+1. Obter/confirmar junto da AGT a versão vigente do XSD e os requisitos específicos de SAF-T F, incluindo namespace e regras de preenchimento.
+2. Definir como representar versões históricas de clientes/produtos respeitando as chaves únicas do esquema, sem alterar os identificadores fiscais originais dos documentos.
+3. Definir campos de origem para `AccountID`, `SelfBillingIndicator`, `ProductType`, `TaxPointDate` e dados estruturados de morada; não usar valores fictícios para satisfazer o XSD.
+4. Definir tratamento de recibos e documentos legados sem snapshot.
+5. Só então implementar o mapeamento e acrescentar fixtures XML validadas contra o XSD confirmado, mantendo a indicação explícita de que validação XSD não equivale a homologação/aceitação AGT.
+
 ## Fora do âmbito desta validação técnica
 
 Regimes de IVA, diferenciação por região, retenções na fonte e tabelas fiscais oficiais exigem legislação em vigor e confirmação contabilística/AGT. Não se devem inventar códigos, estados, campos ou regras para fazer o XML parecer válido.
