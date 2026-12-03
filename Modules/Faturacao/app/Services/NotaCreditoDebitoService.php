@@ -375,7 +375,7 @@ class NotaCreditoDebitoService
         }
 
         if (! $nota->fatura_id) {
-            throw new \\DomainException('Uma nota de crédito exige a factura original.');
+            throw new \DomainException('Uma nota de crédito exige a factura original.');
         }
 
         $origem = Fatura::withoutGlobalScopes()
@@ -384,12 +384,12 @@ class NotaCreditoDebitoService
             ->findOrFail($nota->fatura_id);
 
         if (! $origem->estaEmitido() || (int) $origem->cliente_id !== (int) $nota->cliente_id) {
-            throw new \\DomainException('A factura original da nota de crédito deixou de ser válida.');
+            throw new \DomainException('A factura original da nota de crédito deixou de ser válida.');
         }
 
         $linhasExistentes = $nota->linhas()->get();
         if ($linhasExistentes->isEmpty() || $linhasExistentes->contains(fn ($linha) => ! $linha->fatura_linha_id)) {
-            throw new \\DomainException('Este rascunho antigo não tem associação segura às linhas originais. Cria uma nova nota de crédito.');
+            throw new \DomainException('Este rascunho antigo não tem associação segura às linhas originais. Cria uma nova nota de crédito.');
         }
 
         $dados = $linhasExistentes->map(fn ($linha) => [
@@ -403,14 +403,14 @@ class NotaCreditoDebitoService
         if ($nota->tipo_correcao === 'anulacao') {
             $originais = $origem->linhas()->get()->keyBy('id');
             if (count($reconstruidas) !== $originais->count()) {
-                throw new \\DomainException('A anulação total tem de incluir todas as linhas da factura original.');
+                throw new \DomainException('A anulação total tem de incluir todas as linhas da factura original.');
             }
             foreach ($reconstruidas as $linha) {
                 $original = $originais->get((int) $linha['fatura_linha_id']);
                 if (! $original
                     || $linha['tipo_ajuste'] !== 'quantidade'
                     || (float) $linha['quantidade'] !== (float) $original->quantidade) {
-                    throw new \\DomainException('A anulação total tem de reverter integralmente todas as linhas originais.');
+                    throw new \DomainException('A anulação total tem de reverter integralmente todas as linhas originais.');
                 }
             }
         }
