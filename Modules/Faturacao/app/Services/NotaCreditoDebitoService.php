@@ -176,7 +176,27 @@ class NotaCreditoDebitoService
             }
 
             if ($tipo === 'credito') {
+                if (! in_array($tipoCorrecao, ['anulacao', 'rectificacao'], true)) {
+                    throw new \InvalidArgumentException('A intenção fiscal da nota de crédito é inválida.');
+                }
+
                 $linhas = $this->reconstruirLinhasCreditoDaOrigem($origem, $linhas);
+
+                if ($tipoCorrecao === 'anulacao') {
+                    $originais = $origem->linhas()->get()->keyBy('id');
+                    if (count($linhas) !== $originais->count()) {
+                        throw new \DomainException('A anulação total tem de incluir todas as linhas da factura original.');
+                    }
+                    foreach ($linhas as $linha) {
+                        $original = $originais->get((int) $linha['fatura_linha_id']);
+                        if (! $original
+                            || $linha['tipo_ajuste'] !== 'quantidade'
+                            || (float) $linha['quantidade'] !== (float) $original->quantidade
+                            || Dinheiro::centimos($linha['preco_unitario']) !== Dinheiro::centimos($original->preco_unitario)) {
+                            throw new \DomainException('A anulação total tem de reverter integralmente todas as linhas originais.');
+                        }
+                    }
+                }
             }
         }
 
