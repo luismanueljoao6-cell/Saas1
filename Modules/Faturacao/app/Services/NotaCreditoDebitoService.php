@@ -142,20 +142,6 @@ class NotaCreditoDebitoService
 
         $debitoSemIva = $this->debitoSemIva($tipo);
 
-        // Notas de crédito espelham a fatura original: não se re-verificam as taxas (mas as linhas isentas
-        // têm de trazer o motivo de isenção). Notas de débito sem IVA não usam a tabela de taxas nem levam
-        // motivo de isenção: exigem taxa 0 (abaixo).
-        ValidacaoLinhas::validar(
-            $linhas,
-            $empresaId,
-            verificarTaxas: $tipo === 'debito' && ! $debitoSemIva,
-            exigirMotivoIsencao: $tipo === 'credito' || ($tipo === 'debito' && ! $debitoSemIva),
-            // Uma NC herda o fundamento histórico da fatura; não pode ser bloqueada
-            // porque a empresa desativou entretanto esse motivo nos novos documentos.
-            verificarMotivoAtivo: $tipo !== 'credito',
-            verificarMotivoConfirmado: $tipo !== 'credito',
-        );
-
         if ($debitoSemIva) {
             foreach (array_values($linhas) as $indice => $dadosLinha) {
                 if (Dinheiro::centimos($dadosLinha['taxa_iva']) !== 0) {
@@ -199,6 +185,20 @@ class NotaCreditoDebitoService
                 }
             }
         }
+
+        // Notas de crédito espelham a fatura original: não se re-verificam as taxas (mas as linhas isentas
+        // têm de trazer o motivo de isenção). Notas de débito sem IVA não usam a tabela de taxas nem levam
+        // motivo de isenção: exigem taxa 0 (abaixo).
+        ValidacaoLinhas::validar(
+            $linhas,
+            $empresaId,
+            verificarTaxas: $tipo === 'debito' && ! $debitoSemIva,
+            exigirMotivoIsencao: $tipo === 'credito' || ($tipo === 'debito' && ! $debitoSemIva),
+            // Uma NC herda o fundamento histórico da fatura; não pode ser bloqueada
+            // porque a empresa desativou entretanto esse motivo nos novos documentos.
+            verificarMotivoAtivo: $tipo !== 'credito',
+            verificarMotivoConfirmado: $tipo !== 'credito',
+        );
 
         return DB::transaction(function () use ($empresaId, $clienteId, $tipo, $motivo, $linhas, $faturaId, $debitoSemIva, $tipoCorrecao) {
             $tipoDocumento = $tipo === 'debito' ? 'ND' : 'NC';
