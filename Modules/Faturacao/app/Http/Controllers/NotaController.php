@@ -89,9 +89,11 @@ class NotaController extends Controller
                 'valor_ajuste' => null,
                 'produto_id' => $linha->produto_id,
                 'descricao' => $linha->descricao,
-                'quantidade' => (float) $linha->quantidade,
-                'preco_unitario' => (float) $linha->preco_unitario,
-                'taxa_iva' => (float) $linha->taxa_iva,
+                // Preservar os decimais como texto até ao formulário e serviço.
+                // Float pode introduzir erros binários antes do cálculo monetário.
+                'quantidade' => (string) $linha->quantidade,
+                'preco_unitario' => (string) $linha->preco_unitario,
+                'taxa_iva' => (string) $linha->taxa_iva,
                 'motivo_isencao' => $linha->motivo_isencao ?? '',
             ])->values()->all()
             : [];
