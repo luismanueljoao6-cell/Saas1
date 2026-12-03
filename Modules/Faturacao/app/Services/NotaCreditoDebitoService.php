@@ -528,7 +528,7 @@ class NotaCreditoDebitoService
                 ->whereIn('nota_credito_debito_id', $idsAnteriores)
                 ->whereNull('fatura_linha_id')
                 ->exists()) {
-            throw new \\DomainException('Esta factura tem notas de crédito antigas sem associação segura às linhas. É necessária reconciliação antes de emitir novos créditos.');
+            throw new \DomainException('Esta factura tem notas de crédito antigas sem associação segura às linhas. É necessária reconciliação antes de emitir novos créditos.');
         }
 
         $anteriores = DB::table('notas_credito_debito_linhas')
@@ -539,19 +539,19 @@ class NotaCreditoDebitoService
 
         foreach ($nota->linhas()->get() as $linha) {
             if (! $linha->fatura_linha_id) {
-                throw new \\DomainException('A linha da nota de crédito não está associada à factura original.');
+                throw new \DomainException('A linha da nota de crédito não está associada à factura original.');
             }
 
             $original = $fatura->linhas()->whereKey($linha->fatura_linha_id)->first();
             if (! $original) {
-                throw new \\DomainException('A linha da nota de crédito não pertence à factura original.');
+                throw new \DomainException('A linha da nota de crédito não pertence à factura original.');
             }
 
             $anterioresLinha = $anteriores->get($linha->fatura_linha_id, collect());
             $valorAnterior = (int) $anterioresLinha->sum(fn ($item) => Dinheiro::centimos($item->valor_sem_iva));
             $valorAtual = Dinheiro::centimos($linha->valor_sem_iva);
             if ($valorAnterior + $valorAtual > Dinheiro::centimos($original->valor_sem_iva)) {
-                throw new \\DomainException('O valor creditado excede a base disponível da linha original.');
+                throw new \DomainException('O valor creditado excede a base disponível da linha original.');
             }
 
             if ($linha->tipo_ajuste === 'quantidade') {
@@ -559,7 +559,7 @@ class NotaCreditoDebitoService
                     ->where('tipo_ajuste', 'quantidade')
                     ->sum('quantidade');
                 if ($quantidadeAnterior + (float) $linha->quantidade > (float) $original->quantidade + 0.0005) {
-                    throw new \\DomainException('A quantidade creditada acumulada excede a quantidade da linha original.');
+                    throw new \DomainException('A quantidade creditada acumulada excede a quantidade da linha original.');
                 }
             }
         }
