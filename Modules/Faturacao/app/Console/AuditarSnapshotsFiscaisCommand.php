@@ -1,11 +1,11 @@
 <?php
 
-namespace Modules\\Faturacao\\Console;
+namespace Modules\Faturacao\Console;
 
-use Illuminate\\Console\\Command;
-use Illuminate\\Support\\Carbon;
-use Modules\\Core\\Models\\Empresa;
-use Modules\\Faturacao\\Services\\AuditarSnapshotsFiscais;
+use Illuminate\Console\Command;
+use Illuminate\Support\Carbon;
+use Modules\Core\Models\Empresa;
+use Modules\Faturacao\Services\AuditarSnapshotsFiscais;
 
 class AuditarSnapshotsFiscaisCommand extends Command
 {
@@ -58,7 +58,7 @@ class AuditarSnapshotsFiscaisCommand extends Command
     {
         try {
             $data = Carbon::createFromFormat('Y-m-d', $texto);
-        } catch (\\Throwable) {
+        } catch (\Throwable) {
             return null;
         }
 
