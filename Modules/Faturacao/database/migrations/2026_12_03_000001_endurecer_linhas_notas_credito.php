@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -25,6 +26,8 @@ return new class extends Migration
                 'nc_linhas_nota_origem_unique'
             );
         });
+
+        $this->recriarTriggersDeImutabilidade();
     }
 
     public function down(): void
@@ -38,5 +41,28 @@ return new class extends Migration
         Schema::table('notas_credito_debito', function (Blueprint $table) {
             $table->dropColumn('tipo_correcao');
         });
+
+        $this->recriarTriggersDeImutabilidade();
+    }
+
+    /** Alterar a tabela SQLite remove triggers existentes; recriá-los em todos os drivers. */
+    protected function recriarTriggersDeImutabilidade(): void
+    {
+        $driver = DB::connection()->getDriverName();
+        foreach (['insercao', 'alteracao', 'exclusao'] as $operacao) {
+            DB::unprepared("DROP TRIGGER IF EXISTS notas_credito_debito_linhas_impedir_{$operacao}");
+        }
+
+        $mensagem = 'Documento fiscal ja emitido - as linhas nao podem ser alteradas';
+
+        if ($driver === 'mysql') {
+            DB::unprepared("CREATE TRIGGER notas_credito_debito_linhas_impedir_insercao BEFORE INSERT ON notas_credito_debito_linhas FOR EACH ROW BEGIN IF (SELECT estado FROM notas_credito_debito WHERE id = NEW.nota_credito_debito_id) = 'emitida' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '{$mensagem}'; END IF; END");
+            DB::unprepared("CREATE TRIGGER notas_credito_debito_linhas_impedir_alteracao BEFORE UPDATE ON notas_credito_debito_linhas FOR EACH ROW BEGIN IF (SELECT estado FROM notas_credito_debito WHERE id = OLD.nota_credito_debito_id) = 'emitida' OR (SELECT estado FROM notas_credito_debito WHERE id = NEW.nota_credito_debito_id) = 'emitida' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '{$mensagem}'; END IF; END");
+            DB::unprepared("CREATE TRIGGER notas_credito_debito_linhas_impedir_exclusao BEFORE DELETE ON notas_credito_debito_linhas FOR EACH ROW BEGIN IF (SELECT estado FROM notas_credito_debito WHERE id = OLD.nota_credito_debito_id) = 'emitida' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '{$mensagem}'; END IF; END");
+        } elseif ($driver === 'sqlite') {
+            DB::unprepared("CREATE TRIGGER notas_credito_debito_linhas_impedir_insercao BEFORE INSERT ON notas_credito_debito_linhas BEGIN SELECT RAISE(ABORT, '{$mensagem}') WHERE (SELECT estado FROM notas_credito_debito WHERE id = NEW.nota_credito_debito_id) = 'emitida'; END");
+            DB::unprepared("CREATE TRIGGER notas_credito_debito_linhas_impedir_alteracao BEFORE UPDATE ON notas_credito_debito_linhas BEGIN SELECT RAISE(ABORT, '{$mensagem}') WHERE (SELECT estado FROM notas_credito_debito WHERE id = OLD.nota_credito_debito_id) = 'emitida' OR (SELECT estado FROM notas_credito_debito WHERE id = NEW.nota_credito_debito_id) = 'emitida'; END");
+            DB::unprepared("CREATE TRIGGER notas_credito_debito_linhas_impedir_exclusao BEFORE DELETE ON notas_credito_debito_linhas BEGIN SELECT RAISE(ABORT, '{$mensagem}') WHERE (SELECT estado FROM notas_credito_debito WHERE id = OLD.nota_credito_debito_id) = 'emitida'; END");
+        }
     }
 };
