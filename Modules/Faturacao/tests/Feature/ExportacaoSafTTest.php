@@ -8,6 +8,7 @@ use Modules\Core\Services\TenantManager;
 use Modules\Faturacao\Models\Cliente;
 use Modules\Faturacao\Models\Produto;
 use Modules\Faturacao\Services\FaturaService;
+use Modules\Faturacao\Services\NotaCreditoDebitoService;
 use Modules\Faturacao\Services\SafTExportService;
 use Tests\TestCase;
 
@@ -118,4 +119,61 @@ class ExportacaoSafTTest extends TestCase
         $this->assertSame('Produto Original', $snapshotDepois['linhas'][0]['produto']['descricao']);
         $this->assertSame('kg', $snapshotDepois['linhas'][0]['produto']['unidade']);
     }
+
+    public function test_snapshot_da_nota_de_credito_preserva_tipo_de_correcao_e_produto_da_origem(): void
+    {
+        $empresa = Empresa::create(['nome_comercial' => 'Empresa Nota Snapshot', 'nif' => '400000003']);
+        $cliente = Cliente::create([
+            'empresa_id' => $empresa->id,
+            'nome' => 'Adquirente Nota',
+            'nif' => '500000003',
+            'pais' => 'AO',
+            'morada' => 'Rua da Nota',
+        ]);
+        $produto = Produto::create([
+            'empresa_id' => $empresa->id,
+            'codigo' => 'SKU-NOTA',
+            'nome' => 'Produto da Nota',
+            'unidade' => 'un',
+            'preco_unitario' => '12.50',
+            'taxa_iva' => 14,
+        ]);
+
+        $faturas = app(FaturaService::class);
+        $fatura = $faturas->emitir($faturas->criarRascunho($empresa, $cliente, [[
+            'produto_id' => $produto->id,
+            'descricao' => 'Linha original',
+            'quantidade' => '2',
+            'preco_unitario' => '12.50',
+            'taxa_iva' => 14,
+        ]]));
+
+        $linhaOriginal = $fatura->linhas()->firstOrFail();
+        $notas = app(NotaCreditoDebitoService::class);
+        $nota = $notas->emitir($notas->criarRascunho(
+            $empresa->id,
+            $cliente->id,
+            'credito',
+            'Rectificação parcial',
+            [[
+                'fatura_linha_id' => $linhaOriginal->id,
+                'tipo_ajuste' => 'quantidade',
+                'descricao' => 'Descrição enviada pelo formulário',
+                'quantidade' => '1',
+                'preco_unitario' => '12.50',
+                'taxa_iva' => 14,
+            ]],
+            $fatura->id,
+        ));
+
+        $snapshot = $nota->fresh()->snapshot_fiscal;
+
+        $this->assertSame('rectificacao', $snapshot['tipo_correcao']);
+        $this->assertSame('SKU-NOTA', $snapshot['linhas'][0]['produto']['codigo']);
+        $this->assertSame('Produto da Nota', $snapshot['linhas'][0]['produto']['descricao']);
+        $this->assertSame('un', $snapshot['linhas'][0]['produto']['unidade']);
+        $this->assertNotEmpty($snapshot['documento_origem']);
+        $this->assertSame('SKU-NOTA', $snapshot['documento_origem']['linhas'][0]['produto']['codigo']);
+    }
+
 }
