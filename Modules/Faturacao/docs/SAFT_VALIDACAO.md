@@ -120,6 +120,8 @@ Documentos antigos sem snapshot são reportados como **ausentes/legados**; não 
 
 A auditoria também verifica a presença das chaves previstas nas linhas do snapshot v3 e compara, nos recibos, tipo, número, data de emissão, valor, moeda e meio de pagamento com os campos persistidos do próprio recibo. Estas comparações detectam divergências posteriores; não usam o cadastro actual para reconstituir ou corrigir o snapshot.
 
+Desde FATURAÇÃO-16, a pré-validação executada antes da geração também consome esta auditoria. Qualquer factura, nota ou recibo do período classificado como `ausente` ou `inconsistente` bloqueia a geração SAF-T, tanto no job como no comando de validação. O diagnóstico identifica o documento e os problemas encontrados. A regra é somente de leitura: não altera snapshots, não tenta recuperar dados e não consulta o cadastro actual para preencher lacunas. Documentos legados sem snapshot exigem uma fonte histórica verificável e um procedimento aprovado antes de poderem ser exportados.
+
 Exemplo:
 
 ```bash

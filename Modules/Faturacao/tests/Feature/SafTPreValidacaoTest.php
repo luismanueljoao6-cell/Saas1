@@ -13,6 +13,7 @@ use Modules\Faturacao\Models\Fatura;
 use Modules\Faturacao\Models\FaturaLinha;
 use Modules\Faturacao\Models\NotaCreditoDebito;
 use Modules\Faturacao\Models\NotaCreditoDebitoLinha;
+use Modules\Faturacao\Services\AuditarSnapshotsFiscais;
 use Modules\Faturacao\Services\FaturaService;
 use Modules\Faturacao\Services\SafTExportService;
 use Modules\Faturacao\Services\SafTPreValidacao;
@@ -303,6 +304,56 @@ class SafTPreValidacaoTest extends TestCase
         $this->emitir('Segunda');
 
         $this->assertSame([], $this->servico()->validar($this->empresa, now()->startOfYear(), now()->endOfYear()));
+    }
+
+    public function test_pre_validacao_bloqueia_documento_legado_sem_snapshot_fiscal(): void
+    {
+        $fatura = $this->emitir('Documento legado sem snapshot');
+
+        $auditoria = \Mockery::mock(AuditarSnapshotsFiscais::class);
+        $auditoria->shouldReceive('auditar')->once()->andReturn([
+            'total' => 1,
+            'completos' => 0,
+            'ausentes' => 1,
+            'inconsistentes' => 0,
+            'documentos' => [[
+                'referencia' => $fatura->numero_documento,
+                'tipo' => 'factura',
+                'estado' => 'ausente',
+                'problemas' => ['Documento legado sem snapshot fiscal; não é possível reconstruir o histórico com segurança.'],
+            ]],
+        ]);
+        app()->instance(AuditarSnapshotsFiscais::class, $auditoria);
+
+        $erros = $this->servico()->validar($this->empresa, now()->startOfYear(), now()->endOfYear());
+
+        $this->assertStringContainsString('snapshot fiscal ausente', strtolower(implode(' ', $erros)));
+        $this->assertStringContainsString('exportação bloqueada', strtolower(implode(' ', $erros)));
+    }
+
+    public function test_pre_validacao_bloqueia_snapshot_fiscal_inconsistente(): void
+    {
+        $fatura = $this->emitir('Documento com snapshot incompleto');
+
+        $auditoria = \Mockery::mock(AuditarSnapshotsFiscais::class);
+        $auditoria->shouldReceive('auditar')->once()->andReturn([
+            'total' => 1,
+            'completos' => 0,
+            'ausentes' => 0,
+            'inconsistentes' => 1,
+            'documentos' => [[
+                'referencia' => $fatura->numero_documento,
+                'tipo' => 'factura',
+                'estado' => 'inconsistente',
+                'problemas' => ['O snapshot do adquirente não contém o campo morada.'],
+            ]],
+        ]);
+        app()->instance(AuditarSnapshotsFiscais::class, $auditoria);
+
+        $erros = $this->servico()->validar($this->empresa, now()->startOfYear(), now()->endOfYear());
+
+        $this->assertStringContainsString('snapshot fiscal inconsistente', strtolower(implode(' ', $erros)));
+        $this->assertStringContainsString('adquirente não contém o campo morada', strtolower(implode(' ', $erros)));
     }
 
     public function test_fatura_de_adiantamento_sai_no_saft_com_o_seu_tipo(): void
