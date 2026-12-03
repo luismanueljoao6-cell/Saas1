@@ -1,12 +1,12 @@
 <?php
 
-namespace Modules\\Faturacao\\Support;
+namespace Modules\Faturacao\Support;
 
-use Modules\\Core\\Models\\Empresa;
-use Modules\\Faturacao\\Models\\Cliente;
-use Modules\\Faturacao\\Models\\Fatura;
-use Modules\\Faturacao\\Models\\NotaCreditoDebito;
-use Modules\\Faturacao\\Models\\Produto;
+use Modules\Core\Models\Empresa;
+use Modules\Faturacao\Models\Cliente;
+use Modules\Faturacao\Models\Fatura;
+use Modules\Faturacao\Models\NotaCreditoDebito;
+use Modules\Faturacao\Models\Produto;
 
 /**
  * Congela os dados fiscais operacionais usados no momento de emissão.
