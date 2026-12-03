@@ -2,6 +2,7 @@
 
 namespace Modules\Faturacao\Tests\Feature;
 
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -362,7 +363,7 @@ class NotasInterfaceTest extends TestCase
         try {
             DB::table('nota_credito_evidencias_adquirente')->where('id', $id)->update(['estado_conhecimento' => 'V']);
             $this->fail('A base de dados devia impedir a alteração de um evento.');
-        } catch (\Illuminate\Database\QueryException) {
+        } catch (QueryException) {
             $this->assertDatabaseHas('nota_credito_evidencias_adquirente', ['id' => $id, 'estado_conhecimento' => 'N']);
         }
     }
@@ -388,5 +389,4 @@ class NotasInterfaceTest extends TestCase
         $this->actingAs($intruso)->get(route('faturacao.notas.evidencias-adquirente.ficheiro', [$nota->id, $evento->id]))
             ->assertNotFound();
     }
-
 }
