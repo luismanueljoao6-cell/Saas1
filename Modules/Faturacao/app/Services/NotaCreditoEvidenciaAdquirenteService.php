@@ -16,7 +16,7 @@ class NotaCreditoEvidenciaAdquirenteService
     /**
      * Regista um novo evento; eventos existentes nunca são actualizados.
      *
-     * @param array<string, mixed> $dados
+     * @param  array<string, mixed>  $dados
      */
     public function registar(
         NotaCreditoDebito $nota,
