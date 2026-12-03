@@ -54,7 +54,7 @@ class CreditoParcialArredondamentoIvaTest extends TestCase
         $notas = app(NotaCreditoDebitoService::class);
 
         return $notas->emitir($notas->criarRascunho($this->empresa->id, $this->cliente->id, 'credito', 'Devolução', [
-            ['descricao' => 'Artigo', 'quantidade' => $quantidade, 'preco_unitario' => $preco, 'taxa_iva' => '14'],
+            ['fatura_linha_id' => $fatura->linhas()->firstOrFail()->id, 'tipo_ajuste' => 'quantidade', 'descricao' => 'Artigo', 'quantidade' => $quantidade, 'preco_unitario' => $preco, 'taxa_iva' => '14'],
         ], $fatura->id));
     }
 
