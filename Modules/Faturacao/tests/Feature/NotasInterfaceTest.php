@@ -87,7 +87,7 @@ class NotasInterfaceTest extends TestCase
             'tipo' => 'credito',
             'fatura_id' => $fatura->id,
             'motivo' => 'Devolução parcial',
-            'linhas' => [array_merge(['descricao' => 'Serviço Alfa', 'quantidade' => 1, 'preco_unitario' => '500.00', 'taxa_iva' => 14], $linha)],
+            'linhas' => [array_merge(['fatura_linha_id' => $fatura->linhas()->firstOrFail()->id, 'tipo_ajuste' => 'quantidade', 'descricao' => 'Serviço Alfa', 'quantidade' => 1, 'preco_unitario' => '500.00', 'taxa_iva' => 14], $linha)],
         ];
     }
 
