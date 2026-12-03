@@ -1,12 +1,12 @@
 <?php
 
-namespace Modules\\Faturacao\\Services;
+namespace Modules\Faturacao\Services;
 
-use Illuminate\\Support\\Carbon;
-use Modules\\Core\\Models\\Empresa;
-use Modules\\Faturacao\\Models\\Fatura;
-use Modules\\Faturacao\\Models\\NotaCreditoDebito;
-use Modules\\Faturacao\\Models\\Recibo;
+use Illuminate\Support\Carbon;
+use Modules\Core\Models\Empresa;
+use Modules\Faturacao\Models\Fatura;
+use Modules\Faturacao\Models\NotaCreditoDebito;
+use Modules\Faturacao\Models\Recibo;
 
 /**
  * Auditoria somente de leitura dos snapshots fiscais persistidos.
