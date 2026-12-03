@@ -72,6 +72,7 @@ class NotaController extends Controller
         $linhasAntigas = collect((array) old('linhas', []))->map(fn ($linha) => [
             'fatura_linha_id' => $linha['fatura_linha_id'] ?? null,
             'tipo_ajuste' => $linha['tipo_ajuste'] ?? 'quantidade',
+            'valor_ajuste' => $linha['valor_ajuste'] ?? null,
             'produto_id' => $linha['produto_id'] ?? null,
             'descricao' => (string) ($linha['descricao'] ?? ''),
             'quantidade' => $linha['quantidade'] ?? 1,
@@ -85,6 +86,7 @@ class NotaController extends Controller
             ? $fatura->linhas->map(fn ($linha) => [
                 'fatura_linha_id' => $linha->id,
                 'tipo_ajuste' => 'quantidade',
+                'valor_ajuste' => null,
                 'produto_id' => $linha->produto_id,
                 'descricao' => $linha->descricao,
                 'quantidade' => (float) $linha->quantidade,
@@ -133,6 +135,7 @@ class NotaController extends Controller
                 $request->validated('motivo'),
                 $linhas,
                 $faturaId !== null ? (int) $faturaId : null,
+                $tipo === 'credito' ? (string) $request->validated('tipo_correcao') : 'rectificacao',
             );
         } catch (\DomainException|\InvalidArgumentException $e) {
             // Regras de negócio: mensagens seguras para o utilizador.
