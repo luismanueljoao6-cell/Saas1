@@ -17,7 +17,7 @@ final class SnapshotFiscalDocumento
     public static function capturar(Fatura|NotaCreditoDebito $documento): array
     {
         $empresa = Empresa::withoutGlobalScopes()->findOrFail($documento->empresa_id);
-        $cliente = Cliente::withoutGlobalScopes()
+        $cliente = Cliente::withTrashed()->withoutGlobalScopes()
             ->where('empresa_id', $documento->empresa_id)
             ->findOrFail($documento->cliente_id);
         $faturacao = ConfiguracaoFiscalEmpresa::obter((int) $empresa->id);
