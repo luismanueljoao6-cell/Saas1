@@ -1,9 +1,9 @@
 <?php
 
-namespace Modules\\Faturacao\\Tests\\Unit;
+namespace Modules\Faturacao\Tests\Unit;
 
-use Modules\\Faturacao\\Services\\AuditarSnapshotsFiscais;
-use Tests\\TestCase;
+use Modules\Faturacao\Services\AuditarSnapshotsFiscais;
+use Tests\TestCase;
 
 class AuditarSnapshotsFiscaisTest extends TestCase
 {
