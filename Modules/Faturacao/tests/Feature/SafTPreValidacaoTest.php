@@ -309,7 +309,7 @@ class SafTPreValidacaoTest extends TestCase
     {
         $fatura = $this->emitir('Documento legado sem snapshot');
 
-        $auditoria = \\Mockery::mock(\\Modules\\Faturacao\\Services\\AuditarSnapshotsFiscais::class);
+        $auditoria = \Mockery::mock(\Modules\Faturacao\Services\AuditarSnapshotsFiscais::class);
         $auditoria->shouldReceive('auditar')->once()->andReturn([
             'total' => 1,
             'completos' => 0,
@@ -322,7 +322,7 @@ class SafTPreValidacaoTest extends TestCase
                 'problemas' => ['Documento legado sem snapshot fiscal; não é possível reconstruir o histórico com segurança.'],
             ]],
         ]);
-        app()->instance(\\Modules\\Faturacao\\Services\\AuditarSnapshotsFiscais::class, $auditoria);
+        app()->instance(\Modules\Faturacao\Services\AuditarSnapshotsFiscais::class, $auditoria);
 
         $erros = $this->servico()->validar($this->empresa, now()->startOfYear(), now()->endOfYear());
 
@@ -334,7 +334,7 @@ class SafTPreValidacaoTest extends TestCase
     {
         $fatura = $this->emitir('Documento com snapshot incompleto');
 
-        $auditoria = \\Mockery::mock(\\Modules\\Faturacao\\Services\\AuditarSnapshotsFiscais::class);
+        $auditoria = \Mockery::mock(\Modules\Faturacao\Services\AuditarSnapshotsFiscais::class);
         $auditoria->shouldReceive('auditar')->once()->andReturn([
             'total' => 1,
             'completos' => 0,
@@ -347,7 +347,7 @@ class SafTPreValidacaoTest extends TestCase
                 'problemas' => ['O snapshot do adquirente não contém o campo morada.'],
             ]],
         ]);
-        app()->instance(\\Modules\\Faturacao\\Services\\AuditarSnapshotsFiscais::class, $auditoria);
+        app()->instance(\Modules\Faturacao\Services\AuditarSnapshotsFiscais::class, $auditoria);
 
         $erros = $this->servico()->validar($this->empresa, now()->startOfYear(), now()->endOfYear());
 
