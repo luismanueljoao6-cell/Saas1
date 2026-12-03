@@ -12,7 +12,9 @@ return new class extends Migration
         Schema::create('nota_credito_evidencias_adquirente', function (Blueprint $table) {
             $table->id();
             $table->foreignId('empresa_id')->constrained('empresas')->restrictOnDelete();
-            $table->foreignId('nota_credito_debito_id')->constrained('notas_credito_debito')->restrictOnDelete();
+            $table->foreignId('nota_credito_debito_id');
+            $table->foreign('nota_credito_debito_id', 'nc_evidencia_nota_fk')
+                ->references('id')->on('notas_credito_debito')->restrictOnDelete();
             $table->string('tipo_evento', 32);
             $table->string('estado_conhecimento', 1)->nullable();
             $table->string('metodo', 40);
