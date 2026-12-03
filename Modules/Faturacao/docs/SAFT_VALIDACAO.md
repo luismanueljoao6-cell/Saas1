@@ -6,7 +6,7 @@
 |---|---|---|
 | Coerência interna dos documentos (totais, IVA, hash, numeração, códigos fiscais) | `SafTPreValidacao` | Automática; bloqueia a geração quando encontra erros |
 | XML bem formado | `DOMDocument` | Verificável na geração e nos testes |
-| Conformidade estrutural com o XSD oficial | `SafTValidadorXsd` | **Por provar**: o XSD oficial vigente não está disponível no repositório |
+| Conformidade estrutural com o XSD oficial | `SafTValidadorXsd` | **Por validar** contra o XSD de referência 1.01_01 |
 | Aceitação pela AGT | homologação/submissão oficial | **Por provar** |
 
 Passar na pré-validação interna ou produzir XML bem formado **não** significa conformidade SAF-T (AO), certificação do software ou aceitação pela AGT.
@@ -35,7 +35,7 @@ Os snapshots históricos anteriores à alteração não são preenchidos retroac
 
 ## Como validar contra o XSD de referência
 
-O projecto adoptou o XSD público `SAFTAO1.01_01.xsd` (namespace `urn:OECD:StandardAuditFile-Tax:AO_1.01_01`) como baseline técnico de implementação e testes. O ficheiro público declara estado **Development**; a escolha não prova que seja a versão final actualmente exigida ou homologada pela AGT. Antes de uma submissão real, confirmar a versão aplicável directamente com a AGT.
+O projecto adopta o XSD `SAFTAO1.01_01.xsd`, versão **1.01_01** (namespace `urn:OECD:StandardAuditFile-Tax:AO_1.01_01`), como referência técnica para implementação e testes. Esta é a versão de referência definida para o projecto. A adopção técnica não equivale, por si só, a homologação do software nem a aceitação de ficheiros pela AGT.
 
 1. Obtém o ficheiro `SAFTAO1.01_01.xsd` do repositório público `assoft-portugal/SAF-T-AO` e guarda-o em `storage/app/faturacao/saft/SAF-T-AO.xsd` ou define `FATURACAO_SAFT_XSD_PATH`.
 2. Corre:
@@ -55,7 +55,7 @@ O `xmlns` do ficheiro é, por ordem: `faturacao.saft_namespace` (`FATURACAO_SAFT
 
 ## Pontos ainda por fechar
 
-- Confirmar a versão oficial vigente do XSD SAF-T (AO), namespace e sequência/cardinalidade de todos os elementos.
+- Manter a versão 1.01_01 como referência do projecto e confirmar com a AGT eventuais actualizações ou instruções de produção antes de submissões oficiais.
 - Alinhar cabeçalho, moradas estruturadas, tabelas mestras, estados, linhas, impostos e totais com esse XSD.
 - Confirmar o mapeamento oficial dos tipos de documento e dos pagamentos, incluindo anulações.
 - Definir a origem fiscal dos dados de produto para documentos históricos sem snapshot.
@@ -63,9 +63,9 @@ O `xmlns` do ficheiro é, por ordem: `faturacao.saft_namespace` (`FATURACAO_SAFT
 
 ## Matriz técnica de referência — XSD público 1.01_01
 
-Foi feita uma leitura estrutural do ficheiro `XSD/SAFTAO1.01_01.xsd` no repositório público `assoft-portugal/SAF-T-AO`, branch `master`, commit `ed86c7d5a5ab21cf5ebb410507a5de04a86663f3`. O próprio XSD declara versão `1.01_01`, estado **Development** e data de modificação `2024-10-16`; identifica a AGT como autora e a ASSOFT e outros participantes como contribuidores.
+Foi feita uma leitura estrutural do ficheiro `XSD/SAFTAO1.01_01.xsd` no repositório público `assoft-portugal/SAF-T-AO`, branch `master`, commit `ed86c7d5a5ab21cf5ebb410507a5de04a86663f3`. O esquema identifica a AGT como autora e a ASSOFT e outros participantes como contribuidores.
 
-Esta referência é útil para análise técnica, mas o estado Development impede tratá-la, isoladamente, como prova da versão de produção actualmente exigida pela AGT. A matriz abaixo regista incompatibilidades observáveis entre esse ficheiro e o exportador actual; não é uma declaração de conformidade legal.
+Esta é a referência técnica adoptada para o desenvolvimento e os testes do projecto. A matriz abaixo regista incompatibilidades observáveis entre esse ficheiro e o exportador actual; não é uma declaração de homologação ou aceitação pela AGT.
 
 | Área | Estrutura indicada pelo XSD 1.01_01 | Estado observado no exportador |
 |---|---|---|
