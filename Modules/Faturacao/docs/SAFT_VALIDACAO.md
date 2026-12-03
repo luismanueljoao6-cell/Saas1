@@ -38,14 +38,14 @@ Os snapshots históricos anteriores à alteração não são preenchidos retroac
 O projecto adoptou o XSD público `SAFTAO1.01_01.xsd` (namespace `urn:OECD:StandardAuditFile-Tax:AO_1.01_01`) como baseline técnico de implementação e testes. O ficheiro público declara estado **Development**; a escolha não prova que seja a versão final actualmente exigida ou homologada pela AGT. Antes de uma submissão real, confirmar a versão aplicável directamente com a AGT.
 
 1. Obtém o ficheiro `SAFTAO1.01_01.xsd` do repositório público `assoft-portugal/SAF-T-AO` e guarda-o em `storage/app/faturacao/saft/SAF-T-AO.xsd` ou define `FATURACAO_SAFT_XSD_PATH`.
-3. Corre:
+2. Corre:
 
    ```bash
    php artisan faturacao:saft-validar <empresa_id> 2026-01-01 2026-12-31 --guardar=/tmp/saft.xml
    # ou, com outro XSD: --xsd=/caminho/SAF-T-AO.xsd
    ```
 
-4. Analisa todos os erros e valida também um conjunto representativo de documentos reais, incluindo facturas, notas de crédito/débito, recibos, isenções e documentos anulados.
+3. Analisa todos os erros e valida também um conjunto representativo de documentos reais, incluindo facturas, notas de crédito/débito, recibos, isenções e documentos anulados.
 
 O comando devolve erro se faltar o XSD, se falharem as regras fiscais internas ou se o XML não for conforme ao XSD configurado.
 
