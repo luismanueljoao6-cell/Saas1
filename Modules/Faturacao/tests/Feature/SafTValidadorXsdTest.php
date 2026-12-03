@@ -19,6 +19,16 @@ class SafTValidadorXsdTest extends TestCase
         return $caminho;
     }
 
+    public function test_calcula_hash_do_xsd_carregado_e_identifica_referencia_diferente(): void
+    {
+        $caminho = $this->xsd('AuditFile', 'xs:anyType');
+        config(['faturacao.saft_xsd_path' => $caminho]);
+        $validador = app(SafTValidadorXsd::class);
+
+        $this->assertSame(hash_file('sha256', $caminho), $validador->sha256());
+        $this->assertFalse($validador->referenciaAdotadaVerificada());
+    }
+
     public function test_sem_xsd_a_validacao_recusa_em_vez_de_dar_como_valido(): void
     {
         config(['faturacao.saft_xsd_path' => sys_get_temp_dir().'/nao-existe-'.uniqid().'.xsd']);
