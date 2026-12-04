@@ -4,6 +4,7 @@ namespace Modules\Core\Tests\Feature;
 
 use DomainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Modules\Core\Models\Empresa;
 use Modules\Core\Models\User;
 use Modules\Core\Services\ServicoConcessaoPermissoes;
@@ -126,7 +127,7 @@ class ServicoConcessaoPermissoesTest extends TestCase
             ])
             ->assertSessionHas('sucesso');
 
-        $concessaoId = \Illuminate\Support\Facades\DB::table('concessoes_permissoes')
+        $concessaoId = DB::table('concessoes_permissoes')
             ->where('empresa_id', $empresa->id)
             ->where('utilizador_id', $utilizador->id)
             ->value('id');
