@@ -10,7 +10,7 @@ class AtribuirPapelEstudioRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->hasRole('Administrador') ?? false;
+        return $this->user()?->can(PapeisEstudio::EQUIPA_GERIR) ?? false;
     }
 
     public function rules(): array

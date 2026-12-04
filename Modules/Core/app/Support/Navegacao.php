@@ -84,8 +84,8 @@ class Navegacao
                     ['rota' => 'estudiomusica.sessoes.index', 'rotulo' => 'Agendamento de sessões', 'icone' => 'calendario', 'ativo' => 'estudiomusica.sessoes.*'],
                     ['rota' => 'estudiomusica.solicitacoes.index', 'rotulo' => 'Pedidos de orçamento', 'icone' => 'orcamento', 'ativo' => 'estudiomusica.solicitacoes.*', 'permissao' => 'estudiomusica.gerir-sessoes'],
                     ['rota' => 'estudiomusica.reclamacoes.index', 'rotulo' => 'Reclamações', 'icone' => 'aviso', 'ativo' => 'estudiomusica.reclamacoes.*'],
-                    ['rota' => 'estudiomusica.equipa.index', 'rotulo' => 'Equipa do estúdio', 'icone' => 'utilizadores', 'ativo' => 'estudiomusica.equipa.*', 'admin' => true],
-                    ['rota' => 'estudiomusica.termos.index', 'rotulo' => 'Termos e privacidade', 'icone' => 'documento', 'ativo' => 'estudiomusica.termos.*', 'admin' => true],
+                    ['rota' => 'estudiomusica.equipa.index', 'rotulo' => 'Equipa do estúdio', 'icone' => 'utilizadores', 'ativo' => 'estudiomusica.equipa.*', 'permissao' => 'estudiomusica.gerir-equipa'],
+                    ['rota' => 'estudiomusica.termos.index', 'rotulo' => 'Termos e privacidade', 'icone' => 'documento', 'ativo' => 'estudiomusica.termos.*', 'permissao' => 'estudiomusica.publicar-termos'],
                 ],
             ],
         ];

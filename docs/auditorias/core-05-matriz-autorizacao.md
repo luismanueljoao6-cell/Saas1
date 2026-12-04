@@ -12,7 +12,7 @@ declarada **na rota**; autorização feita dentro do controlador não aparece. C
 | armazem | 21 | 0 | 0 | 0 | 21 |
 | atelier | 0 | 0 | 0 | 32 | 32 |
 | core | 0 | 2 | 0 | 19 | 21 |
-| estudiomusica | 31 | 5 | 0 | 0 | 36 |
+| estudiomusica | 36 | 0 | 0 | 0 | 36 |
 | faturacao | 0 | 22 | 30 | 0 | 52 |
 | subscricoes | 0 | 0 | 0 | 4 | 4 |
 
@@ -96,9 +96,9 @@ declarada **na rota**; autorização feita dentro do controlador não aparece. C
 | core | POST | `verificar-email/reenviar` | `verification.send` | nenhuma | — |
 | core | GET | `verificar-email/{id}/{hash}` | `verification.verify` | nenhuma | — |
 | estudiomusica | PUT | `estudiomusica/clientes/{cliente}/perfil-artista` | `estudiomusica.clientes.perfil-artista` | permissao | `permission:estudiomusica.gerir-projetos` |
-| estudiomusica | GET | `estudiomusica/equipa` | `estudiomusica.equipa.index` | papel | `papel:Administrador` |
-| estudiomusica | POST | `estudiomusica/equipa/atribuir` | `estudiomusica.equipa.atribuir` | papel | `papel:Administrador` |
-| estudiomusica | POST | `estudiomusica/equipa/remover` | `estudiomusica.equipa.remover` | papel | `papel:Administrador` |
+| estudiomusica | GET | `estudiomusica/equipa` | `estudiomusica.equipa.index` | permissao | `permission:estudiomusica.gerir-equipa` |
+| estudiomusica | POST | `estudiomusica/equipa/atribuir` | `estudiomusica.equipa.atribuir` | permissao | `permission:estudiomusica.gerir-equipa` |
+| estudiomusica | POST | `estudiomusica/equipa/remover` | `estudiomusica.equipa.remover` | permissao | `permission:estudiomusica.gerir-equipa` |
 | estudiomusica | PUT | `estudiomusica/faixas/{faixa}/estado` | `estudiomusica.faixas.estado` | permissao | `permission:estudiomusica.atualizar-estado-projeto` |
 | estudiomusica | POST | `estudiomusica/faixas/{faixa}/versoes` | `estudiomusica.faixas.versoes.store` | permissao | `permission:estudiomusica.upload-audio` |
 | estudiomusica | GET | `estudiomusica/projetos` | `estudiomusica.projetos.index` | permissao | `permission:estudiomusica.gerir-salas\|estudiomusica.gerir-projetos\|estudiomusica.atualizar-estado-projeto\|estudiomusica.emitir-cobranca\|estudiomusica.gerir-sessoes\|estudiomusica.checkin-checkout\|estudiomusica.upload-audio\|estudiomusica.gerir-marketing` |
@@ -127,8 +127,8 @@ declarada **na rota**; autorização feita dentro do controlador não aparece. C
 | estudiomusica | GET | `estudiomusica/solicitacoes` | `estudiomusica.solicitacoes.index` | permissao | `permission:estudiomusica.gerir-sessoes` |
 | estudiomusica | POST | `estudiomusica/solicitacoes/{solicitacao}/converter` | `estudiomusica.solicitacoes.converter` | permissao | `permission:estudiomusica.gerir-sessoes` |
 | estudiomusica | PUT | `estudiomusica/solicitacoes/{solicitacao}/estado` | `estudiomusica.solicitacoes.estado` | permissao | `permission:estudiomusica.gerir-sessoes` |
-| estudiomusica | GET | `estudiomusica/termos` | `estudiomusica.termos.index` | papel | `papel:Administrador` |
-| estudiomusica | POST | `estudiomusica/termos` | `estudiomusica.termos.publicar` | papel | `papel:Administrador` |
+| estudiomusica | GET | `estudiomusica/termos` | `estudiomusica.termos.index` | permissao | `permission:estudiomusica.publicar-termos` |
+| estudiomusica | POST | `estudiomusica/termos` | `estudiomusica.termos.publicar` | permissao | `permission:estudiomusica.publicar-termos` |
 | estudiomusica | POST | `estudiomusica/versoes/{versao}/lembrete-aprovacao` | `estudiomusica.versoes.lembrete-aprovacao` | permissao | `permission:estudiomusica.gerir-projetos` |
 | estudiomusica | GET | `estudiomusica/versoes/{versao}/reproduzir` | `estudiomusica.versoes.reproduzir` | permissao | `permission:estudiomusica.gerir-salas\|estudiomusica.gerir-projetos\|estudiomusica.atualizar-estado-projeto\|estudiomusica.emitir-cobranca\|estudiomusica.gerir-sessoes\|estudiomusica.checkin-checkout\|estudiomusica.upload-audio\|estudiomusica.gerir-marketing` |
 | faturacao | GET | `faturacao` | `faturacao.painel` | papel-negativo | `papel.nao:Costureira,Engenheiro` |
