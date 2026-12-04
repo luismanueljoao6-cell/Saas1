@@ -30,3 +30,10 @@ As credenciais da AGT e a chave do software são globais (`.env`), do produtor, 
 - Quem tem acesso à base de dados **e** à `APP_KEY` lê os segredos; para chaves de assinatura fiscal avaliar KMS/HSM mais tarde.
 - As versões antigas ficam legíveis por versão até serem revogadas: quem rotaciona deve revogar a anterior quando acabar a sobreposição (uma revogação automática opcional pode vir depois).
 - Cada leitura gera um evento de auditoria. Se a Faturação ler a chave a cada documento o volume cresce: avaliar guardar o valor em memória durante o pedido, no lado da Faturação, sem tocar na auditoria.
+
+
+## Rotação do APP_KEY
+
+Depois de definir a nova `APP_KEY`, mantém a chave anterior em `APP_PREVIOUS_KEYS` até concluir a operação. Executa primeiro `php artisan core:segredos-recifrar --simular` para detetar registos que nenhuma chave consegue abrir. Depois executa `php artisan core:segredos-recifrar` (ou `--empresa=ID` para limitar a uma empresa). O comando só reescreve payloads cifrados com chaves anteriores; registos já cifrados com a chave atual e com impressão correta são ignorados. Cada registo é relido sob bloqueio transacional, e falhas ficam intactas e provocam código de saída 1. Só retira a chave anterior de `APP_PREVIOUS_KEYS` depois de uma execução real terminar sem falhas.
+
+A rotação de `APP_KEY` também invalida sessões e cookies existentes. Não executar a rotação em produção sem janela de manutenção, cópia de segurança testada e plano de recuperação.
