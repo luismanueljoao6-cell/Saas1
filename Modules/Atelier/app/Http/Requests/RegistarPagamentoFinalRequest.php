@@ -2,9 +2,8 @@
 
 namespace Modules\Atelier\Http\Requests;
 
-use Modules\Core\Support\Acesso;
-
 use Illuminate\Foundation\Http\FormRequest;
+use Modules\Core\Support\Acesso;
 
 /**
  * Sem campo 'valor' de propósito — o valor é sempre Pedido::saldoEmFalta(),

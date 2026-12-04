@@ -4,8 +4,10 @@ namespace Modules\Atelier\Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Atelier\Services\EquipaService;
+use Modules\Atelier\Support\PapeisAtelier;
 use Modules\Core\Models\Empresa;
 use Modules\Core\Models\User;
+use Modules\Core\Support\Acesso;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
@@ -22,6 +24,9 @@ class EquipaPapeisTest extends TestCase
 
         $empresaA = Empresa::create(['nome_comercial' => 'Atelier A', 'nif' => '400000201']);
         $empresaB = Empresa::create(['nome_comercial' => 'Atelier B', 'nif' => '400000202']);
+
+        PapeisAtelier::provisionar($empresaA->id);
+        PapeisAtelier::provisionar($empresaB->id);
 
         $userA = User::create(['empresa_id' => $empresaA->id, 'name' => 'Ana', 'email' => 'ana@a.test', 'password' => bcrypt('segredo123')]);
         $userB = User::create(['empresa_id' => $empresaB->id, 'name' => 'Bia', 'email' => 'bia@b.test', 'password' => bcrypt('segredo123')]);
@@ -40,6 +45,7 @@ class EquipaPapeisTest extends TestCase
             $papeis->pluck('empresa_id')->all()
         );
     }
+
     public function test_permissoes_sao_aditivas_especificas_por_papel_e_isoladas_por_empresa(): void
     {
         $empresaA = Empresa::create(['nome_comercial' => 'Atelier Permissões A', 'nif' => '400000203']);
@@ -81,5 +87,4 @@ class EquipaPapeisTest extends TestCase
         $registrar->setPermissionsTeamId($empresaB->id);
         $this->assertFalse(Acesso::pode($admin, 'atelier.equipa.gerir'));
     }
-
 }
