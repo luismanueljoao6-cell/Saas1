@@ -2,8 +2,6 @@
 
 namespace Modules\Atelier\Http\Controllers\Admin;
 
-use Modules\Core\Support\Acesso;
-
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,6 +14,7 @@ use Modules\Atelier\Jobs\DispararCampanhaJob;
 use Modules\Atelier\Models\Campanha;
 use Modules\Atelier\Models\CampanhaEnvio;
 use Modules\Atelier\Models\CampanhaReenvio;
+use Modules\Core\Support\Acesso;
 use Throwable;
 
 /**
