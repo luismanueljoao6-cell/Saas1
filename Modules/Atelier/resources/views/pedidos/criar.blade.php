@@ -10,7 +10,7 @@
     <h1 class="mb-6 text-lg font-semibold text-slate-900">Novo Pedido de Costura</h1>
 
     <form method="POST" action="{{ route('atelier.pedidos.guardar') }}" enctype="multipart/form-data"
-          class="space-y-6 rounded-md border border-slate-200 bg-white p-6" x-data="pedidoForm()">
+          class="space-y-6 rounded-md border border-slate-200 bg-white p-6">
         @csrf
 
         <div class="grid gap-4 sm:grid-cols-2">
@@ -82,22 +82,28 @@
             </div>
         </div>
 
-        {{-- Materiais extra, adicionados/removidos dinamicamente sem recarregar a página --}}
-        <div>
+        {{-- Materiais extra; gestão dinâmica através de JavaScript externo. --}}
+        <div data-atelier-colecao="materiais">
             <div class="mb-2 flex items-center justify-between">
                 <label class="block text-xs font-medium text-slate-600">Materiais/insumos cobrados adicionalmente</label>
-                <button type="button" @click="materiais.push({descricao: '', quantidade: 1, valor_unitario: ''})"
-                        class="text-xs font-medium text-indigo-600">+ Adicionar material</button>
+                <button type="button" data-atelier-adicionar class="text-xs font-medium text-indigo-600">+ Adicionar material</button>
             </div>
-            <template x-for="(material, indice) in materiais" :key="indice">
-                <div class="mb-2 grid grid-cols-12 gap-2">
-                    <input type="text" :name="`materiais[${indice}][descricao]`" x-model="material.descricao"
-                           placeholder="Descrição" class="col-span-6 rounded-md border-slate-300 text-sm">
-                    <input type="number" step="0.01" :name="`materiais[${indice}][quantidade]`" x-model="material.quantidade"
-                           placeholder="Qtd" class="col-span-2 rounded-md border-slate-300 text-sm">
-                    <input type="number" step="0.01" :name="`materiais[${indice}][valor_unitario]`" x-model="material.valor_unitario"
-                           placeholder="Valor unit." class="col-span-3 rounded-md border-slate-300 text-sm">
-                    <button type="button" @click="materiais.splice(indice, 1)" class="col-span-1 text-red-500">✕</button>
+            <div data-atelier-lista class="space-y-2">
+                @foreach (old('materiais', []) as $indice => $material)
+                    <div data-atelier-linha class="mb-2 grid grid-cols-12 gap-2">
+                        <input type="text" name="materiais[{{ $indice }}][descricao]" value="{{ $material['descricao'] ?? '' }}" placeholder="Descrição" class="col-span-6 rounded-md border-slate-300 text-sm">
+                        <input type="number" step="0.01" name="materiais[{{ $indice }}][quantidade]" value="{{ $material['quantidade'] ?? 1 }}" placeholder="Qtd" class="col-span-2 rounded-md border-slate-300 text-sm">
+                        <input type="number" step="0.01" name="materiais[{{ $indice }}][valor_unitario]" value="{{ $material['valor_unitario'] ?? '' }}" placeholder="Valor unit." class="col-span-3 rounded-md border-slate-300 text-sm">
+                        <button type="button" data-atelier-remover class="col-span-1 text-red-500">✕</button>
+                    </div>
+                @endforeach
+            </div>
+            <template data-atelier-template>
+                <div data-atelier-linha class="mb-2 grid grid-cols-12 gap-2">
+                    <input type="text" name="materiais[__INDICE__][descricao]" placeholder="Descrição" class="col-span-6 rounded-md border-slate-300 text-sm">
+                    <input type="number" step="0.01" name="materiais[__INDICE__][quantidade]" value="1" placeholder="Qtd" class="col-span-2 rounded-md border-slate-300 text-sm">
+                    <input type="number" step="0.01" name="materiais[__INDICE__][valor_unitario]" placeholder="Valor unit." class="col-span-3 rounded-md border-slate-300 text-sm">
+                    <button type="button" data-atelier-remover class="col-span-1 text-red-500">✕</button>
                 </div>
             </template>
         </div>
@@ -115,9 +121,5 @@
         </div>
     </form>
 
-    <script>
-        function pedidoForm() {
-            return { materiais: [] };
-        }
-    </script>
+
 @endsection
