@@ -201,7 +201,6 @@ class CabecalhosDeSegurancaTest extends TestCase
         }
     }
 
-
     public function test_views_armazem_nao_usam_codigo_inline_nem_diretivas_alpine(): void
     {
         $diretorio = base_path('Modules/Armazem/resources/views');
