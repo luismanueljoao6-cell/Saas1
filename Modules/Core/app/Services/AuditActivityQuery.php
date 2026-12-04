@@ -6,8 +6,8 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Modules\Core\Contracts\TenantContextInterface;
 use Modules\Core\Models\Activity;
-use Modules\Core\Models\User;
 use Modules\Core\Models\Scopes\ActivityTenantScope;
+use Modules\Core\Models\User;
 
 /**
  * Consultas separadas para o histórico de empresa e o histórico global.
@@ -71,7 +71,7 @@ class AuditActivityQuery
     {
         $utilizador = auth()->user();
 
-        if (! $utilizador instanceof User || ! $utilizador->ehSuperAdminDaPlataforma()) {
+        if ($utilizador instanceof User === false || $utilizador->ehSuperAdminDaPlataforma() === false) {
             throw new AuthorizationException('A consulta do histórico da plataforma exige superadministrador.');
         }
     }
