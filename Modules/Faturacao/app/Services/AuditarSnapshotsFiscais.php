@@ -155,10 +155,10 @@ class AuditarSnapshotsFiscais
                         $problemas[] = "A linha {$indice} não contém a versão de algoritmo SAF-T do produto.";
                     }
                     $productCode = $identificadorProduto['product_code'] ?? null;
-                    if ($linha['produto']['id'] !== null && ! preg_match('/^P[a-f0-9]{59}$/', (string) $productCode)) {
+                    if (($linha['produto']['id'] ?? null) !== null && ! preg_match('/^P[a-f0-9]{59}$/', (string) $productCode)) {
                         $problemas[] = "A linha {$indice} não contém um ProductCode histórico válido.";
                     }
-                    if ($linha['produto']['id'] === null && $productCode !== null) {
+                    if (($linha['produto']['id'] ?? null) === null && $productCode !== null) {
                         $problemas[] = "A linha {$indice} sem produto não pode conter ProductCode.";
                     }
 
