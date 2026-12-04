@@ -13,6 +13,7 @@ use Modules\Faturacao\Models\Fatura;
 use Modules\Faturacao\Models\Recibo;
 use Modules\Faturacao\Services\FaturaService;
 use Modules\Faturacao\Support\PapeisFaturacao;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
@@ -260,6 +261,34 @@ class IsolamentoEPermissoesFaturacaoTest extends TestCase
         $this->actingAs($semPapel)
             ->get(route('faturacao.clientes.index'))
             ->assertForbidden();
+    }
+
+
+    public function test_provisionamento_e_aditivo_e_idempotente(): void
+    {
+        $registrar = app(PermissionRegistrar::class);
+        $registrar->setPermissionsTeamId($this->empresaA->id);
+
+        $administrador = Role::query()
+            ->where('name', 'Administrador')
+            ->where('empresa_id', $this->empresaA->id)
+            ->firstOrFail();
+        $personalizada = Permission::firstOrCreate([
+            'name' => 'faturacao.personalizada',
+            'guard_name' => 'web',
+        ]);
+        $administrador->givePermissionTo($personalizada);
+
+        $registrar->setPermissionsTeamId(null);
+        PapeisFaturacao::provisionar($this->empresaA->id);
+        PapeisFaturacao::provisionar($this->empresaA->id);
+
+        $registrar->setPermissionsTeamId($this->empresaA->id);
+        $this->assertTrue($administrador->fresh()->hasPermissionTo('faturacao.personalizada'));
+        $this->assertTrue($administrador->fresh()->hasPermissionTo(PapeisFaturacao::FISCAL_GERIR));
+
+        $registrar->setPermissionsTeamId(null);
+        $registrar->forgetCachedPermissions();
     }
 
 }
