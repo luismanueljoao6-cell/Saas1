@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Modules\Core\Exceptions\TenantNaoEncontradoException;
+use Modules\Core\Models\User;
 use Modules\Core\Services\TenantManager;
 use Spatie\Permission\PermissionRegistrar;
 use Symfony\Component\HttpFoundation\Response;
@@ -65,7 +66,7 @@ class IdentificarTenant
             // por isso null aqui = empresa indisponível. Vale para TODAS as rotas
             // com 'tenant' (não só as que também têm 'subscricao.ativa') e falha
             // em segurança. O super admin não pertence a nenhuma empresa.
-            if (! $utilizador->is_super_admin && $utilizador->empresa_id !== null && $utilizador->empresa === null) {
+            if ($utilizador instanceof User && $utilizador->empresaIndisponivel()) {
                 Log::info('Sessão terminada: empresa indisponível.', [
                     'utilizador_id' => $utilizador->id,
                     'empresa_id' => $utilizador->empresa_id,
