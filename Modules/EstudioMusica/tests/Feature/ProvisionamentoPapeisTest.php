@@ -103,6 +103,7 @@ class ProvisionamentoPapeisTest extends TestCase
             ->post(route('estudiomusica.equipa.atribuir'), ['utilizador_id' => $admin->id, 'papel' => 'Engenheiro'])
             ->assertForbidden();
     }
+
     public function test_equipa_e_termos_exigem_permissoes_explicitas_e_nao_apenas_o_papel(): void
     {
         $this->withoutVite();
@@ -153,6 +154,22 @@ class ProvisionamentoPapeisTest extends TestCase
             'titulo' => 'Termos atualizados',
             'conteudo' => str_repeat('Cláusula. ', 20),
         ])->assertSessionHas('sucesso');
+
+        // Um papel personalizado com a permissão pode gerir a equipa sem ganhar acesso geral ao Estúdio.
+        $papelGestorEquipa = PapeisEstudio::papel('GestorEquipa', (int) $admin->empresa_id);
+        $papelGestorEquipa->givePermissionTo(PapeisEstudio::EQUIPA_GERIR);
+
+        $gestorEquipa = User::create([
+            'empresa_id' => $admin->empresa_id,
+            'name' => 'Gestor de Equipa',
+            'email' => 'gestor-equipa@example.test',
+            'password' => Hash::make('Senha-segura-123'),
+        ]);
+        $gestorEquipa->assignRole($papelGestorEquipa);
+
+        $this->actingAs($gestorEquipa)->get(route('estudiomusica.equipa.index'))->assertOk();
+        $this->actingAs($gestorEquipa)->get(route('estudiomusica.termos.index'))->assertForbidden();
+        $this->actingAs($gestorEquipa)->get(route('estudiomusica.salas.index'))->assertForbidden();
     }
 
 }
