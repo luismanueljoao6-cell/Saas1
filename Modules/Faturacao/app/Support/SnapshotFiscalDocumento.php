@@ -36,18 +36,34 @@ final class SnapshotFiscalDocumento
                 ->findOrFail($recibo->fatura_id);
         }
 
-        $faturaSnapshot = $fatura?->snapshot_fiscal;
+        $faturaSnapshot = is_array($fatura?->snapshot_fiscal) ? $fatura->snapshot_fiscal : null;
         $faturacao = ConfiguracaoFiscalEmpresa::obter((int) $empresa->id);
-
-        $identificadoresAdquirente = [
-            'algoritmo' => IdentificadorHistoricoSafT::VERSAO,
-            'customer_id' => IdentificadorHistoricoSafT::customerId((int) $empresa->id, [
+        $adquirenteSnapshot = $fatura
+            ? (is_array($faturaSnapshot['adquirente'] ?? null) ? $faturaSnapshot['adquirente'] : [])
+            : [
                 'cliente_id' => (int) $cliente->id,
                 'nome' => $cliente->nome,
                 'nif' => $cliente->nif,
                 'pais' => $cliente->pais,
                 'morada' => $cliente->morada,
-            ]),
+            ];
+
+        $identificadoresOrigem = is_array($faturaSnapshot['identificadores_saft'] ?? null)
+            ? $faturaSnapshot['identificadores_saft']
+            : [];
+        $customerIdOrigem = $identificadoresOrigem['customer_id'] ?? null;
+        $customerId = $fatura
+            ? (($identificadoresOrigem['algoritmo'] ?? null) === IdentificadorHistoricoSafT::VERSAO
+                && preg_match('/^C[a-f0-9]{29}$/', (string) $customerIdOrigem)
+                ? $customerIdOrigem
+                : (isset($adquirenteSnapshot['cliente_id'])
+                    ? IdentificadorHistoricoSafT::customerId((int) $empresa->id, $adquirenteSnapshot)
+                    : null))
+            : IdentificadorHistoricoSafT::customerId((int) $empresa->id, $adquirenteSnapshot);
+
+        $identificadoresAdquirente = [
+            'algoritmo' => IdentificadorHistoricoSafT::VERSAO,
+            'customer_id' => $customerId,
         ];
 
         return [
@@ -64,13 +80,7 @@ final class SnapshotFiscalDocumento
                 'municipio' => $empresa->municipio,
                 'provincia' => $empresa->provincia,
             ],
-            'adquirente' => [
-                'cliente_id' => (int) $cliente->id,
-                'nome' => $cliente->nome,
-                'nif' => $cliente->nif,
-                'pais' => $cliente->pais,
-                'morada' => $cliente->morada,
-            ],
+            'adquirente' => $adquirenteSnapshot,
             'configuracao_fiscal' => [
                 'regime_iva' => $faturacao['regime_iva'],
                 'taxa_iva_padrao' => $faturacao['taxa_iva_padrao'],
