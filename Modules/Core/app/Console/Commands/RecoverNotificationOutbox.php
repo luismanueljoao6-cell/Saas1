@@ -10,6 +10,8 @@ use Modules\Core\Jobs\ProcessNotificationJob;
 use Modules\Core\Models\NotificationAttempt;
 use Modules\Core\Models\NotificationOutbox;
 use Modules\Core\Notifications\NotificationProcessor;
+use Modules\Core\Services\TenantManager;
+use RuntimeException;
 use Throwable;
 
 class RecoverNotificationOutbox extends Command
@@ -31,8 +33,9 @@ class RecoverNotificationOutbox extends Command
         $staleBefore = $now->copy()->subSeconds(NotificationProcessor::LEASE_SEGUNDOS);
         $count = 0;
         $abandonadas = 0;
+        $tenant = app(TenantManager::class);
 
-        DB::transaction(function () use ($limit, $maduraAte, $staleBefore, &$count, &$abandonadas): void {
+        DB::transaction(function () use ($limit, $maduraAte, $staleBefore, &$count, &$abandonadas, $tenant): void {
             $notifications = NotificationOutbox::withoutGlobalScopes()
                 ->where(function ($query) use ($maduraAte, $staleBefore): void {
                     $query->where(function ($pending) use ($maduraAte): void {
@@ -55,6 +58,13 @@ class RecoverNotificationOutbox extends Command
                 ->get();
 
             foreach ($notifications as $notification) {
+                $empresaId = (int) $notification->empresa_id;
+
+                if ($empresaId < 1) {
+                    throw new RuntimeException("Notificação {$notification->id} sem empresa_id válida; recuperação interrompida.");
+                }
+
+                $tenant->comEmpresa($empresaId, function () use ($notification, $empresaId, &$count, &$abandonadas): void {
                 // A linha permanece bloqueada até a alteração e o registo do
                 // dispatch afterCommit, evitando que dois recuperadores limpem
                 // simultaneamente o mesmo lease abandonado.
@@ -70,8 +80,6 @@ class RecoverNotificationOutbox extends Command
                     ])->save();
 
                     $notificacaoId = (int) $notification->id;
-                    $empresaId = (int) $notification->empresa_id;
-
                     DB::afterCommit(function () use ($notificacaoId, $empresaId): void {
                         try {
                             NotificationStateChanged::dispatch($notificacaoId, $empresaId, NotificationOutbox::STATUS_UNKNOWN_RESULT);
@@ -81,7 +89,7 @@ class RecoverNotificationOutbox extends Command
                     });
 
                     // Sem reenvio automático: pode já ter sido aceite pelo fornecedor.
-                    continue;
+                    return;
                 } else {
                     // Marca a passagem: a próxima só volta a reagendar esta linha
                     // depois de --min-age, em vez de empilhar um job por minuto.
@@ -92,6 +100,7 @@ class RecoverNotificationOutbox extends Command
                     ->afterCommit();
 
                 $count++;
+                });
             }
         });
 
