@@ -551,3 +551,43 @@ function inicializarConfirmacoesFaturacao() {
 
 inicializarFormularioCompra();
 inicializarConfirmacoesFaturacao();
+
+
+function inicializarLinhasTransferenciaArmazem() {
+    document.querySelectorAll('[data-armazem-transferencia]').forEach((raiz) => {
+        const lista = raiz.querySelector('[data-armazem-linhas]');
+        const modelo = raiz.querySelector('template[data-armazem-linha-template]');
+        const adicionar = raiz.querySelector('[data-armazem-adicionar-linha]');
+        if (!lista || !modelo || !adicionar) return;
+
+        const indices = [...lista.querySelectorAll('[name^="linhas["]')].map((campo) => {
+            const correspondencia = campo.name.match(/^linhas\[(\d+)\]/);
+            return correspondencia ? Number(correspondencia[1]) : -1;
+        });
+        let indice = Math.max(-1, ...indices) + 1;
+
+        adicionar.addEventListener('click', () => {
+            const fragmento = modelo.content.cloneNode(true);
+            const linha = fragmento.querySelector('[data-armazem-linha]');
+            const produto = linha?.querySelector('[data-armazem-produto]');
+            const quantidade = linha?.querySelector('[data-armazem-quantidade]');
+            if (!(linha instanceof HTMLElement)
+                || !(produto instanceof HTMLSelectElement)
+                || !(quantidade instanceof HTMLInputElement)) return;
+
+            produto.name = `linhas[${indice}][produto_id]`;
+            quantidade.name = `linhas[${indice}][quantidade]`;
+            lista.appendChild(fragmento);
+            indice++;
+        });
+
+        lista.addEventListener('click', (evento) => {
+            if (!(evento.target instanceof Element)) return;
+            const remover = evento.target.closest('[data-armazem-remover-linha]');
+            if (!remover) return;
+            remover.closest('[data-armazem-linha]')?.remove();
+        });
+    });
+}
+
+inicializarLinhasTransferenciaArmazem();
