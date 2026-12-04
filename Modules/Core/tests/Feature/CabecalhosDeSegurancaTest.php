@@ -346,11 +346,11 @@ class CabecalhosDeSegurancaTest extends TestCase
             ->assertHeaderMissing('Content-Security-Policy-Report-Only');
     }
 
-    public function test_layout_partilhado_mantem_alpine_nas_rotas_de_outros_modulos(): void
+    public function test_layout_partilhado_mantem_alpine_nas_rotas_ainda_nao_migradas(): void
     {
         Route::middleware('web')
             ->get('/_teste/modulo-alpine', fn () => response()->view('core::layouts.app'))
-            ->name('atelier.painel');
+            ->name('faturacao.painel');
 
         $html = $this->get('/_teste/modulo-alpine')->assertOk()->getContent();
 
