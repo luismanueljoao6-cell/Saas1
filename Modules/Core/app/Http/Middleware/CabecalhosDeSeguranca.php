@@ -40,7 +40,9 @@ class CabecalhosDeSeguranca
         $acaoDoCore = is_string($acaoRota)
             && str_starts_with($acaoRota, 'Modules\\Core\\Http\\Controllers\\');
 
+        $rotaFaturacao = is_string($nomeRota) && str_starts_with($nomeRota, 'faturacao.');
         $aplicarCsp = $nomeRota === 'inicio'
+            || $rotaFaturacao
             || (is_string($nomeRota)
                 && (str_starts_with($nomeRota, 'core.')
                     || str_starts_with($nomeRota, 'password.')
@@ -50,6 +52,12 @@ class CabecalhosDeSeguranca
         if ($aplicarCsp) {
             $modoCsp = config('core.seguranca.csp_modo', 'report-only');
             if (! in_array($modoCsp, ['off', 'report-only', 'enforce'], true)) {
+                $modoCsp = 'report-only';
+            }
+
+            // A Faturação entra primeiro em diagnóstico; só passa a enforce
+            // depois de validar os fluxos e rever os relatórios do browser.
+            if ($rotaFaturacao && $modoCsp !== 'off') {
                 $modoCsp = 'report-only';
             }
 

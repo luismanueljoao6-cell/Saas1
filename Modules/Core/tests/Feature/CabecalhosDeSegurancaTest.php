@@ -406,17 +406,24 @@ class CabecalhosDeSegurancaTest extends TestCase
         $this->assertStringNotContainsString('cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js', $html);
     }
 
-    public function test_csp_nao_e_aplicada_antecipadamente_as_rotas_faturacao(): void
+    public function test_rotas_faturacao_recebem_csp_report_only_antes_de_enforce(): void
     {
+        config(['core.seguranca.csp_modo' => 'enforce']);
+
         Route::middleware('web')
             ->get('/_teste/faturacao-csp', fn () => response('ok'))
             ->name('faturacao.painel');
 
-        $this->get('/_teste/faturacao-csp')
+        $resposta = $this->get('/_teste/faturacao-csp')
             ->assertOk()
             ->assertHeader('X-Content-Type-Options', 'nosniff')
-            ->assertHeaderMissing('Content-Security-Policy')
-            ->assertHeaderMissing('Content-Security-Policy-Report-Only');
+            ->assertHeader('Content-Security-Policy-Report-Only')
+            ->assertHeaderMissing('Content-Security-Policy');
+
+        $this->assertStringContainsString(
+            "script-src 'self'",
+            $resposta->headers->get('Content-Security-Policy-Report-Only')
+        );
     }
 
     public function test_modo_csp_invalido_recua_para_report_only(): void
