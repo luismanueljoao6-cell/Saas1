@@ -126,7 +126,7 @@ class ServicoConcessaoPermissoesTest extends TestCase
             ])
             ->assertSessionHas('sucesso');
 
-        $concessaoId = \\Illuminate\\Support\\Facades\\DB::table('concessoes_permissoes')
+        $concessaoId = \Illuminate\Support\Facades\DB::table('concessoes_permissoes')
             ->where('empresa_id', $empresa->id)
             ->where('utilizador_id', $utilizador->id)
             ->value('id');
