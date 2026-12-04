@@ -201,6 +201,62 @@ class CabecalhosDeSegurancaTest extends TestCase
         }
     }
 
+
+    public function test_views_armazem_nao_usam_codigo_inline_nem_diretivas_alpine(): void
+    {
+        $diretorio = base_path('Modules/Armazem/resources/views');
+
+        foreach (File::allFiles($diretorio) as $ficheiro) {
+            $conteudo = File::get($ficheiro->getPathname());
+            $origem = $ficheiro->getRelativePathname();
+
+            $this->assertSame(
+                0,
+                preg_match('/<script\\b(?![^>]*\\bsrc\\s*=)[^>]*>/i', $conteudo),
+                "Foi encontrado um script inline em Armazem/{$origem}."
+            );
+            $this->assertSame(
+                0,
+                preg_match('/\\sstyle\\s*=/i', $conteudo),
+                "Foi encontrado um atributo style inline em Armazem/{$origem}."
+            );
+            $this->assertSame(
+                0,
+                preg_match('/\\son[a-z]+\\s*=/i', $conteudo),
+                "Foi encontrado um handler HTML inline em Armazem/{$origem}."
+            );
+            $this->assertSame(
+                0,
+                preg_match('/\\s(?:x-[a-z-]+|@[a-z]+|:[a-z-]+)\\s*=/i', $conteudo),
+                "Foi encontrada uma diretiva Alpine em Armazem/{$origem}."
+            );
+            $this->assertSame(
+                0,
+                preg_match('~(?:href|src)\\s*=\\s*(?:"|\\x27)\\s*javascript:~i', $conteudo),
+                "Foi encontrada uma URL javascript: em Armazem/{$origem}."
+            );
+        }
+
+        $vista = File::get(base_path('Modules/Armazem/resources/views/transferencias/index.blade.php'));
+        $javascript = File::get(base_path('resources/js/app.js'));
+
+        $this->assertStringContainsString('data-armazem-linha-template', $vista);
+        $this->assertStringContainsString('data-armazem-adicionar-linha', $vista);
+        $this->assertStringNotContainsString('@json($produtos', $vista);
+        $this->assertStringContainsString('function inicializarLinhasTransferenciaArmazem()', $javascript);
+    }
+
+    public function test_layout_partilhado_nao_carrega_alpine_nas_rotas_do_armazem(): void
+    {
+        Route::middleware('web')
+            ->get('/_teste/armazem-sem-alpine', fn () => response()->view('core::layouts.app'))
+            ->name('armazem.teste');
+
+        $html = $this->get('/_teste/armazem-sem-alpine')->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js', $html);
+    }
+
     public function test_rotas_core_com_nomes_reservados_do_laravel_recebem_csp_enforce(): void
     {
         $this->get('/esqueci-palavra-passe')
