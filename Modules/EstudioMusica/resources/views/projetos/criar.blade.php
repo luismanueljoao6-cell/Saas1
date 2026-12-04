@@ -64,13 +64,13 @@
             </div>
         </div>
 
-        <div x-data="{ cobranca: 'hora' }" class="space-y-3 border-t border-slate-100 pt-4">
+        <div data-estudio-cobranca class="space-y-3 border-t border-slate-100 pt-4">
             <label class="block text-sm font-medium text-slate-700">Modelo de cobrança</label>
             <div class="flex gap-4 text-sm">
-                <label class="flex items-center gap-1.5"><input type="radio" name="tipo_cobranca" value="hora" x-model="cobranca" checked> Por hora</label>
-                <label class="flex items-center gap-1.5"><input type="radio" name="tipo_cobranca" value="pacote" x-model="cobranca"> Pacote fechado</label>
+                <label class="flex items-center gap-1.5"><input type="radio" name="tipo_cobranca" value="hora" data-estudio-tipo-cobranca @checked(old('tipo_cobranca', 'hora') === 'hora')> Por hora</label>
+                <label class="flex items-center gap-1.5"><input type="radio" name="tipo_cobranca" value="pacote" data-estudio-tipo-cobranca @checked(old('tipo_cobranca') === 'pacote')> Pacote fechado</label>
             </div>
-            <div x-show="cobranca === 'pacote'" x-cloak>
+            <div data-estudio-campo-pacote @if (old('tipo_cobranca', 'hora') !== 'pacote') hidden @endif>
                 <label class="block text-sm font-medium text-slate-700">Valor do pacote (Kz)</label>
                 <input type="number" step="0.01" min="0" name="valor_pacote" class="mt-1 w-full rounded-md border-slate-300 text-sm">
             </div>
