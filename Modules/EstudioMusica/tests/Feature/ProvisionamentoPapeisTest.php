@@ -171,5 +171,4 @@ class ProvisionamentoPapeisTest extends TestCase
         $this->actingAs($gestorEquipa)->get(route('estudiomusica.termos.index'))->assertForbidden();
         $this->actingAs($gestorEquipa)->get(route('estudiomusica.salas.index'))->assertForbidden();
     }
-
 }
