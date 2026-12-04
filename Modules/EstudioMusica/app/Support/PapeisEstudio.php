@@ -24,6 +24,16 @@ final class PapeisEstudio
     /** Papéis que o Administrador pode atribuir no ecrã de equipa. */
     public const ATRIBUIVEIS = [self::RECECAO, self::ENGENHEIRO];
 
+    /** Permissões administrativas, distintas do acesso geral da equipa. */
+    public const EQUIPA_GERIR = 'estudiomusica.gerir-equipa';
+
+    public const TERMOS_PUBLICAR = 'estudiomusica.publicar-termos';
+
+    public const PERMISSOES_ADMINISTRACAO = [
+        self::EQUIPA_GERIR,
+        self::TERMOS_PUBLICAR,
+    ];
+
     public const PERMISSOES = [
         'estudiomusica.gerir-salas',
         'estudiomusica.gerir-projetos',
@@ -62,9 +72,9 @@ final class PapeisEstudio
             $registrar->setPermissionsTeamId($empresaId);
             $registrar->forgetCachedPermissions();
 
-            $permissoes = collect(self::PERMISSOES)->map(
-                fn (string $nome) => Permission::firstOrCreate(['name' => $nome, 'guard_name' => 'web'])
-            );
+            $permissoes = collect(self::PERMISSOES)
+                ->merge(self::PERMISSOES_ADMINISTRACAO)
+                ->map(fn (string $nome) => Permission::firstOrCreate(['name' => $nome, 'guard_name' => 'web']));
 
             // Provisionamento ADITIVO: syncPermissions() substituía todas as permissões do
             // papel e apagava as do Core, as do Armazém e as personalizadas pelo administrador.
