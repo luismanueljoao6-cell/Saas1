@@ -307,5 +307,4 @@ class IsolamentoEPermissoesFaturacaoTest extends TestCase
         $registrar->setPermissionsTeamId(null);
         $registrar->forgetCachedPermissions();
     }
-
 }
