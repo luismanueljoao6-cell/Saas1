@@ -14,11 +14,11 @@ use Modules\Faturacao\Http\Controllers\SafTExportController;
 use Modules\Faturacao\Http\Controllers\StockController;
 
 /*
-| 'auth' + 'tenant' + 'subscricao.ativa' (Core). Ações com valor fiscal
-| (emitir, SAF-T) exigem o papel Administrador ('papel' corre DEPOIS de
-| 'tenant'). Durante o grace period, a emissão é bloqueada no controller.
+| Acesso autenticado, tenant, subscrição e serviço ativo. A autorização da
+| Faturação é feita por permissões explícitas provisionadas pelo Core.
+| Durante o grace period, a emissão continua bloqueada no serviço fiscal.
 */
-Route::middleware(['auth', 'tenant', 'subscricao.ativa', 'servico:faturacao', 'papel.nao:Costureira,Engenheiro'])
+Route::middleware(['auth', 'tenant', 'subscricao.ativa', 'servico:faturacao', 'permission:faturacao.acesso'])
     ->prefix('faturacao')
     ->name('faturacao.')
     ->group(function () {
@@ -33,7 +33,7 @@ Route::middleware(['auth', 'tenant', 'subscricao.ativa', 'servico:faturacao', 'p
         Route::patch('/orcamentos/{orcamento}/estado', [OrcamentoController::class, 'estado'])->whereNumber('orcamento')->middleware('throttle:30,1')->name('orcamentos.estado');
         Route::post('/orcamentos/{orcamento}/converter', [OrcamentoController::class, 'converter'])->whereNumber('orcamento')->middleware('throttle:10,1')->name('orcamentos.converter');
 
-        Route::middleware('papel:Administrador')->group(function () {
+        Route::middleware('permission:faturacao.compras.gerir')->group(function () {
             Route::get('/fornecedores', [FornecedorController::class, 'index'])->name('fornecedores.index');
             Route::post('/fornecedores', [FornecedorController::class, 'guardar'])->middleware('throttle:20,1')->name('fornecedores.store');
             Route::put('/fornecedores/{fornecedor}', [FornecedorController::class, 'atualizar'])->whereNumber('fornecedor')->middleware('throttle:20,1')->name('fornecedores.update');
@@ -53,7 +53,7 @@ Route::middleware(['auth', 'tenant', 'subscricao.ativa', 'servico:faturacao', 'p
 
         Route::get('/produtos', [ProdutoController::class, 'index'])->name('produtos.index');
 
-        Route::middleware('papel:Administrador')->group(function () {
+        Route::middleware('permission:faturacao.stock.gerir')->group(function () {
             Route::get('/stock', [StockController::class, 'index'])->name('stock.index');
             Route::post('/stock/movimentos', [StockController::class, 'store'])->middleware('throttle:30,1')->name('stock.store');
         });
@@ -80,7 +80,7 @@ Route::middleware(['auth', 'tenant', 'subscricao.ativa', 'servico:faturacao', 'p
         Route::get('/recibos', [ReciboController::class, 'index'])->name('recibos.index');
         Route::get('/recibos/{recibo}', [ReciboController::class, 'mostrar'])->whereNumber('recibo')->name('recibos.mostrar');
 
-        Route::middleware('papel:Administrador')->group(function () {
+        Route::middleware('permission:faturacao.fiscal.gerir')->group(function () {
             Route::post('/faturas/{fatura}/emitir', [FaturaController::class, 'emitir'])
                 ->whereNumber('fatura')->middleware('throttle:20,1')->name('faturas.emitir');
 
