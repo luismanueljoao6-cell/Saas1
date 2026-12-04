@@ -124,3 +124,18 @@ Continua em aberto:
 - 2FA obrigatório por papel ou por empresa (CORE-05).
 - Registo e convites revelam se um e-mail já tem conta.
 - Envio síncrono do e-mail de convite.
+
+
+## Atualização (2026-12-04) — estado atual da CSP
+
+A descrição anterior desta secção registava o estado antes da migração dos módulos. Desde então, foram integradas na `main` as seguintes alterações:
+
+- PRs #167 a #170: migração das views de Armazém, Atelier, Estúdio de Música e Subscrições para remover código inline/diretivas Alpine e deixar de carregar Alpine clássico no layout partilhado nessas rotas.
+- PR #171: remoção do Alpine clássico das rotas da Faturação; as views foram auditadas para ausência de scripts/estilos inline, handlers HTML, diretivas Alpine e URLs `javascript:`.
+- PR #172: inclusão da página pública `inicio` no âmbito da CSP.
+- PR #173: inclusão das rotas `faturacao.*` em `Report-Only`, mesmo quando o modo global está em `enforce`; o modo `off` continua a ser respeitado.
+- PR #174: alinhamento do README do Core e do comentário do middleware com este âmbito.
+
+**Estado atual:** a CSP em modo `enforce` cobre as rotas do Core e a página pública `inicio`. A Faturação está coberta apenas em `Report-Only`. Armazém, Atelier, Estúdio de Música e Subscrições já não carregam Alpine clássico no layout partilhado e as suas views têm verificações estáticas nos testes, mas continuam fora do âmbito efetivo da CSP.
+
+**Pendente:** recolher e rever relatórios CSP reais do browser na Faturação, validar os fluxos funcionais em browser e só depois decidir a promoção para `enforce`. Para os restantes módulos, continuar a validação dos recursos carregados no browser antes de os incluir no âmbito CSP. A confirmação de que o endpoint de relatórios responde sem erro, isoladamente, não prova que não existam violações no browser.
