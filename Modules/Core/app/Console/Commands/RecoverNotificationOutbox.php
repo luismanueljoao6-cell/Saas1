@@ -65,41 +65,41 @@ class RecoverNotificationOutbox extends Command
                 }
 
                 $tenant->comEmpresa($empresaId, function () use ($notification, $empresaId, &$count, &$abandonadas): void {
-                // A linha permanece bloqueada até a alteração e o registo do
-                // dispatch afterCommit, evitando que dois recuperadores limpem
-                // simultaneamente o mesmo lease abandonado.
-                if ($notification->status === NotificationOutbox::STATUS_PROCESSING) {
-                    NotificationAttempt::assinalarAbandonadas((int) $notification->empresa_id, (int) $notification->id);
-                    $abandonadas++;
+                    // A linha permanece bloqueada até a alteração e o registo do
+                    // dispatch afterCommit, evitando que dois recuperadores limpem
+                    // simultaneamente o mesmo lease.
+                    if ($notification->status === NotificationOutbox::STATUS_PROCESSING) {
+                        NotificationAttempt::assinalarAbandonadas((int) $notification->empresa_id, (int) $notification->id);
+                        $abandonadas++;
 
-                    $notification->forceFill([
-                        'status' => NotificationOutbox::STATUS_UNKNOWN_RESULT,
-                        'locked_at' => null,
-                        'lock_token' => null,
-                        'last_error' => 'Resultado desconhecido: o worker foi interrompido sem registar a resposta do fornecedor.',
-                    ])->save();
+                        $notification->forceFill([
+                            'status' => NotificationOutbox::STATUS_UNKNOWN_RESULT,
+                            'locked_at' => null,
+                            'lock_token' => null,
+                            'last_error' => 'Resultado desconhecido: o worker foi interrompido sem registar a resposta do fornecedor.',
+                        ])->save();
 
-                    $notificacaoId = (int) $notification->id;
-                    DB::afterCommit(function () use ($notificacaoId, $empresaId): void {
-                        try {
-                            NotificationStateChanged::dispatch($notificacaoId, $empresaId, NotificationOutbox::STATUS_UNKNOWN_RESULT);
-                        } catch (Throwable $exception) {
-                            report($exception);
-                        }
-                    });
+                        $notificacaoId = (int) $notification->id;
+                        DB::afterCommit(function () use ($notificacaoId, $empresaId): void {
+                            try {
+                                NotificationStateChanged::dispatch($notificacaoId, $empresaId, NotificationOutbox::STATUS_UNKNOWN_RESULT);
+                            } catch (Throwable $exception) {
+                                report($exception);
+                            }
+                        });
 
-                    // Sem reenvio automático: pode já ter sido aceite pelo fornecedor.
-                    return;
-                } else {
+                        // Sem reenvio automático: pode já ter sido aceite pelo fornecedor.
+                        return;
+                    }
+
                     // Marca a passagem: a próxima só volta a reagendar esta linha
                     // depois de --min-age, em vez de empilhar um job por minuto.
                     $notification->touch();
-                }
 
-                ProcessNotificationJob::dispatch($notification->id, (int) $notification->empresa_id)
-                    ->afterCommit();
+                    ProcessNotificationJob::dispatch($notification->id, (int) $notification->empresa_id)
+                        ->afterCommit();
 
-                $count++;
+                    $count++;
                 });
             }
         });
