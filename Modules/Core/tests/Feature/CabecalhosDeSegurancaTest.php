@@ -346,16 +346,56 @@ class CabecalhosDeSegurancaTest extends TestCase
             ->assertHeaderMissing('Content-Security-Policy-Report-Only');
     }
 
-    public function test_layout_partilhado_mantem_alpine_nas_rotas_ainda_nao_migradas(): void
+    public function test_views_faturacao_nao_usam_codigo_inline_nem_diretivas_alpine(): void
+    {
+        $diretorio = base_path('Modules/Faturacao/resources/views');
+
+        foreach (File::allFiles($diretorio) as $ficheiro) {
+            $conteudo = File::get($ficheiro->getPathname());
+            $origem = $ficheiro->getRelativePathname();
+
+            $this->assertSame(
+                0,
+                preg_match('/<script\\b(?![^>]*\\bsrc\\s*=)[^>]*>/i', $conteudo),
+                "Script inline em Faturacao/{$origem}."
+            );
+            $this->assertSame(
+                0,
+                preg_match('/<style\\b/i', $conteudo),
+                "Bloco style inline em Faturacao/{$origem}."
+            );
+            $this->assertSame(
+                0,
+                preg_match('/\\sstyle\\s*=/i', $conteudo),
+                "Atributo style inline em Faturacao/{$origem}."
+            );
+            $this->assertSame(
+                0,
+                preg_match('/\\son[a-z]+\\s*=/i', $conteudo),
+                "Handler HTML inline em Faturacao/{$origem}."
+            );
+            $this->assertSame(
+                0,
+                preg_match('/\\s(?:x-[a-z-]+|@[a-z]+|:[a-z-]+)\\s*=/i', $conteudo),
+                "Directiva Alpine em Faturacao/{$origem}."
+            );
+            $this->assertSame(
+                0,
+                preg_match("~(?:href|src)\\\\s*=\\\\s*[\\\"']\\\\s*javascript:~i", $conteudo),
+                "URL javascript: em Faturacao/{$origem}."
+            );
+        }
+    }
+
+    public function test_layout_partilhado_nao_carrega_alpine_nas_rotas_faturacao(): void
     {
         Route::middleware('web')
-            ->get('/_teste/modulo-alpine', fn () => response()->view('core::layouts.app'))
-            ->name('faturacao.painel');
+            ->get('/_teste/faturacao-sem-alpine', fn () => response()->view('core::layouts.app'))
+            ->name('faturacao.teste');
 
-        $html = $this->get('/_teste/modulo-alpine')->assertOk()->getContent();
+        $html = $this->get('/_teste/faturacao-sem-alpine')->assertOk()->getContent();
 
-        $this->assertStringContainsString('cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js', $html);
-        $this->assertStringNotContainsString('Content-Security-Policy', $html);
+        $this->assertStringNotContainsString('cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js', $html);
     }
 
     public function test_modo_csp_invalido_recua_para_report_only(): void
