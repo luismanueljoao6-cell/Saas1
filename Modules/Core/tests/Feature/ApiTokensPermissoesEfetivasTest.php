@@ -89,6 +89,8 @@ class ApiTokensPermissoesEfetivasTest extends TestCase
         $user->assignRole('Operador');
         $user->unsetRelation('roles')->unsetRelation('permissions');
 
+        $this->assertFalse($user->fresh()->can(PapeisCore::UTILIZADORES_VER));
+
         $permissao = Permission::query()
             ->where('name', PapeisCore::UTILIZADORES_VER)
             ->where('guard_name', 'web')
