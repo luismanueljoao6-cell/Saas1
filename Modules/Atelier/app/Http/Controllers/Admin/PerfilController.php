@@ -2,13 +2,14 @@
 
 namespace Modules\Atelier\Http\Controllers\Admin;
 
+use Modules\Core\Support\Acesso;
+
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Controller;
 use Illuminate\View\View;
 use Modules\Atelier\Http\Requests\GuardarPerfilRequest;
 use Modules\Atelier\Models\Perfil;
 use Modules\Atelier\Services\SlugEmpresaService;
-use Modules\Core\Support\Acesso;
 
 class PerfilController extends Controller
 {

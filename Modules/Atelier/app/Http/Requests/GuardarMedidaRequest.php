@@ -2,9 +2,10 @@
 
 namespace Modules\Atelier\Http\Requests;
 
+use Modules\Core\Support\Acesso;
+
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Modules\Core\Support\Acesso;
 
 class GuardarMedidaRequest extends FormRequest
 {

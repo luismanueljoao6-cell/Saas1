@@ -2,12 +2,13 @@
 
 namespace Modules\Atelier\Http\Controllers\Admin;
 
+use Modules\Core\Support\Acesso;
+
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\View\View;
 use Modules\Atelier\Models\ClienteCrm;
-use Modules\Core\Support\Acesso;
 use Modules\Faturacao\Models\Cliente;
 
 /**

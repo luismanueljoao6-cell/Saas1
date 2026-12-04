@@ -2,8 +2,9 @@
 
 namespace Modules\Atelier\Http\Requests;
 
-use Illuminate\Foundation\Http\FormRequest;
 use Modules\Core\Support\Acesso;
+
+use Illuminate\Foundation\Http\FormRequest;
 
 class AtualizarEstadoProvaRequest extends FormRequest
 {

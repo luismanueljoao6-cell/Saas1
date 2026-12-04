@@ -2,12 +2,13 @@
 
 namespace Modules\Atelier\Http\Controllers\Admin;
 
+use Modules\Core\Support\Acesso;
+
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\View\View;
 use Modules\Atelier\Models\PedidoOrcamento;
-use Modules\Core\Support\Acesso;
 
 /**
  * Leads do formulário público da landing page (requisito F.3). Mutação

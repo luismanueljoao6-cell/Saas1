@@ -2,6 +2,8 @@
 
 namespace Modules\Atelier\Http\Controllers\Admin;
 
+use Modules\Core\Support\Acesso;
+
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -10,7 +12,6 @@ use Modules\Atelier\Http\Requests\GuardarMedidaRequest;
 use Modules\Atelier\Models\Medida;
 use Modules\Atelier\Models\Pedido;
 use Modules\Atelier\Services\MedidaService;
-use Modules\Core\Support\Acesso;
 use Modules\Faturacao\Models\Cliente;
 
 /**

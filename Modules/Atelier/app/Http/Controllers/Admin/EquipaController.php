@@ -2,12 +2,13 @@
 
 namespace Modules\Atelier\Http\Controllers\Admin;
 
+use Modules\Core\Support\Acesso;
+
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Controller;
 use Illuminate\View\View;
 use Modules\Atelier\Http\Requests\AtribuirPapelRequest;
 use Modules\Atelier\Services\EquipaService;
-use Modules\Core\Support\Acesso;
 
 /**
  * Gere só a ATRIBUIÇÃO de papéis a utilizadores já existentes — ver o aviso

@@ -14,11 +14,11 @@ use Modules\Atelier\Models\Pedido;
 use Modules\Atelier\Models\PedidoFoto;
 use Modules\Atelier\Support\PapeisAtelier;
 use Modules\Core\Models\Empresa;
-use Modules\Core\Models\User;
 use Modules\Core\Services\TenantManager;
-use Modules\Faturacao\Models\Cliente;
+use Modules\Core\Models\User;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
+use Modules\Faturacao\Models\Cliente;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Tests\TestCase;
 
