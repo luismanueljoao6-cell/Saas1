@@ -532,7 +532,7 @@ function inicializarFormularioCompra() {
 function inicializarConfirmacoesFaturacao() {
     document.addEventListener('submit', (evento) => {
         if (!(evento.target instanceof HTMLFormElement)) return;
-        const mensagem = evento.target.dataset.confirmacao;
+        const mensagem = evento.target.dataset.confirmacao || evento.target.dataset.confirmar;
         if (mensagem && !window.confirm(mensagem)) evento.preventDefault();
     }, true);
 
