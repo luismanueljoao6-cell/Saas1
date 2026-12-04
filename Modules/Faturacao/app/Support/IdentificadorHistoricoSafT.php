@@ -16,7 +16,7 @@ final class IdentificadorHistoricoSafT
     public const VERSAO = 'sha256-v1';
 
     /**
-     * @param array<string, mixed> $adquirente
+     * @param  array<string, mixed>  $adquirente
      *
      * @throws JsonException
      */
@@ -40,7 +40,7 @@ final class IdentificadorHistoricoSafT
     }
 
     /**
-     * @param array<string, mixed> $produto
+     * @param  array<string, mixed>  $produto
      *
      * @throws JsonException
      */
@@ -67,7 +67,7 @@ final class IdentificadorHistoricoSafT
     }
 
     /**
-     * @param list<mixed> $entrada
+     * @param  list<mixed>  $entrada
      *
      * @throws JsonException
      */
