@@ -16,8 +16,7 @@
         @endif
     </div>
 
-    <form method="POST" action="{{ route('atelier.perfil.atualizar') }}" class="space-y-6 rounded-md border border-slate-200 bg-white p-6"
->
+    <form method="POST" action="{{ route('atelier.perfil.atualizar') }}" class="space-y-6 rounded-md border border-slate-200 bg-white p-6">
         @csrf
         @method('PUT')
 
