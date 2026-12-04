@@ -117,6 +117,8 @@ Foi implementada a primeira versão do gerador IdentificadorHistoricoSafT, sem a
 - Os IDs são gravados no snapshot no momento da emissão. O snapshot do recibo recebe identificadores_saft.customer_id; facturas/notas recebem o mesmo campo; cada produto de linha recebe produto.identificadores_saft.product_code.
 - Uma linha sem produto associado mantém product_code = null. Não é criado um produto fictício nem atribuído um código ao texto livre.
 
+- Notas de crédito reutilizam os dados do adquirente e do produto congelados na factura de origem. Se a factura legada tiver atributos históricos suficientes mas ainda não tiver os IDs sha256-v1, a nova nota calcula os IDs a partir desses atributos congelados; nunca consulta o cadastro actual para os substituir. Se a fonte histórica não existir, o ID fica ausente e a auditoria bloqueia a exportação.
+
 ### Limites e decisões ainda pendentes
 
 1. O algoritmo não consulta o cadastro durante a exportação: o ID deve ser consumido directamente do snapshot.
