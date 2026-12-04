@@ -4,15 +4,15 @@
 
 @section('conteudo')
 @include('estudiomusica::partials.erros')
-<div x-data="{ aFormar: {{ $projetoPreSelecionado || $errors->any() || old('sala_estudio_id') ? 'true' : 'false' }} }" class="space-y-6">
+<div data-estudio-form-toggle data-estudio-form-inicial="{{ $projetoPreSelecionado || $errors->any() || old('sala_estudio_id') ? 'true' : 'false' }}" class="space-y-6">
     <div class="flex items-center justify-between">
         <h1 class="text-lg font-semibold text-slate-900 dark:text-zinc-100">Sessões de Estúdio</h1>
-        <button type="button" @click="aFormar = !aFormar" class="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-500">
+        <button type="button" data-estudio-form-alternar aria-expanded="{{ $projetoPreSelecionado || $errors->any() || old('sala_estudio_id') ? 'true' : 'false' }}" class="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-500">
             Agendar sessão
         </button>
     </div>
 
-    <form x-show="aFormar" x-cloak method="POST" action="{{ route('estudiomusica.sessoes.store') }}"
+    <form data-estudio-formulario @if (! ($projetoPreSelecionado || $errors->any() || old('sala_estudio_id'))) hidden @endif method="POST" action="{{ route('estudiomusica.sessoes.store') }}"
           class="grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-3 dark:bg-zinc-900 dark:border-zinc-800">
         @csrf
         <select name="sala_estudio_id" required class="rounded-md border-slate-300 text-sm dark:border-zinc-700">
@@ -102,7 +102,7 @@
                                     <button type="submit" class="text-xs text-indigo-600 underline">check-in</button>
                                 </form>
                                 <form method="POST" action="{{ route('estudiomusica.sessoes.cancelar', $sessao) }}" class="inline"
-                                      onsubmit="return confirm('Cancelar esta sessão?')">
+                                      data-confirmar="Cancelar esta sessão?">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="ml-2 text-xs text-red-600 underline">Cancelar</button>

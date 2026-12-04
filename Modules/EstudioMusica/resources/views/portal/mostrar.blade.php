@@ -40,7 +40,7 @@
                     <p class="text-sm font-medium text-slate-800">{{ $faixa->nome }}</p>
 
                     @forelse ($faixa->versoes as $versao)
-                        <div x-data="{ tempoAtual: 0 }" class="rounded-md bg-slate-50 p-3 space-y-2">
+                        <div data-estudio-versao class="rounded-md bg-slate-50 p-3 space-y-2">
                             <div class="flex items-center justify-between text-xs text-slate-500">
                                 <span>{{ $versao->rotulo }} &middot; {{ ucfirst(str_replace('_', ' ', $versao->estado)) }}</span>
                                 @if ($quitado && $termosAceites)
@@ -51,7 +51,7 @@
                             </div>
 
                             <audio controls preload="none" class="w-full"
-                                   @timeupdate="tempoAtual = $event.target.currentTime"
+                                   data-estudio-audio
                                    src="{{ route('estudiomusica.portal.versoes.reproduzir', ['token' => request()->route('token'), 'versao' => $versao->id]) }}"></audio>
 
                             @unless ($quitado)
@@ -67,7 +67,7 @@
 
                             <form method="POST" action="{{ route('estudiomusica.portal.versoes.comentar', ['token' => request()->route('token'), 'versao' => $versao->id]) }}" class="flex gap-2">
                                 @csrf
-                                <input type="hidden" name="tempo_segundos" :value="Math.floor(tempoAtual)">
+                                <input type="hidden" name="tempo_segundos" value="0" data-estudio-tempo>
                                 <input type="text" name="comentario" placeholder="Comentário neste ponto do áudio" required class="flex-1 rounded-md border-slate-300 text-xs">
                                 <button type="submit" class="rounded-md bg-slate-900 px-2.5 py-1 text-xs text-white">Comentar</button>
                             </form>

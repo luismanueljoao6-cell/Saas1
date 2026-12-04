@@ -43,7 +43,7 @@
                             <form method="POST" action="{{ route('estudiomusica.solicitacoes.estado', $solicitacao) }}">
                                 @csrf
                                 @method('PUT')
-                                <select name="estado" onchange="this.form.submit()" class="rounded-md border-slate-300 text-xs dark:border-zinc-700">
+                                <select name="estado" data-submeter-ao-alterar class="rounded-md border-slate-300 text-xs dark:border-zinc-700">
                                     @foreach (['pendente', 'contactado', 'convertido', 'descartado'] as $estado)
                                         <option value="{{ $estado }}" @selected($solicitacao->estado === $estado)>{{ ucfirst($estado) }}</option>
                                     @endforeach

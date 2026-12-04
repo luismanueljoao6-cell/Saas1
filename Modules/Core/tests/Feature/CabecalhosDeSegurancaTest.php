@@ -428,4 +428,85 @@ class CabecalhosDeSegurancaTest extends TestCase
             ->assertHeaderMissing('Content-Security-Policy')
             ->assertHeaderMissing('Content-Security-Policy-Report-Only');
     }
+
+    public function test_views_estudiomusica_nao_usam_codigo_inline_nem_diretivas_alpine(): void
+    {
+        $diretorio = base_path('Modules/EstudioMusica/resources/views');
+
+        foreach (File::allFiles($diretorio) as $ficheiro) {
+            $conteudo = File::get($ficheiro->getPathname());
+            $origem = $ficheiro->getRelativePathname();
+
+            $this->assertSame(
+                0,
+                preg_match('/<script\\b(?![^>]*\\bsrc\\s*=)[^>]*>/i', $conteudo),
+                "Script inline em EstudioMusica/{$origem}."
+            );
+            $this->assertSame(
+                0,
+                preg_match('/<style\\b/i', $conteudo),
+                "Bloco style inline em EstudioMusica/{$origem}."
+            );
+            $this->assertSame(
+                0,
+                preg_match('/\\sstyle\\s*=/i', $conteudo),
+                "Atributo style inline em EstudioMusica/{$origem}."
+            );
+            $this->assertSame(
+                0,
+                preg_match('/\\son[a-z]+\\s*=/i', $conteudo),
+                "Handler HTML inline em EstudioMusica/{$origem}."
+            );
+            $this->assertSame(
+                0,
+                preg_match('/\\s(?:x-[a-z-]+|@[a-z]+|:[a-z-]+)\\s*=/i', $conteudo),
+                "Directiva Alpine em EstudioMusica/{$origem}."
+            );
+            $this->assertSame(
+                0,
+                preg_match('~(?:href|src)\\s*=\\s*(?:"|\\x27)\\s*javascript:~i', $conteudo),
+                "URL javascript: em EstudioMusica/{$origem}."
+            );
+        }
+
+        $portal = File::get(base_path('Modules/EstudioMusica/resources/views/portal/mostrar.blade.php'));
+        $projeto = File::get(base_path('Modules/EstudioMusica/resources/views/projetos/criar.blade.php'));
+        $salas = File::get(base_path('Modules/EstudioMusica/resources/views/salas/index.blade.php'));
+        $sessoes = File::get(base_path('Modules/EstudioMusica/resources/views/sessoes/index.blade.php'));
+        $layoutPublico = File::get(base_path('Modules/EstudioMusica/resources/views/layouts/publico.blade.php'));
+        $javascript = File::get(base_path('resources/js/app.js'));
+
+        $this->assertStringContainsString('data-estudio-audio', $portal);
+        $this->assertStringContainsString('data-estudio-tempo', $portal);
+        $this->assertStringContainsString('data-estudio-tipo-cobranca', $projeto);
+        $this->assertStringContainsString('data-estudio-formulario', $salas);
+        $this->assertStringContainsString('data-estudio-formulario', $sessoes);
+        $this->assertStringNotContainsString('alpinejs@', $layoutPublico);
+        $this->assertStringContainsString('resources/js/app.js', $layoutPublico);
+        $this->assertStringContainsString('inicializarInteracoesEstudioMusica();', $javascript);
+    }
+
+    public function test_layout_partilhado_nao_carrega_alpine_nas_rotas_estudiomusica(): void
+    {
+        Route::middleware('web')
+            ->get('/_teste/estudiomusica-sem-alpine', fn () => response()->view('core::layouts.app'))
+            ->name('estudiomusica.teste');
+
+        $html = $this->get('/_teste/estudiomusica-sem-alpine')->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js', $html);
+    }
+
+    public function test_csp_nao_e_aplicada_antecipadamente_as_rotas_estudiomusica(): void
+    {
+        Route::middleware('web')
+            ->get('/_teste/estudiomusica-csp', fn () => response('ok'))
+            ->name('estudiomusica.painel');
+
+        $this->get('/_teste/estudiomusica-csp')
+            ->assertOk()
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeaderMissing('Content-Security-Policy')
+            ->assertHeaderMissing('Content-Security-Policy-Report-Only');
+    }
 }

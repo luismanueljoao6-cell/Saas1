@@ -180,7 +180,7 @@
                         <form method="POST" action="{{ route('estudiomusica.faixas.estado', $faixa) }}">
                             @csrf
                             @method('PUT')
-                            <select name="estado" onchange="this.form.submit()" class="rounded-md border-slate-300 text-xs">
+                            <select name="estado" data-submeter-ao-alterar class="rounded-md border-slate-300 text-xs">
                                 @foreach ($estadosDisponiveis as $chave => $rotulo)
                                     <option value="{{ $chave }}" @selected($faixa->estado === $chave)>{{ $rotulo }}</option>
                                 @endforeach
