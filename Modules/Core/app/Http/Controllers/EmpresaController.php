@@ -120,5 +120,4 @@ class EmpresaController extends Controller
             'motivos_isencao_novos' => $motivosDepois,
         ];
     }
-
 }
