@@ -2,9 +2,8 @@
 
 namespace Modules\Atelier\Http\Requests;
 
-use Modules\Core\Support\Acesso;
-
 use Illuminate\Foundation\Http\FormRequest;
+use Modules\Core\Support\Acesso;
 
 class GuardarPerfilRequest extends FormRequest
 {
