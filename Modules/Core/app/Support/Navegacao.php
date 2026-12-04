@@ -4,6 +4,7 @@ namespace Modules\Core\Support;
 
 use Illuminate\Support\Facades\Route;
 use Modules\Core\Models\Empresa;
+use Modules\Core\Models\User;
 use Modules\Core\Services\MenuRegistry;
 
 /**
@@ -28,7 +29,7 @@ class Navegacao
     {
         $utilizador = auth()->user();
         $empresa = $utilizador?->empresa;
-        $superAdmin = (bool) ($utilizador->is_super_admin ?? false);
+        $superAdmin = $utilizador instanceof User && $utilizador->ehSuperAdminDaPlataforma();
         $veTudo = $superAdmin || ! $empresa;
         $administrador = $superAdmin || ($utilizador?->hasRole('Administrador') ?? false);
         $mostrarEmBreve = (bool) config('core.navegacao_mostrar_em_breve', true);
