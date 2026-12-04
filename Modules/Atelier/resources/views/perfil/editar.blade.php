@@ -16,8 +16,7 @@
         @endif
     </div>
 
-    <form method="POST" action="{{ route('atelier.perfil.atualizar') }}" class="space-y-6 rounded-md border border-slate-200 bg-white p-6"
-          x-data="perfilForm({{ json_encode($perfil->equipa ?? []) }})">
+    <form method="POST" action="{{ route('atelier.perfil.atualizar') }}" class="space-y-6 rounded-md border border-slate-200 bg-white p-6">
         @csrf
         @method('PUT')
 
@@ -33,17 +32,28 @@
         </div>
 
         <div>
-            <div class="mb-2 flex items-center justify-between">
-                <label class="block text-xs font-medium text-slate-600">Equipa</label>
-                <button type="button" @click="membros.push({nome: '', funcao: ''})" class="text-xs font-medium text-indigo-600">+ Adicionar membro</button>
-            </div>
-            <template x-for="(membro, indice) in membros" :key="indice">
-                <div class="mb-2 grid grid-cols-12 gap-2">
-                    <input type="text" :name="`equipa[${indice}][nome]`" x-model="membro.nome" placeholder="Nome" class="col-span-5 rounded-md border-slate-300 text-sm">
-                    <input type="text" :name="`equipa[${indice}][funcao]`" x-model="membro.funcao" placeholder="Função" class="col-span-6 rounded-md border-slate-300 text-sm">
-                    <button type="button" @click="membros.splice(indice, 1)" class="col-span-1 text-red-500">✕</button>
+            <div data-atelier-colecao="equipa">
+                <div class="mb-2 flex items-center justify-between">
+                    <label class="block text-xs font-medium text-slate-600">Equipa</label>
+                    <button type="button" data-atelier-adicionar class="text-xs font-medium text-indigo-600">+ Adicionar membro</button>
                 </div>
-            </template>
+                <div data-atelier-lista class="space-y-2">
+                    @foreach (old('equipa', $perfil->equipa ?? []) as $indice => $membro)
+                        <div data-atelier-linha class="mb-2 grid grid-cols-12 gap-2">
+                            <input type="text" name="equipa[{{ $indice }}][nome]" value="{{ $membro['nome'] ?? '' }}" placeholder="Nome" class="col-span-5 rounded-md border-slate-300 text-sm">
+                            <input type="text" name="equipa[{{ $indice }}][funcao]" value="{{ $membro['funcao'] ?? '' }}" placeholder="Função" class="col-span-6 rounded-md border-slate-300 text-sm">
+                            <button type="button" data-atelier-remover class="col-span-1 text-red-500">✕</button>
+                        </div>
+                    @endforeach
+                </div>
+                <template data-atelier-template>
+                    <div data-atelier-linha class="mb-2 grid grid-cols-12 gap-2">
+                        <input type="text" name="equipa[__INDICE__][nome]" placeholder="Nome" class="col-span-5 rounded-md border-slate-300 text-sm">
+                        <input type="text" name="equipa[__INDICE__][funcao]" placeholder="Função" class="col-span-6 rounded-md border-slate-300 text-sm">
+                        <button type="button" data-atelier-remover class="col-span-1 text-red-500">✕</button>
+                    </div>
+                </template>
+            </div>
         </div>
 
         <div class="grid gap-4 sm:grid-cols-3">
@@ -81,10 +91,4 @@
     <p class="mt-4 text-xs text-slate-400">
         Para adicionar fotos ao portfólio, usa a página <a href="{{ route('atelier.portfolio.index') }}" class="text-indigo-600">Portfólio</a>.
     </p>
-
-    <script>
-        function perfilForm(equipaInicial) {
-            return { membros: equipaInicial && equipaInicial.length ? equipaInicial : [] };
-        }
-    </script>
 @endsection

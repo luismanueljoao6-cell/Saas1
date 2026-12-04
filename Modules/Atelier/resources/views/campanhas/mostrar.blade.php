@@ -13,7 +13,7 @@
             <p class="text-sm text-slate-500">{{ strtoupper($campanha->canal) }} · {{ $campanha->segmentoRotulo() }} · {{ ucfirst($campanha->estado) }}</p>
         </div>
         @if ($campanha->estado !== 'enviada' || $campanha->envios->contains('estado', 'falhou'))
-            <form method="POST" action="{{ route('atelier.campanhas.enviar-agora', $campanha) }}" onsubmit="return confirm('Enviar esta campanha agora?')">
+            <form method="POST" action="{{ route('atelier.campanhas.enviar-agora', $campanha) }}" data-confirmar="Enviar esta campanha agora?">
                 @csrf
                 <button type="submit" class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500">
                     {{ in_array($campanha->estado, ['enviada', 'concluida_com_falhas'], true) ? 'Reenviar falhados' : 'Enviar agora' }}

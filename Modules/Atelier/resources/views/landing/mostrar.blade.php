@@ -38,30 +38,23 @@
         </section>
     @endif
 
-    {{-- Portfólio com filtro por categoria (requisito F.2). Filtro em Alpine.js, sem
-         recarregar a página nem pedidos extra ao servidor. --}}
+    {{-- Portfólio com filtro por categoria (requisito F.2), processado no cliente. --}}
     @if ($portfolioPorCategoria->isNotEmpty())
-        <section class="mb-12" x-data="{ filtro: 'todas' }">
+        <section class="mb-12" data-atelier-portfolio>
             <h2 class="mb-3 text-lg font-semibold text-slate-900">Portfólio</h2>
 
             <div class="mb-4 flex flex-wrap gap-2">
-                <button type="button" @click="filtro = 'todas'"
-                        :class="filtro === 'todas' ? 'bg-slate-800 text-white' : 'bg-white text-slate-600 border border-slate-300'"
-                        class="rounded-full px-3 py-1 text-xs font-medium">Todas</button>
+                <button type="button" data-atelier-filtro="todas" aria-pressed="true" class="rounded-full bg-slate-800 px-3 py-1 text-xs font-medium text-white">Todas</button>
                 @foreach ($portfolioPorCategoria as $categoria => $itens)
-                    <button type="button" @click="filtro = '{{ $categoria }}'"
-                            :class="filtro === '{{ $categoria }}' ? 'bg-slate-800 text-white' : 'bg-white text-slate-600 border border-slate-300'"
-                            class="rounded-full px-3 py-1 text-xs font-medium">
+                    <button type="button" data-atelier-filtro="{{ $categoria }}" aria-pressed="false" class="rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-600">
                         {{ $categorias[$categoria] ?? $categoria }}
                     </button>
                 @endforeach
             </div>
-
             <div class="grid grid-cols-2 gap-4 sm:grid-cols-3">
                 @foreach ($portfolioPorCategoria as $categoria => $itens)
                     @foreach ($itens as $item)
-                        <figure x-show="filtro === 'todas' || filtro === '{{ $categoria }}'"
-                                class="overflow-hidden rounded-md border border-slate-200 bg-white">
+                        <figure data-atelier-item="{{ $categoria }}" class="overflow-hidden rounded-md border border-slate-200 bg-white">
                             <img src="{{ $item->url() }}" alt="{{ $item->titulo }}" class="h-56 w-full object-cover" loading="lazy">
                             <figcaption class="p-3">
                                 <p class="text-sm font-medium text-slate-800">{{ $item->titulo }}</p>
@@ -120,7 +113,7 @@
             </div>
 
             {{-- Honeypot: invisível para pessoas, preenchido por robôs. --}}
-            <div style="position:absolute;left:-9999px;" aria-hidden="true">
+            <div class="sr-only" aria-hidden="true">
                 <label>Não preencher <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
             </div>
 
@@ -150,8 +143,4 @@
         </footer>
     @endif
 
-    {{-- Alpine.js só é necessário para o filtro do portfólio; o layout público não o
-         carrega por omissão (ao contrário de core::layouts.app), por isso vem aqui.
-         Versão fixada (nunca @3.x.x) para não correr código novo sem revisão. --}}
-    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js" defer></script>
 @endsection

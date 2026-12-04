@@ -14,9 +14,9 @@
         $acaoAtual = request()->route()?->getActionName() ?? '';
         $rotaCore = request()->routeIs('core.*', 'password.*', 'verification.*')
             || str_starts_with($acaoAtual, 'Modules\\Core\\Http\\Controllers\\');
-        $rotaSemAlpine = $rotaCore || request()->routeIs('armazem.*');
+        $rotaSemAlpine = $rotaCore || request()->routeIs('armazem.*', 'atelier.*');
     @endphp
-    {{-- Armazém já usa interações externas; os outros módulos mantêm Alpine durante a migração CSP. --}}
+    {{-- Core, Armazém e Atelier já usam interações externas; os restantes módulos continuam em migração. --}}
     @if (! $rotaSemAlpine)
         <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js" defer></script>
     @endif
