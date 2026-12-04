@@ -152,3 +152,12 @@ A descrição anterior desta secção registava o estado antes da migração dos
 
 **Estado:** implementação em branch isolada; aguarda execução integral dos testes e CI antes de qualquer integração em `main`.
 
+
+
+## Atualização (2026-12-04) — expansão controlada de Report-Only
+
+- As rotas de Armazém, Atelier, Estúdio de Música e Subscrições passam a receber a mesma política CSP em modo Report-Only.
+- A alteração não bloqueia recursos nem muda o modo global do Core; as rotas dos módulos continuam em diagnóstico mesmo quando CORE_CSP_MODO=enforce.
+- A opção explícita CORE_CSP_MODO=off continua a desligar a política, incluindo nestes módulos.
+- A cobertura HTTP confirma os cabeçalhos em cada prefixo de rota e a preservação do modo off.
+- Esta expansão não equivale a aprovação dos relatórios reais: é necessário exercitar os fluxos em browser, recolher violações, corrigir origens/recursos legítimos e repetir a validação antes de promover qualquer módulo para enforce.
