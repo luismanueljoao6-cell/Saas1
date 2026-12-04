@@ -119,4 +119,23 @@ class User extends Authenticatable implements MustVerifyEmail
             ->logOnlyDirty()
             ->useLogName('utilizadores');
     }
+
+    /**
+     * Superadministrador global: não pode estar associado a uma empresa.
+     */
+    public function ehSuperAdminDaPlataforma(): bool
+    {
+        return (bool) $this->is_super_admin && $this->empresa_id === null;
+    }
+
+    /**
+     * A empresa foi eliminada ou deixou de estar disponível.
+     */
+    public function empresaIndisponivel(): bool
+    {
+        return ! $this->is_super_admin
+            && $this->empresa_id !== null
+            && ! $this->empresa()->exists();
+    }
+
 }
