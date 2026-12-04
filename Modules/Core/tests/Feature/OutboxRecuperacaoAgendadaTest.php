@@ -13,8 +13,8 @@ use Modules\Core\Models\NotificationOutbox;
 use Modules\Core\Notifications\Contracts\NotificationChannel;
 use Modules\Core\Notifications\DTO\NotificationSendResult;
 use Modules\Core\Notifications\NotificationChannelRegistry;
-use Modules\Core\Notifications\NotificationProcessor;
 use Modules\Core\Notifications\NotificationDispatcher;
+use Modules\Core\Notifications\NotificationProcessor;
 use Modules\Core\Services\TenantManager;
 use Tests\TestCase;
 
