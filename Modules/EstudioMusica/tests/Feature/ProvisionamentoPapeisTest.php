@@ -116,11 +116,10 @@ class ProvisionamentoPapeisTest extends TestCase
             'empresa_id' => $admin->empresa_id,
         ])->firstOrFail();
 
-        $papel->revokePermissionTo([
-            PapeisEstudio::EQUIPA_GERIR,
-            PapeisEstudio::TERMOS_PUBLICAR,
-        ]);
+        $papel->revokePermissionTo(PapeisEstudio::EQUIPA_GERIR);
+        $papel->revokePermissionTo(PapeisEstudio::TERMOS_PUBLICAR);
         $registrar->forgetCachedPermissions();
+        $admin->unsetRelation('roles')->unsetRelation('permissions');
 
         $colega = User::create([
             'empresa_id' => $admin->empresa_id,
@@ -146,6 +145,7 @@ class ProvisionamentoPapeisTest extends TestCase
 
         // Reutiliza o provisionador idempotente existente; não cria um segundo fluxo.
         PapeisEstudio::provisionar((int) $admin->empresa_id);
+        $admin->unsetRelation('roles')->unsetRelation('permissions');
 
         $this->actingAs($admin)->get(route('estudiomusica.equipa.index'))->assertOk();
         $this->actingAs($admin)->get(route('estudiomusica.termos.index'))->assertOk();
