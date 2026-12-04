@@ -161,6 +161,35 @@ class ResolverAutorizacaoTest extends TestCase
         $this->assertFalse($admin->fresh()->can(PapeisCore::EMPRESA_GERIR));
     }
 
+    public function test_operador_nao_consulta_lista_geral_mesmo_com_permissao_no_papel(): void
+    {
+        [$empresa, $utilizador, $papel] = $this->criarUtilizador('630000013', 'Operador');
+        app(PermissionRegistrar::class)->setPermissionsTeamId($empresa->id);
+        $papel->givePermissionTo($this->permissao(PapeisCore::UTILIZADORES_VER));
+
+        $this->assertFalse($utilizador->fresh()->can(PapeisCore::UTILIZADORES_VER));
+    }
+
+    public function test_concessao_individual_nao_abre_lista_geral_ao_operador(): void
+    {
+        [$empresa, $utilizador] = $this->criarUtilizador('630000014', 'Operador');
+        app(PermissionRegistrar::class)->setPermissionsTeamId($empresa->id);
+        $permissao = $this->permissao(PapeisCore::UTILIZADORES_VER);
+
+        DB::table('concessoes_permissoes')->insert([
+            'empresa_id' => $empresa->id,
+            'utilizador_id' => $utilizador->id,
+            'permissao_id' => $permissao->id,
+            'concedida_por_id' => $utilizador->id,
+            'ativa' => true,
+            'concedida_em' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->assertFalse($utilizador->fresh()->can(PapeisCore::UTILIZADORES_VER));
+    }
+
     public function test_capacidade_de_delegar_nao_pode_ser_herdada_por_operador(): void
     {
         [$empresa, $utilizador, $papel] = $this->criarUtilizador('630000010', 'Operador');
