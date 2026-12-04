@@ -10,8 +10,7 @@ Estado: **em curso** (passos 1 a 5 concluídos; migração do Atelier e do Estú
 - `register_permission_check_method = true`: `can()`, `@can` e o `Gate` consultam as permissões do Spatie.
 - O middleware `papel:` (`ExigirPapel`) decide pelo **nome** de um papel (`hasAnyRole`); `papel.nao:`
   exclui por nome. Ambos correm depois de `tenant`, que define a empresa em que o Spatie avalia.
-- A Faturação protege as rotas por nome de papel (`papel:Administrador`, `papel.nao:Costureira,Engenheiro`).
-  O Armazém usa permissões granulares (`permission:armazem.*`); Atelier e Estúdio usam catálogos próprios (`atelier.*` e `estudiomusica.*`) provisionados por empresa.
+- Antes desta PR, a Faturação protegia as rotas por nome de papel (`papel:Administrador`, `papel.nao:Costureira,Engenheiro`). A migração atual substitui essas verificações por `permission:faturacao.*` e provisionamento por empresa; o Armazém usa `permission:armazem.*`, Atelier e Estúdio usam catálogos próprios.
 - No Core, a rota de serviços usa `papel:Administrador` e o menu mostra "Serviços" e "Utilizadores" com
   `hasRole('Administrador')`.
 - `AuthorizationInterface` (CORE-01) é um adaptador fino do `Gate` (`allows`, `authorize`).
