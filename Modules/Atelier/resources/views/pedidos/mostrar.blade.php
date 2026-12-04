@@ -94,7 +94,7 @@
                     <div class="flex flex-wrap gap-2">
                         @foreach ($proximosEstados as $estado)
                             <form method="POST" action="{{ route('atelier.pedidos.avancar-estado', $pedido) }}"
-                                  @if ($estado === 'cancelado') x-data @submit.prevent="if (confirm('Cancelar este pedido?')) $el.submit()" @endif>
+                                  @if ($estado === 'cancelado') data-confirmar="Cancelar este pedido?" @endif>
                                 @csrf
                                 <input type="hidden" name="novo_estado" value="{{ $estado }}">
                                 @if ($estado === 'cancelado')
