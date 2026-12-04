@@ -25,6 +25,7 @@ use Modules\Atelier\Services\PedidoFaturacaoService;
 use Modules\Atelier\Services\PedidoStatusService;
 use Modules\Atelier\Services\PortalLinkService;
 use Modules\Core\Models\Empresa;
+use Modules\Core\Support\Acesso;
 use Modules\Faturacao\Models\Cliente;
 use Throwable;
 
@@ -130,7 +131,7 @@ class PedidoController extends Controller
             // Requisito G.3: a Costureira vê o painel de tarefas mas não
             // dados financeiros — a view usa isto para esconder valores,
             // sinal, fatura e recibos, não só os formulários de ação.
-            'podeVerFinancas' => $this->podeGerir(),
+            'podeVerFinancas' => Acesso::pode(request()->user(), 'atelier.pedidos.financeiro'),
         ]);
     }
 
@@ -144,7 +145,7 @@ class PedidoController extends Controller
 
     public function adicionarFotos(Request $request, int $pedido): RedirectResponse
     {
-        abort_unless($this->podeGerir($request), 403);
+        abort_unless(Acesso::pode($request->user(), 'atelier.pedidos.fotos.gerir'), 403);
 
         $dados = $request->validate([
             'fotos' => ['required', 'array', 'min:1', 'max:10'],
@@ -274,7 +275,7 @@ class PedidoController extends Controller
     {
         $utilizador = ($request ?? request())->user();
 
-        return $utilizador?->hasAnyRole(['Administrador', 'Secretária']) ?? false;
+        return Acesso::pode($utilizador, 'atelier.pedidos.gerir');
     }
 
     protected function garantirAcessoAoPedido(Pedido $pedido): void

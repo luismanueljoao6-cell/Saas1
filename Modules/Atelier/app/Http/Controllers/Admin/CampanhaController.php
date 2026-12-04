@@ -14,6 +14,7 @@ use Modules\Atelier\Jobs\DispararCampanhaJob;
 use Modules\Atelier\Models\Campanha;
 use Modules\Atelier\Models\CampanhaEnvio;
 use Modules\Atelier\Models\CampanhaReenvio;
+use Modules\Core\Support\Acesso;
 use Throwable;
 
 /**
@@ -155,6 +156,6 @@ class CampanhaController extends Controller
 
     protected function autorizar(Request $request): void
     {
-        abort_unless($request->user()?->hasRole('Administrador'), 403);
+        abort_unless(Acesso::pode($request->user(), 'atelier.campanhas.gerir'), 403);
     }
 }

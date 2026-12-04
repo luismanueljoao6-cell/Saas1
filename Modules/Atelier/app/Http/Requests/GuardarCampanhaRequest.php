@@ -3,12 +3,13 @@
 namespace Modules\Atelier\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Modules\Core\Support\Acesso;
 
 class GuardarCampanhaRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->hasRole('Administrador') ?? false;
+        return Acesso::pode($this->user(), 'atelier.campanhas.gerir');
     }
 
     public function rules(): array

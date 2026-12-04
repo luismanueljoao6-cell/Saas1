@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\View\View;
 use Modules\Atelier\Models\ClienteCrm;
+use Modules\Core\Support\Acesso;
 use Modules\Faturacao\Models\Cliente;
 
 /**
@@ -70,6 +71,6 @@ class ClienteCrmController extends Controller
 
     protected function autorizar(Request $request): void
     {
-        abort_unless($request->user()?->hasAnyRole(['Administrador', 'Secretária']), 403);
+        abort_unless(Acesso::pode($request->user(), 'atelier.crm.gerir'), 403);
     }
 }

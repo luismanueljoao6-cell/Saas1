@@ -4,12 +4,13 @@ namespace Modules\Atelier\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Modules\Core\Support\Acesso;
 
 class GuardarPortfolioItemRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->hasRole('Administrador') ?? false;
+        return Acesso::pode($this->user(), 'atelier.portfolio.gerir');
     }
 
     public function rules(): array

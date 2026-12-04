@@ -166,3 +166,8 @@ Por fazer (precisa de decisão ou de alterações no módulo Faturacao):
 - **Pedidos**: a medida tem de ser do mesmo cliente; limites de valores, datas e fotos (máx. 10, jpg/png/webp); pedidos cancelados não recebem sinal, fatura final nem pagamentos.
 - **Notificações**: números angolanos normalizados para +244; timeout nas chamadas HTTP; logs sem o número completo; a mensagem de cancelamento ao cliente já não inclui o motivo interno.
 - **Direitos do titular (Lei n.º 22/11)**: `php artisan atelier:exportar-dados-cliente {empresa} {cliente}` e `php artisan atelier:eliminar-dados-cliente {empresa} {cliente} [--force]` (mantêm-se pedidos, faturas e recibos por retenção fiscal).
+
+
+## Autorização (CORE-05)
+
+As rotas administrativas declaram permissões explícitas `atelier.*` no middleware `permission:`. O catálogo e o provisionamento aditivo vivem em `Support\\PapeisAtelier` e são registados no `TenantProvisionerRegistry`; não criam um segundo motor de autorização. O Administrador recebe o catálogo completo, a Secretária recebe as capacidades operacionais e a Costureira mantém apenas leitura/estado/fotos/medidas dos pedidos que lhe estão atribuídos. A autorização individual continua a ser revalidada nos FormRequests e controladores. O provisionamento é idempotente e preserva permissões personalizadas. Para empresas existentes, executar `php artisan core:provisionar-servicos` após a implantação.

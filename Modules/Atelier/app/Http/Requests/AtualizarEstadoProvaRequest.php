@@ -3,12 +3,13 @@
 namespace Modules\Atelier\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Modules\Core\Support\Acesso;
 
 class AtualizarEstadoProvaRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->hasAnyRole(['Administrador', 'Secretária']) ?? false;
+        return Acesso::pode($this->user(), 'atelier.provas.gerir');
     }
 
     public function rules(): array

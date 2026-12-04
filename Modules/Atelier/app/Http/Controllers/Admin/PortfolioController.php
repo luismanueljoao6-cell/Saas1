@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Modules\Atelier\Http\Requests\GuardarPortfolioItemRequest;
 use Modules\Atelier\Models\PortfolioItem;
+use Modules\Core\Support\Acesso;
 
 class PortfolioController extends Controller
 {
@@ -46,7 +47,7 @@ class PortfolioController extends Controller
     public function destruir(PortfolioItem $portfolioItem): RedirectResponse
     {
         abort_unless((int) $portfolioItem->empresa_id === (int) request()->user()->empresa_id, 403);
-        abort_unless(request()->user()->hasRole('Administrador'), 403);
+        abort_unless(Acesso::pode(request()->user(), 'atelier.portfolio.gerir'), 403);
 
         Storage::disk('public')->delete($portfolioItem->caminho_foto);
         $portfolioItem->delete();

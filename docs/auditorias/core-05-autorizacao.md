@@ -1,6 +1,6 @@
 # CORE-05 — Permissões e autorização
 
-Estado: **em curso** (passos 1 a 5 concluídos; migração dos módulos, passo 6, por fazer). A matriz completa, gerada do código, está em
+Estado: **em curso** (passos 1 a 5 concluídos; migração do Atelier e do Estúdio concluída; falta a Faturação, que permanece em pausa). A matriz completa, gerada do código, está em
 [`core-05-matriz-autorizacao.md`](core-05-matriz-autorizacao.md).
 
 ## O que foi verificado na `main`
@@ -11,13 +11,12 @@ Estado: **em curso** (passos 1 a 5 concluídos; migração dos módulos, passo 6
 - O middleware `papel:` (`ExigirPapel`) decide pelo **nome** de um papel (`hasAnyRole`); `papel.nao:`
   exclui por nome. Ambos correm depois de `tenant`, que define a empresa em que o Spatie avalia.
 - A Faturação protege as rotas por nome de papel (`papel:Administrador`, `papel.nao:Costureira,Engenheiro`).
-  O Armazém usa permissões granulares (`permission:armazem.*`).
+  O Armazém usa permissões granulares (`permission:armazem.*`); Atelier e Estúdio usam catálogos próprios (`atelier.*` e `estudiomusica.*`) provisionados por empresa.
 - No Core, a rota de serviços usa `papel:Administrador` e o menu mostra "Serviços" e "Utilizadores" com
   `hasRole('Administrador')`.
 - `AuthorizationInterface` (CORE-01) é um adaptador fino do `Gate` (`allows`, `authorize`).
 
-Os restantes módulos (Atelier, Estúdio, Subscrições) não foram lidos à mão: vê-se na matriz o que
-cada rota declara, sem assumir.
+O Atelier foi auditado nesta fase: as rotas administrativas, os controladores, os FormRequests e o menu passaram a usar permissões explícitas. O Estúdio já tinha sido migrado; Subscrições mantém o seu próprio escopo e não foi alterado nesta PR.
 
 ## Passo 1 — matriz e baseline (concluído)
 
@@ -56,12 +55,12 @@ cada rota declara, sem assumir.
 3. Rotas e menu do Core passam de nomes de papel para permissões (feito no passo 3, com fallback transitório).
 4. Policies para os recursos do Core (empresa, utilizadores, convites).
 5. Testes: permissões não atravessam empresas (Teams), cache do Spatie, `AuthorizationInterface`.
-6. Cada módulo migra de `papel:` para `permission:` no seu próprio PR (Faturação, Atelier, Estúdio).
+6. Cada módulo migra de `papel:` para `permission:` no seu próprio PR (Faturação, Atelier, Estúdio). Atelier e Estúdio já concluídos; Faturação pendente.
 
 ## Riscos residuais
 
 - A matriz só vê middleware de rota; autorização feita dentro dos controladores não aparece.
-- Os papéis por nome continuam em uso nos módulos até migrarem.
+- A Faturação ainda mantém verificações por nome de papel; os restantes módulos migrados já usam permissões explícitas.
 - A baseline é gerada com `APP_ENV=testing`; rotas registadas condicionalmente por ambiente podem diferir.
 
 ## Passo 3 — rotas, menu e controladores do Core por permissão

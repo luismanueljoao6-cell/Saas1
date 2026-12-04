@@ -8,6 +8,7 @@ use Illuminate\View\View;
 use Modules\Atelier\Http\Requests\GuardarPerfilRequest;
 use Modules\Atelier\Models\Perfil;
 use Modules\Atelier\Services\SlugEmpresaService;
+use Modules\Core\Support\Acesso;
 
 class PerfilController extends Controller
 {
@@ -16,7 +17,7 @@ class PerfilController extends Controller
     public function editar(): View
     {
         // Gravar o perfil já exige Administrador (GuardarPerfilRequest); o formulário também.
-        abort_unless(request()->user()?->hasRole('Administrador'), 403);
+        abort_unless(Acesso::pode(request()->user(), 'atelier.perfil.gerir'), 403);
 
         $empresa = request()->user()->empresa;
 

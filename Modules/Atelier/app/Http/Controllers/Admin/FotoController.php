@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Modules\Atelier\Models\Pedido;
 use Modules\Atelier\Models\PedidoFoto;
+use Modules\Core\Support\Acesso;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -24,8 +25,8 @@ class FotoController extends Controller
         $utilizador = $request->user();
 
         abort_unless(
-            $utilizador->hasAnyRole(['Administrador', 'Secretária'])
-                || ($utilizador->hasRole('Costureira') && (int) $pedido->responsavel_id === (int) $utilizador->id),
+            Acesso::pode($utilizador, 'atelier.pedidos.fotos.gerir')
+                || (Acesso::pode($utilizador, 'atelier.pedidos.fotos.ver') && (int) $pedido->responsavel_id === (int) $utilizador->id),
             403
         );
 

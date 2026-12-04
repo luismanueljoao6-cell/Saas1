@@ -4,8 +4,11 @@ namespace Modules\Atelier\Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Atelier\Services\EquipaService;
+use Modules\Atelier\Support\PapeisAtelier;
 use Modules\Core\Models\Empresa;
 use Modules\Core\Models\User;
+use Modules\Core\Support\Acesso;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
@@ -21,6 +24,9 @@ class EquipaPapeisTest extends TestCase
 
         $empresaA = Empresa::create(['nome_comercial' => 'Atelier A', 'nif' => '400000201']);
         $empresaB = Empresa::create(['nome_comercial' => 'Atelier B', 'nif' => '400000202']);
+
+        PapeisAtelier::provisionar($empresaA->id);
+        PapeisAtelier::provisionar($empresaB->id);
 
         $userA = User::create(['empresa_id' => $empresaA->id, 'name' => 'Ana', 'email' => 'ana@a.test', 'password' => bcrypt('segredo123')]);
         $userB = User::create(['empresa_id' => $empresaB->id, 'name' => 'Bia', 'email' => 'bia@b.test', 'password' => bcrypt('segredo123')]);
@@ -38,5 +44,47 @@ class EquipaPapeisTest extends TestCase
             [$empresaA->id, $empresaB->id],
             $papeis->pluck('empresa_id')->all()
         );
+    }
+
+    public function test_permissoes_sao_aditivas_especificas_por_papel_e_isoladas_por_empresa(): void
+    {
+        $empresaA = Empresa::create(['nome_comercial' => 'Atelier Permissões A', 'nif' => '400000203']);
+        $empresaB = Empresa::create(['nome_comercial' => 'Atelier Permissões B', 'nif' => '400000204']);
+
+        PapeisAtelier::provisionar($empresaA->id);
+        PapeisAtelier::provisionar($empresaB->id);
+
+        $registrar = app(PermissionRegistrar::class);
+        $registrar->setPermissionsTeamId($empresaA->id);
+
+        $personalizada = Permission::firstOrCreate([
+            'name' => 'atelier.personalizada',
+            'guard_name' => 'web',
+        ]);
+        $papelAdmin = Role::where('name', 'Administrador')->where('empresa_id', $empresaA->id)->firstOrFail();
+        $papelAdmin->givePermissionTo($personalizada);
+
+        // Uma nova sincronização não pode apagar permissões que já existiam.
+        PapeisAtelier::provisionar($empresaA->id);
+        $registrar->setPermissionsTeamId($empresaA->id);
+        $registrar->forgetCachedPermissions();
+        $this->assertTrue($papelAdmin->fresh()->hasPermissionTo($personalizada));
+
+        $admin = User::create(['empresa_id' => $empresaA->id, 'name' => 'Admin', 'email' => 'admin-permissoes@a.test', 'password' => bcrypt('segredo123'), 'ativo' => true]);
+        $secretaria = User::create(['empresa_id' => $empresaA->id, 'name' => 'Secretária', 'email' => 'secretaria@a.test', 'password' => bcrypt('segredo123'), 'ativo' => true]);
+        $costureira = User::create(['empresa_id' => $empresaA->id, 'name' => 'Costureira', 'email' => 'costureira@a.test', 'password' => bcrypt('segredo123'), 'ativo' => true]);
+
+        $admin->assignRole($papelAdmin);
+        $secretaria->assignRole(Role::where('name', 'Secretária')->where('empresa_id', $empresaA->id)->firstOrFail());
+        $costureira->assignRole(Role::where('name', 'Costureira')->where('empresa_id', $empresaA->id)->firstOrFail());
+
+        $this->assertTrue(Acesso::pode($admin, 'atelier.equipa.gerir'));
+        $this->assertTrue(Acesso::pode($secretaria, 'atelier.pedidos.financeiro'));
+        $this->assertFalse(Acesso::pode($secretaria, 'atelier.equipa.gerir'));
+        $this->assertTrue(Acesso::pode($costureira, 'atelier.pedidos.estado'));
+        $this->assertFalse(Acesso::pode($costureira, 'atelier.pedidos.financeiro'));
+
+        $registrar->setPermissionsTeamId($empresaB->id);
+        $this->assertFalse(Acesso::pode($admin, 'atelier.equipa.gerir'));
     }
 }

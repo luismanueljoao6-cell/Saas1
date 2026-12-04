@@ -12,9 +12,13 @@ use Modules\Atelier\Http\Controllers\Admin\FotoController;
 use Modules\Atelier\Http\Controllers\Admin\PedidoController;
 use Modules\Atelier\Models\Pedido;
 use Modules\Atelier\Models\PedidoFoto;
+use Modules\Atelier\Support\PapeisAtelier;
 use Modules\Core\Models\Empresa;
+use Modules\Core\Models\User;
 use Modules\Core\Services\TenantManager;
 use Modules\Faturacao\Models\Cliente;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Tests\TestCase;
 
@@ -243,17 +247,30 @@ class IsolamentoFotosEmpresaTest extends TestCase
         app(PedidoController::class)->adicionarFotos($request, (int) $pedidoA->id);
     }
 
-    private function utilizadorAdministrador(): object
+    private function utilizadorAdministrador(): User
     {
-        return new class
-        {
-            public int $id = 999;
+        $empresaId = app(TenantManager::class)->id();
+        app(PermissionRegistrar::class)->setPermissionsTeamId($empresaId);
+        $this->assertNotNull($empresaId);
 
-            public function hasAnyRole(array $papeis): bool
-            {
-                return in_array('Administrador', $papeis, true);
-            }
-        };
+        PapeisAtelier::provisionar((int) $empresaId);
+        app(PermissionRegistrar::class)->setPermissionsTeamId((int) $empresaId);
+
+        $utilizador = User::create([
+            'empresa_id' => $empresaId,
+            'name' => 'Administrador de teste',
+            'email' => 'admin@atelier.test',
+            'password' => bcrypt('segredo123'),
+            'ativo' => true,
+        ]);
+
+        $papel = Role::where('name', 'Administrador')
+            ->where('empresa_id', $empresaId)
+            ->firstOrFail();
+
+        $utilizador->assignRole($papel);
+
+        return $utilizador;
     }
 
     private function criarPedido(Empresa $empresa): Pedido
@@ -276,23 +293,8 @@ class IsolamentoFotosEmpresaTest extends TestCase
 
     private function requestComAdministrador(): Request
     {
-        $utilizador = new class
-        {
-            public int $id = 999;
-
-            public function hasAnyRole(array $papeis): bool
-            {
-                return in_array('Administrador', $papeis, true);
-            }
-
-            public function hasRole(string $papel): bool
-            {
-                return false;
-            }
-        };
-
         $request = Request::create('/atelier/pedidos/fotos/teste', 'GET');
-        $request->setUserResolver(fn () => $utilizador);
+        $request->setUserResolver(fn () => $this->utilizadorAdministrador());
 
         return $request;
     }

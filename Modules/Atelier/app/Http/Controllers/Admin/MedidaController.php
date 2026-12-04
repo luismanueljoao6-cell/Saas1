@@ -10,6 +10,7 @@ use Modules\Atelier\Http\Requests\GuardarMedidaRequest;
 use Modules\Atelier\Models\Medida;
 use Modules\Atelier\Models\Pedido;
 use Modules\Atelier\Services\MedidaService;
+use Modules\Core\Support\Acesso;
 use Modules\Faturacao\Models\Cliente;
 
 /**
@@ -42,7 +43,7 @@ class MedidaController extends Controller
     public function criar(Request $request, int $cliente): View
     {
         // Só quem pode gravar medidas (ver GuardarMedidaRequest) vê o formulário.
-        abort_unless($request->user()?->hasAnyRole(['Administrador', 'Secretária']), 403);
+        abort_unless(Acesso::pode($request->user(), 'atelier.medidas.gerir'), 403);
 
         $cliente = Cliente::findOrFail($cliente);
 
@@ -73,7 +74,7 @@ class MedidaController extends Controller
     {
         $utilizador = $request->user();
 
-        if ($utilizador?->hasAnyRole(['Administrador', 'Secretária'])) {
+        if (Acesso::pode($utilizador, 'atelier.medidas.gerir')) {
             return;
         }
 

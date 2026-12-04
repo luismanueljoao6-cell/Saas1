@@ -3,6 +3,7 @@
 namespace Modules\Atelier\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Modules\Core\Support\Acesso;
 
 /**
  * Sem campo 'valor' de propósito — o valor é sempre Pedido::saldoEmFalta(),
@@ -14,7 +15,7 @@ class RegistarPagamentoFinalRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->hasAnyRole(['Administrador', 'Secretária']) ?? false;
+        return Acesso::pode($this->user(), 'atelier.pedidos.financeiro');
     }
 
     public function rules(): array
