@@ -36,7 +36,7 @@ Método: leitura do código dos módulos Core, Subscrições, Faturação (servi
 - **P2 — E-mail não verificado**: `User` implementa `MustVerifyEmail`, mas o registo autentica logo e não encontrei o middleware `verified` nas rotas lidas. Confirmar se é intencional.
 - **P2 — Login**: a mensagem para conta desativada ainda distingue o motivo (só depois de acertar a palavra-passe). Decisão de produto: manter a mensagem útil ou torná-la genérica.
 - **P2 — `NumeracaoService::hashDoDocumentoAnterior`**: consulta só por `serie_id` em `semTenant()`. Seguro hoje (a série vem filtrada por empresa); passar `empresaId` como defesa em profundidade.
-- **P3 — `core.super_admin_emails`**: documentado como promoção a super admin no registo, mas não encontrei consumidor nos ficheiros lidos. Se existir, tem de exigir e-mail verificado; se não, remover a chave.
+- **P3 — `core.super_admin_emails`**: resolvido nesta consolidação. A pesquisa no repositório confirmou que a chave não tinha consumidor; foi removida da configuração do Core. A promoção de superadministradores continua a exigir atribuição explícita, fora do registo público.
 - **P3 — Armazém sem `servico:`**: as rotas só têm `auth`, `tenant`, `subscricao.ativa` e `permission:`; o Armazém acompanha a Faturação (que nunca se remove). Seguro hoje; acrescentar `servico:faturacao` por coerência exige adaptar os testes do Armazém.
 - **P3 — Portal do Estúdio** não verifica se a empresa ainda tem o serviço `estudio` nem a subscrição ativa.
 - **P3 — Landing do Estúdio** usa o `id` numérico da empresa no URL (enumerável); o Atelier usa slug.

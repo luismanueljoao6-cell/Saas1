@@ -122,4 +122,18 @@ class SessaoDispositivoService
 
         return true;
     }
+
+    /**
+     * Revoga as sessões web dos utilizadores de uma empresa eliminada.
+     *
+     * @param  array<int, int|string>  $utilizadorIds
+     */
+    public function revogarDeUtilizadores(array $utilizadorIds): int
+    {
+        if ($utilizadorIds === [] || ! $this->tabelaDisponivel()) {
+            return 0;
+        }
+
+        return $this->tabela()->whereIn('user_id', $utilizadorIds)->delete();
+    }
 }

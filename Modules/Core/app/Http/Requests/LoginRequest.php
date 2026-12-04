@@ -54,7 +54,7 @@ class LoginRequest extends FormRequest
 
                 // Empresa eliminada logicamente: a relação ignora-a (null). Vem antes
                 // do 2FA para nem sequer se oferecer o desafio a esta conta.
-                if (! $utilizador->is_super_admin && $utilizador->empresa_id !== null && $utilizador->empresa === null) {
+                if ($utilizador->empresaIndisponivel()) {
                     $empresaIndisponivel = true;
 
                     return false;

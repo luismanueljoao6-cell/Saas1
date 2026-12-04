@@ -6,7 +6,9 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Notification;
+use Modules\Core\Exceptions\SubscricaoInativaException;
 use Modules\Core\Http\Middleware\ExigirServico;
+use Modules\Core\Http\Middleware\VerificarSubscricaoAtiva;
 use Modules\Core\Models\Empresa;
 use Modules\Core\Models\User;
 use Modules\Core\Support\Servico;
@@ -38,7 +40,7 @@ class ServicosAderidosTest extends TestCase
         ]);
 
         if ($superAdmin) {
-            $utilizador->forceFill(['is_super_admin' => true])->save();
+            $utilizador->forceFill(['is_super_admin' => true, 'empresa_id' => null])->save();
         }
 
         return [$empresa, $utilizador];
@@ -128,6 +130,46 @@ class ServicosAderidosTest extends TestCase
         $resposta = $this->executarMiddleware($utilizador, 'atelier');
 
         $this->assertSame('ok', $resposta->getContent());
+    }
+
+    public function test_super_admin_global_continua_a_ignorar_a_subscricao(): void
+    {
+        [, $utilizador] = $this->empresaComUtilizador('500000012', ['faturacao'], superAdmin: true);
+
+        Auth::login($utilizador);
+
+        $resposta = app(VerificarSubscricaoAtiva::class)->handle(
+            Request::create('/qualquer'),
+            fn () => new Response('ok'),
+        );
+
+        $this->assertSame('ok', $resposta->getContent());
+    }
+
+    public function test_super_admin_associado_a_empresa_nao_ignora_subscricao_inativa(): void
+    {
+        [$empresa, $utilizador] = $this->empresaComUtilizador('500000013', ['faturacao']);
+        $utilizador->forceFill(['is_super_admin' => true])->save();
+        $empresa->forceFill(['estado_subscricao' => 'expirada'])->save();
+        Auth::login($utilizador);
+
+        $this->expectException(SubscricaoInativaException::class);
+
+        app(VerificarSubscricaoAtiva::class)->handle(
+            Request::create('/qualquer'),
+            fn () => new Response('ok'),
+        );
+    }
+
+    public function test_super_admin_associado_a_empresa_respeita_os_servicos_aderidos(): void
+    {
+        [$empresa, $utilizador] = $this->empresaComUtilizador('500000011', ['faturacao']);
+        $utilizador->forceFill(['is_super_admin' => true])->save();
+
+        $resposta = $this->executarMiddleware($utilizador, 'atelier');
+
+        $this->assertTrue($resposta->isRedirect(route('core.painel')));
+        $this->assertFalse($utilizador->fresh()->ehSuperAdminDaPlataforma());
     }
 
     public function test_rotas_de_servico_nao_aderido_redirecionam_para_o_painel(): void

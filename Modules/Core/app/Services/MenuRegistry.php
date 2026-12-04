@@ -3,6 +3,7 @@
 namespace Modules\Core\Services;
 
 use Illuminate\Support\Facades\Route;
+use Modules\Core\Models\User;
 
 /**
  * Resolve o problema de navegação entre módulos sem quebrar a
@@ -73,7 +74,7 @@ class MenuRegistry
     {
         $utilizador = auth()->user();
 
-        if (! $utilizador || $utilizador->is_super_admin || ! $utilizador->empresa) {
+        if (! $utilizador || ($utilizador instanceof User && $utilizador->ehSuperAdminDaPlataforma()) || ! $utilizador->empresa) {
             return true;
         }
 

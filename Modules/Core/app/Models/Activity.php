@@ -41,8 +41,7 @@ class Activity extends SpatieActivity
 
                 if ($causer !== null
                     && (! $causer instanceof User
-                        || ! $causer->is_super_admin
-                        || $causer->empresa_id !== null)) {
+                        || ! $causer->ehSuperAdminDaPlataforma())) {
                     throw new DomainException('O autor do evento de plataforma não está autorizado.');
                 }
 

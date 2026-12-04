@@ -5,6 +5,7 @@ namespace Modules\Core\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Modules\Core\Models\User;
 use Modules\Core\Support\Servico;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -19,7 +20,7 @@ class ExigirServico
     {
         $utilizador = Auth::user();
 
-        if (! $utilizador || $utilizador->is_super_admin) {
+        if (! $utilizador || ($utilizador instanceof User && $utilizador->ehSuperAdminDaPlataforma())) {
             return $next($request);
         }
 

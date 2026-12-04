@@ -5,7 +5,10 @@ namespace Modules\Core\Services;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
+use Laravel\Sanctum\Sanctum;
 use Modules\Core\Models\Empresa;
+use Modules\Core\Models\User;
 
 /**
  * Eliminação lógica e restauro de uma empresa.
@@ -34,6 +37,8 @@ class CicloDeVidaEmpresaService
             }
 
             $empresa->delete();
+
+            $this->revogarCredenciais($empresa->id);
 
             Log::warning('Empresa eliminada logicamente.', [
                 'empresa_id' => $empresa->id,
@@ -65,6 +70,31 @@ class CicloDeVidaEmpresaService
 
             return true;
         });
+    }
+
+    /**
+     * Uma empresa eliminada perde os tokens de API e as sessões web dos seus
+     * utilizadores. Restaurar a empresa não reativa credenciais antigas.
+     */
+    protected function revogarCredenciais(int $empresaId): void
+    {
+        $utilizadores = User::query()->where('empresa_id', $empresaId)->pluck('id');
+
+        if ($utilizadores->isEmpty()) {
+            return;
+        }
+
+        $modeloToken = Sanctum::personalAccessTokenModel();
+        $token = new $modeloToken;
+
+        if (Schema::connection($token->getConnectionName())->hasTable($token->getTable())) {
+            $modeloToken::query()
+                ->where('tokenable_type', (new User)->getMorphClass())
+                ->whereIn('tokenable_id', $utilizadores->all())
+                ->delete();
+        }
+
+        app(SessaoDispositivoService::class)->revogarDeUtilizadores($utilizadores->all());
     }
 
     protected function bloquear(int $empresaId): Empresa

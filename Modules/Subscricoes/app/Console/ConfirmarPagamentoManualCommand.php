@@ -59,8 +59,8 @@ class ConfirmarPagamentoManualCommand extends Command
 
         $operador = User::query()->where('email', $email)->first();
 
-        if (! $operador || ! $operador->is_super_admin || ! $operador->ativo) {
-            $this->error('Operador não autorizado: tem de ser um super admin ativo.');
+        if (! $operador || ! $operador->ehSuperAdminDaPlataforma() || ! $operador->ativo) {
+            $this->error('Operador não autorizado: tem de ser um superadministrador global ativo.');
 
             return self::FAILURE;
         }

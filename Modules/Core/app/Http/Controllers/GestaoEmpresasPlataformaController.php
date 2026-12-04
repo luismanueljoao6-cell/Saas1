@@ -98,7 +98,7 @@ class GestaoEmpresasPlataformaController extends Controller
     {
         $utilizador = auth()->user();
 
-        if ($utilizador === null || ! $utilizador->is_super_admin || $utilizador->empresa_id !== null) {
+        if ($utilizador === null || ! $utilizador->ehSuperAdminDaPlataforma()) {
             throw new AccessDeniedHttpException('Esta área está reservada aos superadministradores da plataforma.');
         }
     }
