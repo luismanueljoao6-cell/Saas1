@@ -57,6 +57,8 @@ class IdentificadorHistoricoSafTTest extends TestCase
         $this->assertSame($id, IdentificadorHistoricoSafT::productCode(7, $produto));
         $this->assertSame(60, strlen($id));
         $this->assertStringStartsWith('P', $id);
+        $this->assertNotSame($id, IdentificadorHistoricoSafT::productCode(8, $produto));
+        $this->assertNotSame($id, IdentificadorHistoricoSafT::productCode(7, [...$produto, 'descricao' => 'Descrição alterada']));
     }
 
     public function test_linha_sem_produto_nao_recebe_product_code_ficticio(): void
