@@ -1,11 +1,11 @@
 <?php
 
-namespace Modules\\Faturacao\\Support;
+namespace Modules\Faturacao\Support;
 
-use Modules\\Core\\Services\\RegistoEmpresaService;
-use Spatie\\Permission\\Models\\Permission;
-use Spatie\\Permission\\Models\\Role;
-use Spatie\\Permission\\PermissionRegistrar;
+use Modules\Core\Services\RegistoEmpresaService;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
 /**
  * Catálogo de capacidades da Faturação, provisionado por empresa.
