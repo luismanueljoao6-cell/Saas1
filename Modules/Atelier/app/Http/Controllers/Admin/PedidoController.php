@@ -2,8 +2,6 @@
 
 namespace Modules\Atelier\Http\Controllers\Admin;
 
-use Modules\Core\Support\Acesso;
-
 use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,6 +25,7 @@ use Modules\Atelier\Services\PedidoFaturacaoService;
 use Modules\Atelier\Services\PedidoStatusService;
 use Modules\Atelier\Services\PortalLinkService;
 use Modules\Core\Models\Empresa;
+use Modules\Core\Support\Acesso;
 use Modules\Faturacao\Models\Cliente;
 use Throwable;
 

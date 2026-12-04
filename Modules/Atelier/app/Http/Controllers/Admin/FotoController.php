@@ -2,14 +2,13 @@
 
 namespace Modules\Atelier\Http\Controllers\Admin;
 
-use Modules\Core\Support\Acesso;
-
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Modules\Atelier\Models\Pedido;
 use Modules\Atelier\Models\PedidoFoto;
+use Modules\Core\Support\Acesso;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
