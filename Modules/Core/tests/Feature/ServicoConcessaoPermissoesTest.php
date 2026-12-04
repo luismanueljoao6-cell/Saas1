@@ -74,6 +74,75 @@ class ServicoConcessaoPermissoesTest extends TestCase
         $this->assertFalse($operador->fresh()->can(PapeisCore::UTILIZADORES_VER));
     }
 
+    public function test_gestor_concede_e_revoga_permissao_dentro_do_teto_do_utilizador(): void
+    {
+        $empresa = $this->criarEmpresa('640000009');
+        $gestor = $this->criarUtilizador($empresa, 'Gestor');
+        $utilizador = $this->criarUtilizador($empresa, 'Utilizador');
+        $servico = app(ServicoConcessaoPermissoes::class);
+
+        $concessao = $servico->conceder(
+            $gestor,
+            $utilizador,
+            PapeisCore::UTILIZADORES_VER,
+            'Acesso de consulta temporário',
+        );
+
+        $this->assertTrue($concessao->ativa);
+        $this->assertSame($gestor->id, $concessao->concedida_por_id);
+        $this->assertDatabaseHas('activity_log', [
+            'description' => 'permissao.individual.concedida',
+            'subject_id' => $concessao->id,
+        ]);
+
+        app(PermissionRegistrar::class)->setPermissionsTeamId($empresa->id);
+        $this->assertTrue($utilizador->fresh()->can(PapeisCore::UTILIZADORES_VER));
+
+        $servico->revogar($gestor, $concessao);
+
+        app(PermissionRegistrar::class)->setPermissionsTeamId($empresa->id);
+        $this->assertFalse($utilizador->fresh()->can(PapeisCore::UTILIZADORES_VER));
+        $this->assertDatabaseHas('concessoes_permissoes', [
+            'id' => $concessao->id,
+            'ativa' => false,
+            'revogada_por_id' => $gestor->id,
+        ]);
+        $this->assertDatabaseHas('activity_log', [
+            'description' => 'permissao.individual.revogada',
+            'subject_id' => $concessao->id,
+        ]);
+    }
+
+    public function test_gestor_concede_e_revoga_pela_interface_http_para_utilizador(): void
+    {
+        $empresa = $this->criarEmpresa('640000010');
+        $gestor = $this->criarUtilizador($empresa, 'Gestor');
+        $utilizador = $this->criarUtilizador($empresa, 'Utilizador');
+
+        $this->actingAs($gestor)
+            ->post(route('core.utilizadores.permissoes.conceder', $utilizador), [
+                'permissao' => PapeisCore::UTILIZADORES_VER,
+                'motivo' => 'Apoio temporário',
+            ])
+            ->assertSessionHas('sucesso');
+
+        $concessaoId = \\Illuminate\\Support\\Facades\\DB::table('concessoes_permissoes')
+            ->where('empresa_id', $empresa->id)
+            ->where('utilizador_id', $utilizador->id)
+            ->value('id');
+
+        $this->assertNotNull($concessaoId);
+
+        $this->delete(route('core.utilizadores.permissoes.revogar', $concessaoId))
+            ->assertSessionHas('sucesso');
+
+        $this->assertDatabaseHas('concessoes_permissoes', [
+            'id' => $concessaoId,
+            'ativa' => false,
+            'revogada_por_id' => $gestor->id,
+        ]);
+    }
+
     public function test_gestor_nao_concede_listagem_geral_ao_operador_pela_interface_http(): void
     {
         $empresa = $this->criarEmpresa('640000007');
