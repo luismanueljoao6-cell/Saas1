@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Modules\Core\Exceptions\SubscricaoInativaException;
 use Modules\Core\Exceptions\TenantNaoEncontradoException;
+use Modules\Core\Models\User;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -29,7 +30,7 @@ class VerificarSubscricaoAtiva
             throw new TenantNaoEncontradoException;
         }
 
-        if ($utilizador->is_super_admin) {
+        if ($utilizador instanceof User && $utilizador->ehSuperAdminDaPlataforma()) {
             return $next($request);
         }
 
