@@ -8,6 +8,7 @@ use Modules\Core\Contracts\LimitesDaEmpresa;
 use Modules\Core\Models\Empresa;
 use Modules\Core\Models\User;
 use Modules\Core\Support\PapeisCore;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
@@ -122,6 +123,23 @@ class UtilizadoresEPapeisTest extends TestCase
         // O utilizador só nasce quando o convite é aceite.
         $this->assertDatabaseHas('convites', ['email' => 'novo@teste.ao', 'empresa_id' => $admin->empresa_id]);
         $this->assertDatabaseMissing('users', ['email' => 'novo@teste.ao']);
+    }
+
+    public function test_operador_nao_acede_a_listagem_geral_de_utilizadores(): void
+    {
+        $empresa = $this->criarEmpresa('500000017');
+        $operador = $this->criarUtilizador($empresa, 'Operador');
+        $registrar = app(PermissionRegistrar::class);
+        $registrar->setPermissionsTeamId($empresa->id);
+        $permissao = Permission::firstOrCreate([
+            'name' => PapeisCore::UTILIZADORES_VER,
+            'guard_name' => 'web',
+        ]);
+        Role::query()->where('empresa_id', $empresa->id)->where('name', 'Operador')->firstOrFail()->givePermissionTo($permissao);
+
+        $this->actingAs($operador)
+            ->get(route('core.utilizadores.index'))
+            ->assertForbidden();
     }
 
     public function test_utilizador_sem_papel_de_administrador_nao_cria_utilizadores(): void
