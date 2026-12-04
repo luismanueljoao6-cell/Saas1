@@ -9,6 +9,7 @@ use Modules\Faturacao\Models\Fatura;
 use Modules\Faturacao\Services\AssinaturaFiscalService;
 use Modules\Faturacao\Services\FaturaService;
 use Modules\Faturacao\Services\ReciboService;
+use Modules\Faturacao\Services\NotaCreditoDebitoService;
 use Modules\Faturacao\Support\Jws;
 use Modules\Faturacao\Support\QrCodeAgt;
 use Tests\TestCase;
@@ -91,6 +92,27 @@ class ClienteCongeladoTest extends TestCase
         $this->assertSame('Cliente Original', $recibo->cliente_nome);
         $this->assertSame('AO', $recibo->cliente_pais);
         $this->assertSame(30, strlen($recibo->snapshot_fiscal['identificadores_saft']['customer_id']));
+    }
+
+    public function test_nota_de_credito_reutiliza_identidade_historica_da_fatura(): void
+    {
+        [$empresa, $cliente, $fatura] = $this->emitir('330000006', '987654321');
+        $snapshotOriginal = $fatura->snapshot_fiscal;
+
+        Cliente::withoutGlobalScopes()->whereKey($cliente->id)->update([
+            'nome' => 'Nome alterado depois da factura',
+            'nif' => '111111111',
+            'morada' => 'Morada nova',
+        ]);
+
+        $servico = app(NotaCreditoDebitoService::class);
+        $nota = $servico->emitir($servico->criarParaAnularFatura($fatura, 'Anulação de teste'));
+
+        $this->assertSame($snapshotOriginal['adquirente'], $nota->snapshot_fiscal['adquirente']);
+        $this->assertSame(
+            $snapshotOriginal['identificadores_saft']['customer_id'],
+            $nota->snapshot_fiscal['identificadores_saft']['customer_id'],
+        );
     }
 
     public function test_url_do_qr_vem_do_documento_assinado(): void
