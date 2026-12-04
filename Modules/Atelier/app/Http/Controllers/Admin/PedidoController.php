@@ -131,7 +131,7 @@ class PedidoController extends Controller
             // Requisito G.3: a Costureira vê o painel de tarefas mas não
             // dados financeiros — a view usa isto para esconder valores,
             // sinal, fatura e recibos, não só os formulários de ação.
-            'podeVerFinancas' => $this->podeGerir(),
+            'podeVerFinancas' => Acesso::pode(request()->user(), 'atelier.pedidos.financeiro'),
         ]);
     }
 
@@ -145,7 +145,7 @@ class PedidoController extends Controller
 
     public function adicionarFotos(Request $request, int $pedido): RedirectResponse
     {
-        abort_unless($this->podeGerir($request), 403);
+        abort_unless(Acesso::pode($request->user(), 'atelier.pedidos.fotos.gerir'), 403);
 
         $dados = $request->validate([
             'fotos' => ['required', 'array', 'min:1', 'max:10'],
