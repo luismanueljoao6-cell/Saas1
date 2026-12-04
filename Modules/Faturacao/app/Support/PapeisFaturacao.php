@@ -51,9 +51,8 @@ final class PapeisFaturacao
             Role::query()
                 ->where('empresa_id', $empresaId)
                 ->where('guard_name', 'web')
-                ->whereNotIn('name', ['Costureira', 'Engenheiro'])
                 ->get()
-                ->each(fn (Role $papel) => $papel->givePermissionTo(self::ACESSO));
+                ->each(fn (Role $papel) => self::atribuirAcessoBaseAoPapel($papel));
 
             $administrador = Role::firstOrCreate([
                 'name' => RegistoEmpresaService::PAPEL_ADMINISTRADOR,
@@ -67,4 +66,39 @@ final class PapeisFaturacao
             $registrar->forgetCachedPermissions();
         }
     }
+
+    /**
+     * Mantém o acesso base nos papéis criados posteriormente pelos módulos.
+     * Papéis especializados continuam excluídos; Administrador conserva o
+     * acesso por possuir também a permissão atribuída ao seu próprio papel.
+     */
+    public static function atribuirAcessoBaseAoPapel(Role $papel): void
+    {
+        if (
+            ! $papel->empresa_id
+            || $papel->guard_name !== 'web'
+            || in_array($papel->name, ['Costureira', 'Engenheiro'], true)
+        ) {
+            return;
+        }
+
+        $registrar = app(PermissionRegistrar::class);
+        $equipaAnterior = $registrar->getPermissionsTeamId();
+
+        try {
+            $registrar->setPermissionsTeamId((int) $papel->empresa_id);
+            $registrar->forgetCachedPermissions();
+
+            Permission::firstOrCreate([
+                'name' => self::ACESSO,
+                'guard_name' => 'web',
+            ]);
+
+            $papel->givePermissionTo(self::ACESSO);
+        } finally {
+            $registrar->setPermissionsTeamId($equipaAnterior);
+            $registrar->forgetCachedPermissions();
+        }
+    }
+
 }
