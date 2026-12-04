@@ -11,6 +11,7 @@ use Modules\Faturacao\Console\VerificarChavesCommand;
 use Modules\Faturacao\Contracts\FaturacaoGateway;
 use Modules\Faturacao\Services\FaturacaoGatewayService;
 use Modules\Faturacao\Support\PapeisFaturacao;
+use Spatie\Permission\Models\Role;
 
 class FaturacaoServiceProvider extends ServiceProvider
 {
@@ -28,6 +29,8 @@ class FaturacaoServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__.'/../../database/migrations');
 
         $this->app->register(RouteServiceProvider::class);
+
+        Role::created(fn (Role $papel) => PapeisFaturacao::atribuirAcessoBaseAoPapel($papel));
 
         $this->app->make(TenantProvisionerRegistry::class)->register(
             'faturacao',
