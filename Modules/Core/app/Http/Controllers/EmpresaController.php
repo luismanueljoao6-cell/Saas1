@@ -7,10 +7,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Modules\Core\Contracts\AuditLoggerInterface;
 use Modules\Core\Http\Requests\AtualizarEmpresaRequest;
 use Modules\Core\Models\Empresa;
+use Modules\Core\Models\User;
 use Modules\Core\Repositories\Contracts\EmpresaRepositoryInterface;
 use Modules\Core\Support\Acesso;
 use Modules\Core\Support\PapeisCore;
@@ -48,7 +50,7 @@ class EmpresaController extends Controller
                 // Assim, uma gravação fiscal não apaga uma alteração de segurança concorrente
                 // (nem o inverso).
                 $empresaBloqueada = Empresa::query()->lockForUpdate()->findOrFail($empresa->id);
-                $utilizador = \Modules\Core\Models\User::query()
+                $utilizador = User::query()
                     ->lockForUpdate()
                     ->findOrFail($request->user()->id);
 
@@ -88,7 +90,7 @@ class EmpresaController extends Controller
                     $exigirNovo = filter_var($seguranca['exigir_2fa'], FILTER_VALIDATE_BOOLEAN);
 
                     if ($exigirNovo && ! $utilizador->temDoisFatoresAtivos()) {
-                        throw \Illuminate\Validation\ValidationException::withMessages([
+                        throw ValidationException::withMessages([
                             'seguranca.exigir_2fa' => 'Ativa primeiro a tua verificação em dois passos antes de a exigir à empresa.',
                         ]);
                     }
@@ -119,7 +121,7 @@ class EmpresaController extends Controller
                     $this->auditoria->record('empresa.seguranca.alterada', $alteracaoSeguranca, $empresaBloqueada, $utilizador);
                 }
             });
-        } catch (\Illuminate\Validation\ValidationException|HttpExceptionInterface $e) {
+        } catch (ValidationException|HttpExceptionInterface $e) {
             throw $e;
         } catch (Throwable $e) {
             Log::error('Falha ao atualizar definições da empresa', [
