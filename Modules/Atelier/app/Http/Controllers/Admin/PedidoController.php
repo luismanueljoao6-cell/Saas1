@@ -2,6 +2,8 @@
 
 namespace Modules\Atelier\Http\Controllers\Admin;
 
+use Modules\Core\Support\Acesso;
+
 use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -274,7 +276,7 @@ class PedidoController extends Controller
     {
         $utilizador = ($request ?? request())->user();
 
-        return $utilizador?->hasAnyRole(['Administrador', 'Secretária']) ?? false;
+        return Acesso::pode($utilizador, 'atelier.pedidos.gerir');
     }
 
     protected function garantirAcessoAoPedido(Pedido $pedido): void

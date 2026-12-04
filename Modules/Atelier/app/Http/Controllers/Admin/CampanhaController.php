@@ -2,6 +2,8 @@
 
 namespace Modules\Atelier\Http\Controllers\Admin;
 
+use Modules\Core\Support\Acesso;
+
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -155,6 +157,6 @@ class CampanhaController extends Controller
 
     protected function autorizar(Request $request): void
     {
-        abort_unless($request->user()?->hasRole('Administrador'), 403);
+        abort_unless(Acesso::pode($request->user(), 'atelier.campanhas.gerir'), 403);
     }
 }

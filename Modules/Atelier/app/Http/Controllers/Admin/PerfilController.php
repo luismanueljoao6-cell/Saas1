@@ -2,6 +2,8 @@
 
 namespace Modules\Atelier\Http\Controllers\Admin;
 
+use Modules\Core\Support\Acesso;
+
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Controller;
 use Illuminate\View\View;
@@ -16,7 +18,7 @@ class PerfilController extends Controller
     public function editar(): View
     {
         // Gravar o perfil já exige Administrador (GuardarPerfilRequest); o formulário também.
-        abort_unless(request()->user()?->hasRole('Administrador'), 403);
+        abort_unless(Acesso::pode(request()->user(), 'atelier.perfil.gerir'), 403);
 
         $empresa = request()->user()->empresa;
 

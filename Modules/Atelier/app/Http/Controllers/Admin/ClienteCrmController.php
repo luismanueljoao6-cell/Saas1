@@ -2,6 +2,8 @@
 
 namespace Modules\Atelier\Http\Controllers\Admin;
 
+use Modules\Core\Support\Acesso;
+
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -70,6 +72,6 @@ class ClienteCrmController extends Controller
 
     protected function autorizar(Request $request): void
     {
-        abort_unless($request->user()?->hasAnyRole(['Administrador', 'Secretária']), 403);
+        abort_unless(Acesso::pode($request->user(), 'atelier.crm.gerir'), 403);
     }
 }

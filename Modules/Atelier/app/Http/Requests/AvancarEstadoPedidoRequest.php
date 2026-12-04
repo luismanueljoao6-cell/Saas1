@@ -2,6 +2,8 @@
 
 namespace Modules\Atelier\Http\Requests;
 
+use Modules\Core\Support\Acesso;
+
 use Illuminate\Foundation\Http\FormRequest;
 use Modules\Atelier\Models\Pedido;
 
@@ -19,27 +21,20 @@ class AvancarEstadoPedidoRequest extends FormRequest
     {
         $user = $this->user();
 
-        if (! $user) {
-            return false;
-        }
-
-        if ($user->hasAnyRole(['Administrador', 'Secretária'])) {
+        if (Acesso::pode($user, 'atelier.pedidos.gerir')) {
             return true;
         }
 
-        if ($user->hasRole('Costureira')) {
-            if (in_array($this->input('novo_estado'), self::ESTADOS_RESTRITOS_A_GESTAO, true)) {
-                return false;
-            }
-
-            // A Costureira só avança os pedidos que lhe estão atribuídos.
-            // Pedido inexistente: deixa passar para o controller devolver 404.
-            $pedido = Pedido::query()->find((int) $this->route('pedido'));
-
-            return $pedido === null || (int) $pedido->responsavel_id === (int) $user->id;
+        if (! Acesso::pode($user, 'atelier.pedidos.estado')
+            || in_array($this->input('novo_estado'), self::ESTADOS_RESTRITOS_A_GESTAO, true)) {
+            return false;
         }
 
-        return false;
+        // A Costureira só avança os pedidos que lhe estão atribuídos.
+        // Pedido inexistente: deixa passar para o controller devolver 404.
+        $pedido = Pedido::query()->find((int) $this->route('pedido'));
+
+        return $pedido === null || (int) $pedido->responsavel_id === (int) $user->id;
     }
 
     public function rules(): array

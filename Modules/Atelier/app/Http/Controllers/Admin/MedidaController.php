@@ -2,6 +2,8 @@
 
 namespace Modules\Atelier\Http\Controllers\Admin;
 
+use Modules\Core\Support\Acesso;
+
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -42,7 +44,7 @@ class MedidaController extends Controller
     public function criar(Request $request, int $cliente): View
     {
         // Só quem pode gravar medidas (ver GuardarMedidaRequest) vê o formulário.
-        abort_unless($request->user()?->hasAnyRole(['Administrador', 'Secretária']), 403);
+        abort_unless(Acesso::pode($request->user(), 'atelier.medidas.gerir'), 403);
 
         $cliente = Cliente::findOrFail($cliente);
 
@@ -73,7 +75,7 @@ class MedidaController extends Controller
     {
         $utilizador = $request->user();
 
-        if ($utilizador?->hasAnyRole(['Administrador', 'Secretária'])) {
+        if (Acesso::pode($utilizador, 'atelier.medidas.gerir')) {
             return;
         }
 

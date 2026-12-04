@@ -4,7 +4,6 @@ namespace Modules\Atelier\Providers;
 
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Modules\Atelier\Console\EliminarDadosClienteCommand;
 use Modules\Atelier\Console\ExportarDadosClienteCommand;
@@ -24,6 +23,9 @@ use Modules\Atelier\Notifications\Outbox\AtelierWhatsAppOutboxChannel;
 use Modules\Core\Events\NotificationStateChanged;
 use Modules\Core\Notifications\NotificationChannelRegistry;
 use Modules\Core\Services\MenuRegistry;
+use Modules\Core\Services\TenantProvisionerRegistry;
+use Modules\Core\Support\Acesso;
+use Modules\Atelier\Support\PapeisAtelier;
 
 class AtelierServiceProvider extends ServiceProvider
 {
@@ -43,8 +45,7 @@ class AtelierServiceProvider extends ServiceProvider
             __DIR__.'/../../config/config.php' => config_path('atelier.php'),
         ], 'atelier-config');
 
-        Gate::define('atelier-gerir-pedidos', fn ($utilizador): bool => $utilizador->hasAnyRole(['Administrador', 'Secretária']));
-
+        $this->registarProvisionador();
         $this->registarMenu();
         $this->registarCanaisOutbox();
         $this->registarListeners();
@@ -59,6 +60,14 @@ class AtelierServiceProvider extends ServiceProvider
      * Os fluxos transacionais e de marketing usam chaves de idempotência e os
      * estados assíncronos da Outbox.
      */
+    protected function registarProvisionador(): void
+    {
+        $this->app->make(TenantProvisionerRegistry::class)->register(
+            'atelier',
+            fn (int $empresaId) => PapeisAtelier::provisionar($empresaId),
+        );
+    }
+
     protected function registarCanaisOutbox(): void
     {
         $registry = $this->app->make(NotificationChannelRegistry::class);
@@ -71,11 +80,11 @@ class AtelierServiceProvider extends ServiceProvider
     {
         $menu = $this->app->make(MenuRegistry::class);
 
-        $menu->adicionar('atelier.pedidos.index', 'Pedidos (Atelier)', 60);
-        $menu->adicionar('atelier.equipa.index', 'Equipa do Atelier', 65);
-        $menu->adicionar('atelier.perfil.editar', 'Perfil Público', 70);
-        $menu->adicionar('atelier.orcamentos.index', 'Pedidos de Orçamento', 74);
-        $menu->adicionar('atelier.campanhas.index', 'Campanhas', 78);
+        $menu->adicionar('atelier.pedidos.index', 'Pedidos (Atelier)', 60, visivel: fn (): bool => Acesso::podeAlguma(auth()->user(), ['atelier.pedidos.ver', 'atelier.pedidos.gerir']));
+        $menu->adicionar('atelier.equipa.index', 'Equipa do Atelier', 65, visivel: fn (): bool => Acesso::pode(auth()->user(), 'atelier.equipa.gerir'));
+        $menu->adicionar('atelier.perfil.editar', 'Perfil Público', 70, visivel: fn (): bool => Acesso::pode(auth()->user(), 'atelier.perfil.gerir'));
+        $menu->adicionar('atelier.orcamentos.index', 'Pedidos de Orçamento', 74, visivel: fn (): bool => Acesso::pode(auth()->user(), 'atelier.orcamentos.gerir'));
+        $menu->adicionar('atelier.campanhas.index', 'Campanhas', 78, visivel: fn (): bool => Acesso::pode(auth()->user(), 'atelier.campanhas.gerir'));
     }
 
     protected function registarListeners(): void

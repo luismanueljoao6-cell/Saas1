@@ -2,6 +2,8 @@
 
 namespace Modules\Atelier\Http\Controllers\Admin;
 
+use Modules\Core\Support\Acesso;
+
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Storage;
@@ -46,7 +48,7 @@ class PortfolioController extends Controller
     public function destruir(PortfolioItem $portfolioItem): RedirectResponse
     {
         abort_unless((int) $portfolioItem->empresa_id === (int) request()->user()->empresa_id, 403);
-        abort_unless(request()->user()->hasRole('Administrador'), 403);
+        abort_unless(Acesso::pode(request()->user(), 'atelier.portfolio.gerir'), 403);
 
         Storage::disk('public')->delete($portfolioItem->caminho_foto);
         $portfolioItem->delete();

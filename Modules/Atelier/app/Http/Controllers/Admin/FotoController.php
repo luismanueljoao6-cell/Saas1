@@ -2,6 +2,8 @@
 
 namespace Modules\Atelier\Http\Controllers\Admin;
 
+use Modules\Core\Support\Acesso;
+
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
@@ -24,8 +26,8 @@ class FotoController extends Controller
         $utilizador = $request->user();
 
         abort_unless(
-            $utilizador->hasAnyRole(['Administrador', 'Secretária'])
-                || ($utilizador->hasRole('Costureira') && (int) $pedido->responsavel_id === (int) $utilizador->id),
+            Acesso::pode($utilizador, 'atelier.pedidos.fotos.gerir')
+                || (Acesso::pode($utilizador, 'atelier.pedidos.fotos.ver') && (int) $pedido->responsavel_id === (int) $utilizador->id),
             403
         );
 

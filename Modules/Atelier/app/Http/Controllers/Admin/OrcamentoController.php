@@ -2,6 +2,8 @@
 
 namespace Modules\Atelier\Http\Controllers\Admin;
 
+use Modules\Core\Support\Acesso;
+
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -25,7 +27,7 @@ class OrcamentoController extends Controller
 {
     public function index(Request $request): View
     {
-        abort_unless($request->user()?->hasAnyRole(['Administrador', 'Secretária']), 403);
+        abort_unless(Acesso::pode($request->user(), 'atelier.orcamentos.gerir'), 403);
 
         $dados = $request->validate(['q' => ['nullable', 'string', 'max:100']]);
         $orcamentos = PedidoOrcamento::query()
@@ -45,7 +47,7 @@ class OrcamentoController extends Controller
 
     public function atualizarEstado(Request $request, int $pedidoOrcamento): RedirectResponse
     {
-        abort_unless($request->user()->hasAnyRole(['Administrador', 'Secretária']), 403);
+        abort_unless(Acesso::pode($request->user(), 'atelier.orcamentos.gerir'), 403);
 
         $pedidoOrcamento = PedidoOrcamento::findOrFail($pedidoOrcamento);
 

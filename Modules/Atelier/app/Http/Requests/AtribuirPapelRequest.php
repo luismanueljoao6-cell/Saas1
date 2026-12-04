@@ -2,6 +2,8 @@
 
 namespace Modules\Atelier\Http\Requests;
 
+use Modules\Core\Support\Acesso;
+
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -9,7 +11,7 @@ class AtribuirPapelRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->hasRole('Administrador') ?? false;
+        return Acesso::pode($this->user(), 'atelier.equipa.gerir');
     }
 
     public function rules(): array

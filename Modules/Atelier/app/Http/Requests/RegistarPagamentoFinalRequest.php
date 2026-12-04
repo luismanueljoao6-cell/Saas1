@@ -2,6 +2,8 @@
 
 namespace Modules\Atelier\Http\Requests;
 
+use Modules\Core\Support\Acesso;
+
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -14,7 +16,7 @@ class RegistarPagamentoFinalRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->hasAnyRole(['Administrador', 'Secretária']) ?? false;
+        return Acesso::pode($this->user(), 'atelier.pedidos.financeiro');
     }
 
     public function rules(): array
