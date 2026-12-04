@@ -40,22 +40,6 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Super administradores
-    |--------------------------------------------------------------------------
-    |
-    | Lista de e-mails (separados por vírgula) que, ao registar-se, são
-    | marcados como super admin (is_super_admin = true) e ficam isentos da
-    | verificação de tenant e de subscrição. Usa isto com moderação — o ideal
-    | é promover manualmente via seeder/tinker em produção, não por env.
-    |
-    */
-    'super_admin_emails' => array_filter(array_map(
-        'trim',
-        explode(',', (string) env('CORE_SUPER_ADMIN_EMAILS', ''))
-    )),
-
-    /*
-    |--------------------------------------------------------------------------
     | Guard de autenticação usado pelo módulo
     |--------------------------------------------------------------------------
     */
