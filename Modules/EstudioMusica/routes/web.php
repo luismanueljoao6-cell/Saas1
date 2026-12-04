@@ -74,14 +74,13 @@ Route::middleware(['auth', 'tenant', 'subscricao.ativa', 'servico:estudio'])
     // controllers que recebem `int`) em vez de 404.
     ->where(['projeto' => '[0-9]+', 'versao' => '[0-9]+', 'sessao' => '[0-9]+', 'faixa' => '[0-9]+', 'sala' => '[0-9]+', 'cliente' => '[0-9]+', 'solicitacao' => '[0-9]+', 'reclamacao' => '[0-9]+'])
     ->group(function () {
-        // Equipa: só o Administrador atribui os papéis Receção/Engenheiro.
-        // Termos de Serviço e Política de Privacidade: só o Administrador publica versões.
-        Route::middleware('papel:Administrador')->prefix('termos')->name('termos.')->group(function () {
+        // Gestão administrativa protegida por permissões explícitas, provisionadas ao Administrador.
+        Route::middleware('permission:'.PapeisEstudio::TERMOS_PUBLICAR)->prefix('termos')->name('termos.')->group(function () {
             Route::get('/', [TermosEstudioController::class, 'index'])->name('index');
             Route::post('/', [TermosEstudioController::class, 'publicar'])->name('publicar');
         });
 
-        Route::middleware('papel:Administrador')->prefix('equipa')->name('equipa.')->group(function () {
+        Route::middleware('permission:'.PapeisEstudio::EQUIPA_GERIR)->prefix('equipa')->name('equipa.')->group(function () {
             Route::get('/', [EquipaEstudioController::class, 'index'])->name('index');
             Route::post('/atribuir', [EquipaEstudioController::class, 'atribuir'])->name('atribuir');
             Route::post('/remover', [EquipaEstudioController::class, 'remover'])->name('remover');
