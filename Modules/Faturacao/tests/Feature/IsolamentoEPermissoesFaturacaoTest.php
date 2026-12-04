@@ -263,7 +263,6 @@ class IsolamentoEPermissoesFaturacaoTest extends TestCase
             ->assertForbidden();
     }
 
-
     public function test_provisionamento_e_aditivo_e_idempotente(): void
     {
         $registrar = app(PermissionRegistrar::class);
@@ -290,7 +289,6 @@ class IsolamentoEPermissoesFaturacaoTest extends TestCase
         $registrar->setPermissionsTeamId(null);
         $registrar->forgetCachedPermissions();
     }
-
 
     public function test_papel_criado_depois_do_provisionamento_recebe_apenas_acesso_base(): void
     {
