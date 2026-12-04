@@ -345,11 +345,44 @@ class CabecalhosDeSegurancaTest extends TestCase
     {
         Route::middleware('web')
             ->get('/_teste/atelier', fn () => response('ok'))
-            ->name('atelier.painel');
+            ->name('outro.painel');
 
         $this->get('/_teste/atelier')
             ->assertOk()
             ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeaderMissing('Content-Security-Policy')
+            ->assertHeaderMissing('Content-Security-Policy-Report-Only');
+    }
+
+    public function test_rotas_atelier_e_armazem_recebem_csp_report_only(): void
+    {
+        config(['core.seguranca.csp_modo' => 'enforce']);
+
+        Route::middleware('web')
+            ->get('/_teste/atelier-csp', fn () => response('ok'))
+            ->name('atelier.painel');
+        Route::middleware('web')
+            ->get('/_teste/armazem-csp', fn () => response('ok'))
+            ->name('armazem.painel');
+
+        foreach (['atelier', 'armazem'] as $modulo) {
+            $this->get("/_teste/{$modulo}-csp")
+                ->assertOk()
+                ->assertHeader('Content-Security-Policy-Report-Only')
+                ->assertHeaderMissing('Content-Security-Policy');
+        }
+    }
+
+    public function test_modo_off_continua_a_desligar_csp_nos_modulos_migrados(): void
+    {
+        config(['core.seguranca.csp_modo' => 'off']);
+
+        Route::middleware('web')
+            ->get('/_teste/armazem-csp-off', fn () => response('ok'))
+            ->name('armazem.painel-off');
+
+        $this->get('/_teste/armazem-csp-off')
+            ->assertOk()
             ->assertHeaderMissing('Content-Security-Policy')
             ->assertHeaderMissing('Content-Security-Policy-Report-Only');
     }
@@ -565,17 +598,18 @@ class CabecalhosDeSegurancaTest extends TestCase
         $this->assertStringNotContainsString('cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js', $html);
     }
 
-    public function test_csp_nao_e_aplicada_antecipadamente_as_rotas_estudiomusica(): void
+    public function test_rotas_estudiomusica_recebem_csp_report_only(): void
     {
+        config(['core.seguranca.csp_modo' => 'enforce']);
+
         Route::middleware('web')
             ->get('/_teste/estudiomusica-csp', fn () => response('ok'))
             ->name('estudiomusica.painel');
 
         $this->get('/_teste/estudiomusica-csp')
             ->assertOk()
-            ->assertHeader('X-Content-Type-Options', 'nosniff')
-            ->assertHeaderMissing('Content-Security-Policy')
-            ->assertHeaderMissing('Content-Security-Policy-Report-Only');
+            ->assertHeader('Content-Security-Policy-Report-Only')
+            ->assertHeaderMissing('Content-Security-Policy');
     }
 
     public function test_views_subscricoes_nao_usam_codigo_inline_nem_diretivas_alpine(): void
@@ -638,16 +672,17 @@ class CabecalhosDeSegurancaTest extends TestCase
         $this->assertStringNotContainsString('cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js', $html);
     }
 
-    public function test_csp_nao_e_aplicada_antecipadamente_as_rotas_subscricoes(): void
+    public function test_rotas_subscricoes_recebem_csp_report_only(): void
     {
+        config(['core.seguranca.csp_modo' => 'enforce']);
+
         Route::middleware('web')
             ->get('/_teste/subscricoes-csp', fn () => response('ok'))
             ->name('subscricoes.painel');
 
         $this->get('/_teste/subscricoes-csp')
             ->assertOk()
-            ->assertHeader('X-Content-Type-Options', 'nosniff')
-            ->assertHeaderMissing('Content-Security-Policy')
-            ->assertHeaderMissing('Content-Security-Policy-Report-Only');
+            ->assertHeader('Content-Security-Policy-Report-Only')
+            ->assertHeaderMissing('Content-Security-Policy');
     }
 }
