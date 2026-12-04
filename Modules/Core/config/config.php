@@ -98,10 +98,10 @@ return [
     |--------------------------------------------------------------------------
     |
     | cabecalhos — cabeçalhos de segurança básicos em todas as respostas web.
-    | csp_modo — off, report-only ou enforce. A CSP é aplicada apenas às rotas
-    | do Core. O padrão passa a enforce após a migração das páginas Core para
-    | recursos externos. Monitorizar os relatórios CSP e corrigir bloqueios.
-    | Os restantes módulos ficam fora desta fase.
+    | csp_modo — off, report-only ou enforce. A CSP cobre as rotas do Core e
+    | a página pública inicio; a Faturação fica em Report-Only até validação
+    | dos relatórios e fluxos no browser. Os restantes módulos estão fora do
+    | âmbito até migração e validação próprias. Monitorizar os relatórios CSP.
     |
     */
     'seguranca' => [
