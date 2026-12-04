@@ -13,7 +13,7 @@ declarada **na rota**; autorização feita dentro do controlador não aparece. C
 | atelier | 32 | 0 | 0 | 0 | 32 |
 | core | 0 | 2 | 0 | 19 | 21 |
 | estudiomusica | 36 | 0 | 0 | 0 | 36 |
-| faturacao | 55 | 0 | 0 | 0 | 55 |
+| faturacao | 54 | 0 | 0 | 0 | 54 |
 | subscricoes | 0 | 0 | 0 | 4 | 4 |
 
 ## Rotas
@@ -162,6 +162,8 @@ declarada **na rota**; autorização feita dentro do controlador não aparece. C
 | faturacao | DELETE | `faturacao/notas/{nota}` | `faturacao.notas.eliminar` | permissao | `permission:faturacao.acesso` |
 | faturacao | GET | `faturacao/notas/{nota}` | `faturacao.notas.mostrar` | permissao | `permission:faturacao.acesso` |
 | faturacao | POST | `faturacao/notas/{nota}/emitir` | `faturacao.notas.emitir` | permissao | `permission:faturacao.acesso permission:faturacao.fiscal.gerir` |
+| faturacao | GET | `faturacao/notas/{nota}/evidencias-adquirente/{evidencia}/ficheiro` | `faturacao.notas.evidencias-adquirente.ficheiro` | permissao | `permission:faturacao.acesso permission:faturacao.fiscal.gerir` |
+| faturacao | POST | `faturacao/notas/{nota}/evidencias-adquirente` | `faturacao.notas.evidencias-adquirente.store` | permissao | `permission:faturacao.acesso permission:faturacao.fiscal.gerir` |
 | faturacao | GET | `faturacao/orcamentos` | `faturacao.orcamentos.index` | permissao | `permission:faturacao.acesso` |
 | faturacao | POST | `faturacao/orcamentos` | `faturacao.orcamentos.guardar` | permissao | `permission:faturacao.acesso` |
 | faturacao | GET | `faturacao/orcamentos/criar` | `faturacao.orcamentos.criar` | permissao | `permission:faturacao.acesso` |
