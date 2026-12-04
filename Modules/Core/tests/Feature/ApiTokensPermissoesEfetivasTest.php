@@ -9,6 +9,7 @@ use Modules\Core\Models\User;
 use Modules\Core\Services\DoisFatoresService;
 use Modules\Core\Support\PapeisCore;
 use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
@@ -86,7 +87,12 @@ class ApiTokensPermissoesEfetivasTest extends TestCase
         PapeisCore::provisionar((int) $user->empresa_id);
         $registrar = app(PermissionRegistrar::class);
         $registrar->setPermissionsTeamId($user->empresa_id);
-        $user->assignRole('Operador');
+        $papel = Role::firstOrCreate([
+            'name' => 'Utilizador',
+            'guard_name' => 'web',
+            'empresa_id' => $user->empresa_id,
+        ]);
+        $user->assignRole($papel);
         $user->unsetRelation('roles')->unsetRelation('permissions');
 
         $this->assertFalse($user->fresh()->can(PapeisCore::UTILIZADORES_VER));
