@@ -249,7 +249,8 @@ class IsolamentoFotosEmpresaTest extends TestCase
 
     private function utilizadorAdministrador(): User
     {
-        $empresaId = app(PermissionRegistrar::class)->getPermissionsTeamId();
+        $empresaId = app(TenantManager::class)->id();
+        app(PermissionRegistrar::class)->setPermissionsTeamId($empresaId);
         $this->assertNotNull($empresaId);
 
         PapeisAtelier::provisionar((int) $empresaId);

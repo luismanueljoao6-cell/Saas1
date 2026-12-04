@@ -13,6 +13,7 @@ use Modules\Atelier\Jobs\DispararCampanhaJob;
 use Modules\Atelier\Models\Campanha;
 use Modules\Atelier\Models\CampanhaEnvio;
 use Modules\Atelier\Models\CampanhaReenvio;
+use Modules\Atelier\Support\PapeisAtelier;
 use Modules\Atelier\Models\ClienteCrm;
 use Modules\Atelier\Services\CrmService;
 use Modules\Atelier\Services\Notificacoes\NotificadorClienteService;
@@ -24,7 +25,6 @@ use Modules\Core\Services\TenantManager;
 use Modules\Faturacao\Models\Cliente;
 use ReflectionProperty;
 use RuntimeException;
-use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
@@ -59,7 +59,7 @@ class ReenvioCampanhaConcorrenciaTest extends TestCase
             'password' => bcrypt('segredo-123'),
         ]);
         app(PermissionRegistrar::class)->setPermissionsTeamId($this->empresa->id);
-        Role::create(['name' => 'Administrador', 'guard_name' => 'web', 'empresa_id' => $this->empresa->id]);
+        PapeisAtelier::provisionar($this->empresa->id);
         $this->admin->assignRole('Administrador');
 
         $cliente = Cliente::create([
