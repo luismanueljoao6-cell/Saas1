@@ -39,8 +39,20 @@ final class SnapshotFiscalDocumento
         $faturaSnapshot = $fatura?->snapshot_fiscal;
         $faturacao = ConfiguracaoFiscalEmpresa::obter((int) $empresa->id);
 
+        $identificadoresAdquirente = [
+            'algoritmo' => IdentificadorHistoricoSafT::VERSAO,
+            'customer_id' => IdentificadorHistoricoSafT::customerId((int) $empresa->id, [
+                'cliente_id' => (int) $cliente->id,
+                'nome' => $cliente->nome,
+                'nif' => $cliente->nif,
+                'pais' => $cliente->pais,
+                'morada' => $cliente->morada,
+            ]),
+        ];
+
         return [
             'versao' => 1,
+            'identificadores_saft' => $identificadoresAdquirente,
             'capturado_em' => now()->toIso8601String(),
             'emitente' => [
                 'empresa_id' => (int) $empresa->id,
@@ -111,16 +123,23 @@ final class SnapshotFiscalDocumento
             $codigo = strtoupper(trim((string) $linha->motivo_isencao));
             $motivo = $codigo !== '' ? ($catalogo[$codigo] ?? null) : null;
 
+            $produtoSnapshot = [
+                'id' => $produto?->id,
+                'codigo' => $produto?->codigo,
+                'descricao' => $produto?->nome ?? (string) $linha->descricao,
+                'unidade' => $produto?->unidade,
+            ];
+
+            $produtoSnapshot['identificadores_saft'] = [
+                'algoritmo' => IdentificadorHistoricoSafT::VERSAO,
+                'product_code' => IdentificadorHistoricoSafT::productCode((int) $documento->empresa_id, $produtoSnapshot),
+            ];
+
             return [
                 'linha_id' => $linhaOriginal?->id,
                 'fatura_linha_id' => $linha->fatura_linha_id ?? null,
                 'tipo_ajuste' => $linha->tipo_ajuste ?? null,
-                'produto' => [
-                    'id' => $produto?->id,
-                    'codigo' => $produto?->codigo,
-                    'descricao' => $produto?->nome ?? (string) $linha->descricao,
-                    'unidade' => $produto?->unidade,
-                ],
+                'produto' => $produtoSnapshot,
                 'descricao' => (string) $linha->descricao,
                 'quantidade' => (string) $linha->quantidade,
                 'preco_unitario' => (string) $linha->preco_unitario,
@@ -150,6 +169,16 @@ final class SnapshotFiscalDocumento
 
         return [
             'versao' => 3,
+            'identificadores_saft' => [
+                'algoritmo' => IdentificadorHistoricoSafT::VERSAO,
+                'customer_id' => IdentificadorHistoricoSafT::customerId((int) $empresa->id, [
+                    'cliente_id' => (int) $cliente->id,
+                    'nome' => $cliente->nome,
+                    'nif' => $cliente->nif,
+                    'pais' => $cliente->pais,
+                    'morada' => $cliente->morada,
+                ]),
+            ],
             'tipo_correcao' => $documento instanceof NotaCreditoDebito ? $documento->tipo_correcao : null,
             'capturado_em' => now()->toIso8601String(),
             'emitente' => [
