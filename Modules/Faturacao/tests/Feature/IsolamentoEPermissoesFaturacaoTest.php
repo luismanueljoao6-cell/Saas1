@@ -291,4 +291,23 @@ class IsolamentoEPermissoesFaturacaoTest extends TestCase
         $registrar->forgetCachedPermissions();
     }
 
+
+    public function test_papel_criado_depois_do_provisionamento_recebe_apenas_acesso_base(): void
+    {
+        $registrar = app(PermissionRegistrar::class);
+        $registrar->setPermissionsTeamId($this->empresaA->id);
+
+        $secretaria = Role::create([
+            'name' => 'Secretária',
+            'guard_name' => 'web',
+            'empresa_id' => $this->empresaA->id,
+        ]);
+
+        $this->assertTrue($secretaria->fresh()->hasPermissionTo(PapeisFaturacao::ACESSO));
+        $this->assertFalse($secretaria->fresh()->hasPermissionTo(PapeisFaturacao::FISCAL_GERIR));
+
+        $registrar->setPermissionsTeamId(null);
+        $registrar->forgetCachedPermissions();
+    }
+
 }
