@@ -98,10 +98,12 @@ class EmpresaController extends Controller
         sort($motivosAntes);
         sort($motivosDepois);
 
-        $regimeAntes = $anterior['regime_iva'] ?? null;
-        $regimeDepois = $novo['regime_iva'] ?? null;
-        $taxaAntes = $taxa($anterior['taxa_iva_padrao'] ?? null);
-        $taxaDepois = $taxa($novo['taxa_iva_padrao'] ?? null);
+        // Comparar os valores efectivos por omissão evita auditar como alteração
+        // a primeira gravação explícita do regime/taxa que já eram aplicados.
+        $regimeAntes = $anterior['regime_iva'] ?? 'geral';
+        $regimeDepois = $novo['regime_iva'] ?? 'geral';
+        $taxaAntes = $taxa($anterior['taxa_iva_padrao'] ?? config('faturacao.taxa_iva_geral'));
+        $taxaDepois = $taxa($novo['taxa_iva_padrao'] ?? config('faturacao.taxa_iva_geral'));
 
         if ($regimeAntes === $regimeDepois
             && $taxaAntes === $taxaDepois
