@@ -8,11 +8,13 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Queue;
 use Modules\Core\Jobs\ProcessNotificationJob;
 use Modules\Core\Models\Empresa;
+use Modules\Core\Models\NotificationAttempt;
 use Modules\Core\Models\NotificationOutbox;
 use Modules\Core\Notifications\Contracts\NotificationChannel;
 use Modules\Core\Notifications\DTO\NotificationSendResult;
 use Modules\Core\Notifications\NotificationChannelRegistry;
 use Modules\Core\Notifications\NotificationDispatcher;
+use Modules\Core\Notifications\NotificationProcessor;
 use Modules\Core\Services\TenantManager;
 use Tests\TestCase;
 
@@ -82,6 +84,41 @@ class OutboxRecuperacaoAgendadaTest extends TestCase
 
         Queue::assertNothingPushed(); // a linha foi marcada na passagem anterior
         $this->assertNotNull($recente->fresh());
+    }
+
+    public function test_recuperacao_de_lease_usa_contexto_da_empresa_e_repoe_contexto_anterior(): void
+    {
+        $notificacao = $this->novaNotificacao('lease-contexto');
+        $tenant = app(TenantManager::class);
+
+        $tenant->comEmpresa((int) $this->empresa->id, function () use ($notificacao): void {
+            $notificacao->forceFill([
+                'status' => NotificationOutbox::STATUS_PROCESSING,
+                'locked_at' => now()->subSeconds(NotificationProcessor::LEASE_SEGUNDOS + 10),
+                'lock_token' => 'lease-expirado',
+            ])->save();
+
+            NotificationAttempt::create([
+                'empresa_id' => $this->empresa->id,
+                'notification_outbox_id' => $notificacao->id,
+                'attempt_number' => 1,
+                'status' => 'processing',
+                'started_at' => now()->subMinutes(10),
+            ]);
+        });
+
+        $tenant->set((int) $this->empresa->id);
+        Queue::fake();
+
+        Artisan::call('notifications:recover');
+
+        $this->assertSame((int) $this->empresa->id, $tenant->id());
+        $this->assertFalse($tenant->emBypass());
+        $this->assertSame(NotificationOutbox::STATUS_UNKNOWN_RESULT, $notificacao->fresh()->status);
+        $this->assertSame('abandoned', NotificationAttempt::withoutGlobalScopes()
+            ->where('notification_outbox_id', $notificacao->id)
+            ->value('status'));
+        Queue::assertNothingPushed();
     }
 
     private function novaNotificacao(string $chave): NotificationOutbox

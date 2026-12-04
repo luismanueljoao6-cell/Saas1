@@ -192,6 +192,24 @@ class OutboxResultadoDesconhecidoTest extends TestCase
         $this->assertSame(NotificationOutbox::STATUS_UNKNOWN_RESULT, $notificacao->fresh()->status);
     }
 
+    public function test_resolucao_usa_empresa_proprietaria_e_repoe_contexto_anterior(): void
+    {
+        $notificacao = $this->desconhecida('res-contexto');
+        $tenant = app(TenantManager::class);
+        $tenant->set((int) $this->outraEmpresa->id);
+        Queue::fake();
+
+        $codigo = $this->resolver($notificacao, [
+            '--como' => 'accepted',
+            '--motivo' => 'Confirmação validada no fornecedor',
+        ]);
+
+        $this->assertSame(0, $codigo);
+        $this->assertSame((int) $this->outraEmpresa->id, $tenant->id());
+        $this->assertFalse($tenant->emBypass());
+        $this->assertSame(NotificationOutbox::STATUS_ACCEPTED, $notificacao->fresh()->status);
+    }
+
     public function test_so_se_resolve_o_estado_resultado_desconhecido(): void
     {
         $notificacao = $this->nova('res-estado-errado');

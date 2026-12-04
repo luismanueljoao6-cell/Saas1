@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\NewAccessToken;
 use Modules\Core\Models\User;
+use Spatie\Permission\PermissionRegistrar;
 
 /**
  * Emissão de tokens de API (Sanctum) para o PRÓPRIO utilizador.
@@ -48,13 +49,7 @@ class ApiTokenService
             ]);
         }
 
-        $permissoes = $utilizador->getAllPermissions()
-            ->pluck('name')
-            ->filter(fn ($permissao) => is_string($permissao) && $permissao !== '')
-            ->unique()
-            ->sort()
-            ->values()
-            ->all();
+        $permissoes = $this->permissoesEfetivas($utilizador);
 
         $dias = max(1, min(365, (int) config('core.api_tokens.expiration_days', 30)));
         $expiraEm = now()->addDays($dias);
@@ -64,5 +59,27 @@ class ApiTokenService
             'permissoes' => $permissoes,
             'expira_em' => $expiraEm,
         ];
+    }
+
+    /**
+     * Permissões do catálogo que o resolver central (Gate) concede atualmente.
+     * getAllPermissions() não representa a decisão efetiva: inclui permissões
+     * diretas rejeitadas pelo Core e não inclui concessões individuais válidas.
+     *
+     * O middleware api.permissao volta a exigir can() em cada pedido; assim,
+     * uma ability gravada no token nunca substitui a autorização atual.
+     *
+     * @return list<string>
+     */
+    private function permissoesEfetivas(User $utilizador): array
+    {
+        return app(PermissionRegistrar::class)
+            ->getPermissions(['guard_name' => 'web'])
+            ->pluck('name')
+            ->filter(fn ($nome) => is_string($nome) && $nome !== '' && $utilizador->can($nome))
+            ->unique()
+            ->sort()
+            ->values()
+            ->all();
     }
 }
