@@ -59,9 +59,9 @@ final class PapeisCore
 
     public const PERMISSOES_POR_PAPEL = [
         'Gestor' => self::PERMISSOES_GESTOR,
-        // O Operador não recebe acesso à lista por defeito, mas o Gestor pode
-        // delegar consulta quando existir uma necessidade operacional justificada.
-        'Operador' => [self::UTILIZADORES_VER],
+        // O Operador não recebe acesso à listagem geral de utilizadores.
+        // Uma vista mínima de equipa exige capacidade própria e âmbito definidos.
+        'Operador' => self::PERMISSOES_OPERADOR,
         'Utilizador' => [self::UTILIZADORES_VER],
     ];
 
