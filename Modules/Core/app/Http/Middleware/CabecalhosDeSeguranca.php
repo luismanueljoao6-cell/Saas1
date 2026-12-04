@@ -9,9 +9,9 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Cabeçalhos de segurança em todas as respostas do grupo 'web'.
  *
- * A política CSP é aplicada exclusivamente às rotas do Core. As páginas Core
- * usam JavaScript externo sem Alpine clássico, handlers inline ou eval.
- * Os restantes módulos continuam fora do âmbito CSP desta fase.
+ * A política CSP cobre as rotas do Core, a página pública inicial e, em
+ * Report-Only, as rotas da Faturação. Os restantes módulos continuam fora
+ * do âmbito CSP até à respetiva migração e validação no browser.
  */
 class CabecalhosDeSeguranca
 {
