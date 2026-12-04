@@ -136,5 +136,4 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->empresa_id !== null
             && ! $this->empresa()->exists();
     }
-
 }
