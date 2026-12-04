@@ -47,6 +47,14 @@ class CabecalhosDeSegurancaTest extends TestCase
         $this->assertFalse($resposta->headers->has('Content-Security-Policy-Report-Only'));
     }
 
+    public function test_pagina_publica_inicial_recebe_csp_enforce(): void
+    {
+        $this->get('/')
+            ->assertOk()
+            ->assertHeader('Content-Security-Policy')
+            ->assertHeaderMissing('Content-Security-Policy-Report-Only');
+    }
+
     public function test_endpoint_de_relatorios_csp_aceita_e_regista_violacoes_sem_expor_payload_completo(): void
     {
         Log::shouldReceive('notice')
