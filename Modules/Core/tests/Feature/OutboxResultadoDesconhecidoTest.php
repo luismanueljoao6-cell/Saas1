@@ -181,6 +181,7 @@ class OutboxResultadoDesconhecidoTest extends TestCase
     }
 
     public function test_resolver_recusa_pedidos_incompletos_ou_de_outra_empresa(): void
+    {
         $notificacao = $this->desconhecida('res-recusas');
 
         $semMotivo = $this->resolver($notificacao, ['--como' => 'accepted']);
