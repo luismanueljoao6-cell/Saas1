@@ -6,6 +6,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Modules\Core\Contracts\TenantContextInterface;
 use Modules\Core\Models\Activity;
+use Modules\Core\Models\User;
 use Modules\Core\Models\Scopes\ActivityTenantScope;
 
 /**
@@ -70,7 +71,7 @@ class AuditActivityQuery
     {
         $utilizador = auth()->user();
 
-        if ($utilizador === null || ! $utilizador->is_super_admin || $utilizador->empresa_id !== null) {
+        if (! $utilizador instanceof User || ! $utilizador->ehSuperAdminDaPlataforma()) {
             throw new AuthorizationException('A consulta do histórico da plataforma exige superadministrador.');
         }
     }
