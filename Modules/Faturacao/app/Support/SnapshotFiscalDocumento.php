@@ -171,6 +171,7 @@ final class SnapshotFiscalDocumento
             }
 
             $identificadorProdutoOrigem = $produtoSnapshot['identificadores_saft'] ?? [];
+            $produtoSnapshotId = $produtoSnapshot['id'] ?? null;
             $productCode = null;
             if (($identificadorProdutoOrigem['algoritmo'] ?? null) === IdentificadorHistoricoSafT::VERSAO
                 && preg_match('/^P[a-f0-9]{59}$/', (string) ($identificadorProdutoOrigem['product_code'] ?? ''))) {
