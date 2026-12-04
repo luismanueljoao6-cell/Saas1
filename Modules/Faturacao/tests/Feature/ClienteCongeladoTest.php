@@ -60,12 +60,15 @@ class ClienteCongeladoTest extends TestCase
         $this->assertSame('Cliente Original', $fatura->cliente_nome);
         $this->assertSame('987654321', $fatura->cliente_nif);
         $this->assertSame('AO', $fatura->cliente_pais);
+        $this->assertSame(30, strlen($fatura->snapshot_fiscal['identificadores_saft']['customer_id']));
+        $this->assertSame('sha256-v1', $fatura->snapshot_fiscal['identificadores_saft']['algoritmo']);
     }
 
     public function test_editar_o_cliente_depois_nao_altera_o_que_foi_assinado(): void
     {
         [, $cliente, $fatura] = $this->emitir('330000002', '987654321');
         $original = Jws::payload($fatura->hash);
+        $customerIdHistorico = $fatura->snapshot_fiscal['identificadores_saft']['customer_id'];
 
         Cliente::withoutGlobalScopes()->whereKey($cliente->id)->update(['nome' => 'Nome Alterado Lda', 'nif' => '111111111']);
         $fatura = Fatura::withoutGlobalScopes()->findOrFail($fatura->id);
@@ -76,6 +79,7 @@ class ClienteCongeladoTest extends TestCase
         $assinado = json_decode((string) $original, true);
         $this->assertSame('Cliente Original', $assinado['companyName']);
         $this->assertSame('987654321', $assinado['customerTaxID']);
+        $this->assertSame($customerIdHistorico, $fatura->snapshot_fiscal['identificadores_saft']['customer_id']);
     }
 
     public function test_recibo_tambem_congela_o_cliente(): void
@@ -86,6 +90,7 @@ class ClienteCongeladoTest extends TestCase
 
         $this->assertSame('Cliente Original', $recibo->cliente_nome);
         $this->assertSame('AO', $recibo->cliente_pais);
+        $this->assertSame(30, strlen($recibo->snapshot_fiscal['identificadores_saft']['customer_id']));
     }
 
     public function test_url_do_qr_vem_do_documento_assinado(): void
