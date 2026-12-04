@@ -96,6 +96,16 @@ final class PapeisFaturacao
 
             if ($acesso !== null) {
                 $papel->givePermissionTo($acesso);
+            } else {
+                // Testes, comandos e integrações podem criar papéis diretamente.
+                // Se a empresa já aderiu à Faturação, garantir o catálogo antes
+                // de concluir a criação do papel; nunca ativar permissões num
+                // tenant que não tenha o serviço ativo.
+                $empresa = Empresa::query()->find((int) $papel->empresa_id);
+
+                if ($empresa?->temServico(Servico::Faturacao)) {
+                    self::provisionar((int) $papel->empresa_id);
+                }
             }
         } finally {
             $registrar->setPermissionsTeamId($equipaAnterior);
