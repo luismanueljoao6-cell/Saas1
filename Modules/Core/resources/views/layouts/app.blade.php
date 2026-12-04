@@ -14,9 +14,9 @@
         $acaoAtual = request()->route()?->getActionName() ?? '';
         $rotaCore = request()->routeIs('core.*', 'password.*', 'verification.*')
             || str_starts_with($acaoAtual, 'Modules\\Core\\Http\\Controllers\\');
-        $rotaSemAlpine = $rotaCore || request()->routeIs('armazem.*', 'atelier.*', 'estudiomusica.*', 'subscricoes.*');
+        $rotaSemAlpine = $rotaCore || request()->routeIs('faturacao.*', 'armazem.*', 'atelier.*', 'estudiomusica.*', 'subscricoes.*');
     @endphp
-    {{-- Core, Armazém, Atelier, Estúdio de Música e Subscrições já usam interações externas; os restantes módulos continuam em migração. --}}
+    {{-- Core, Faturação, Armazém, Atelier, Estúdio de Música e Subscrições já usam interações externas. --}}
     @if (! $rotaSemAlpine)
         <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js" defer></script>
     @endif
