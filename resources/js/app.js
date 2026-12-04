@@ -591,3 +591,74 @@ function inicializarLinhasTransferenciaArmazem() {
 }
 
 inicializarLinhasTransferenciaArmazem();
+
+
+function inicializarColecoesAtelier() {
+    document.querySelectorAll('[data-atelier-colecao]').forEach((raiz) => {
+        const lista = raiz.querySelector('[data-atelier-lista]');
+        const modelo = raiz.querySelector('template[data-atelier-template]');
+        const adicionar = raiz.querySelector('[data-atelier-adicionar]');
+        if (!lista || !modelo || !adicionar) return;
+
+        const indices = [...lista.querySelectorAll('[name]')].map((campo) => {
+            const correspondencia = campo.name.match(/\[(\d+)\]/);
+            return correspondencia ? Number(correspondencia[1]) : -1;
+        });
+        let indice = Math.max(-1, ...indices) + 1;
+
+        adicionar.addEventListener('click', () => {
+            const fragmento = modelo.content.cloneNode(true);
+            fragmento.querySelectorAll('[name]').forEach((campo) => {
+                campo.name = campo.name.replaceAll('__INDICE__', String(indice));
+            });
+            lista.appendChild(fragmento);
+            indice++;
+        });
+
+        lista.addEventListener('click', (evento) => {
+            if (!(evento.target instanceof Element)) return;
+            const remover = evento.target.closest('[data-atelier-remover]');
+            if (remover) remover.closest('[data-atelier-linha]')?.remove();
+        });
+    });
+}
+
+function inicializarFiltroPortfolioAtelier() {
+    document.querySelectorAll('[data-atelier-portfolio]').forEach((raiz) => {
+        raiz.addEventListener('click', (evento) => {
+            if (!(evento.target instanceof Element)) return;
+            const botao = evento.target.closest('[data-atelier-filtro]');
+            if (!botao || !raiz.contains(botao)) return;
+
+            const categoria = botao.dataset.atelierFiltro;
+            raiz.querySelectorAll('[data-atelier-filtro]').forEach((item) => {
+                const ativo = item === botao;
+                item.setAttribute('aria-pressed', String(ativo));
+                item.classList.toggle('bg-slate-800', ativo);
+                item.classList.toggle('text-white', ativo);
+                item.classList.toggle('border', !ativo);
+                item.classList.toggle('border-slate-300', !ativo);
+                item.classList.toggle('bg-white', !ativo);
+                item.classList.toggle('text-slate-600', !ativo);
+            });
+            raiz.querySelectorAll('[data-atelier-item]').forEach((item) => {
+                item.classList.toggle('hidden', categoria !== 'todas' && item.dataset.atelierItem !== categoria);
+            });
+        });
+    });
+}
+
+document.addEventListener('change', (evento) => {
+    if (!(evento.target instanceof Element)) return;
+    const campo = evento.target.closest('[data-submeter-ao-alterar]');
+    if (campo instanceof HTMLSelectElement) campo.form?.requestSubmit();
+});
+
+document.addEventListener('click', (evento) => {
+    if (!(evento.target instanceof Element)) return;
+    const campo = evento.target.closest('[data-selecionar-ao-clicar]');
+    if (campo instanceof HTMLInputElement) campo.select();
+});
+
+inicializarColecoesAtelier();
+inicializarFiltroPortfolioAtelier();
