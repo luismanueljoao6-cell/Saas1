@@ -7,7 +7,6 @@
     "GET api/core/tokens": "nenhuma",
     "GET conta/seguranca": "nenhuma",
     "GET conta/seguranca/tokens": "nenhuma",
-    "GET faturacao": "papel-negativo",
     "GET painel": "nenhuma",
     "GET planos": "nenhuma",
     "GET subscricao/expirada": "nenhuma",
