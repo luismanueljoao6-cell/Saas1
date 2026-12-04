@@ -135,7 +135,7 @@ class UtilizadoresEPapeisTest extends TestCase
             'name' => PapeisCore::UTILIZADORES_VER,
             'guard_name' => 'web',
         ]);
-        $operador->getRole('Operador')->givePermissionTo($permissao);
+        Role::query()->where('empresa_id', $empresa->id)->where('name', 'Operador')->firstOrFail()->givePermissionTo($permissao);
 
         $this->actingAs($operador)
             ->get(route('core.utilizadores.index'))
