@@ -2,6 +2,7 @@
 
 namespace Modules\Core\Services;
 
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -65,17 +66,16 @@ class RegistoEmpresaService
 
                 Log::info('Nova empresa registada', [
                     'empresa_id' => $empresa->id,
-                    'nif' => $empresa->nif,
                     'utilizador_id' => $utilizador->id,
                 ]);
 
                 return [$utilizador, $empresa];
             });
         } catch (Throwable $e) {
+            // Não registar NIF, e-mail nem mensagens que possam conter SQL com valores ligados.
             Log::error('Falha ao registar nova empresa', [
-                'nif' => $dadosEmpresa['nif'] ?? null,
-                'email_admin' => $dadosAdmin['email'] ?? null,
-                'erro' => $e->getMessage(),
+                'excecao' => $e::class,
+                'codigo' => $e instanceof QueryException ? 'SQLSTATE '.$e->getCode() : null,
             ]);
 
             throw $e;
