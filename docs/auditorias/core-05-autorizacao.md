@@ -11,13 +11,12 @@ Estado: **em curso** (passos 1 a 5 concluídos; migração do Atelier e do Estú
 - O middleware `papel:` (`ExigirPapel`) decide pelo **nome** de um papel (`hasAnyRole`); `papel.nao:`
   exclui por nome. Ambos correm depois de `tenant`, que define a empresa em que o Spatie avalia.
 - A Faturação protege as rotas por nome de papel (`papel:Administrador`, `papel.nao:Costureira,Engenheiro`).
-  O Armazém usa permissões granulares (`permission:armazem.*`).
+  O Armazém usa permissões granulares (`permission:armazem.*`); Atelier e Estúdio usam catálogos próprios (`atelier.*` e `estudiomusica.*`) provisionados por empresa.
 - No Core, a rota de serviços usa `papel:Administrador` e o menu mostra "Serviços" e "Utilizadores" com
   `hasRole('Administrador')`.
 - `AuthorizationInterface` (CORE-01) é um adaptador fino do `Gate` (`allows`, `authorize`).
 
-Os restantes módulos (Atelier, Estúdio, Subscrições) não foram lidos à mão: vê-se na matriz o que
-cada rota declara, sem assumir.
+O Atelier foi auditado nesta fase: as rotas administrativas, os controladores, os FormRequests e o menu passaram a usar permissões explícitas. O Estúdio já tinha sido migrado; Subscrições mantém o seu próprio escopo e não foi alterado nesta PR.
 
 ## Passo 1 — matriz e baseline (concluído)
 
