@@ -246,6 +246,64 @@ class CabecalhosDeSegurancaTest extends TestCase
         $this->assertStringContainsString('function inicializarLinhasTransferenciaArmazem()', $javascript);
     }
 
+    public function test_views_atelier_nao_usam_codigo_inline_nem_diretivas_alpine(): void
+    {
+        $diretorio = base_path('Modules/Atelier/resources/views');
+
+        foreach (File::allFiles($diretorio) as $ficheiro) {
+            $conteudo = File::get($ficheiro->getPathname());
+            $origem = $ficheiro->getRelativePathname();
+
+            $this->assertSame(
+                0,
+                preg_match('/<script\\b(?![^>]*\\bsrc\\s*=)[^>]*>/i', $conteudo),
+                "Script inline em Atelier/{$origem}."
+            );
+            $this->assertSame(
+                0,
+                preg_match('/\\sstyle\\s*=/i', $conteudo),
+                "Style inline em Atelier/{$origem}."
+            );
+            $this->assertSame(
+                0,
+                preg_match('/\\son[a-z]+\\s*=/i', $conteudo),
+                "Handler inline em Atelier/{$origem}."
+            );
+            $this->assertSame(
+                0,
+                preg_match('/\\s(?:x-[a-z-]+|@[a-z]+|:[a-z-]+)\\s*=/i', $conteudo),
+                "Directiva Alpine em Atelier/{$origem}."
+            );
+            $this->assertSame(
+                0,
+                preg_match('~(?:href|src)\\s*=\\s*(?:"|\\x27)\\s*javascript:~i', $conteudo),
+                "URL javascript: em Atelier/{$origem}."
+            );
+        }
+
+        $landing = File::get(base_path('Modules/Atelier/resources/views/landing/mostrar.blade.php'));
+        $pedido = File::get(base_path('Modules/Atelier/resources/views/pedidos/criar.blade.php'));
+        $perfil = File::get(base_path('Modules/Atelier/resources/views/perfil/editar.blade.php'));
+        $javascript = File::get(base_path('resources/js/app.js'));
+
+        $this->assertStringNotContainsString('alpinejs@', $landing);
+        $this->assertStringContainsString('data-atelier-template', $pedido);
+        $this->assertStringContainsString('data-atelier-template', $perfil);
+        $this->assertStringContainsString('inicializarColecoesAtelier();', $javascript);
+        $this->assertStringContainsString('inicializarFiltroPortfolioAtelier();', $javascript);
+    }
+
+    public function test_layout_partilhado_nao_carrega_alpine_nas_rotas_do_atelier(): void
+    {
+        Route::middleware('web')
+            ->get('/_teste/atelier-sem-alpine', fn () => response()->view('core::layouts.app'))
+            ->name('atelier.teste');
+
+        $html = $this->get('/_teste/atelier-sem-alpine')->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js', $html);
+    }
+
     public function test_layout_partilhado_nao_carrega_alpine_nas_rotas_do_armazem(): void
     {
         Route::middleware('web')
