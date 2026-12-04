@@ -9,9 +9,7 @@ use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Modules\Core\Notifications\NotificationChannelRegistry;
-use Modules\Core\Services\MenuRegistry;
 use Modules\Core\Services\TenantProvisionerRegistry;
-use Modules\Core\Support\Acesso;
 use Modules\EstudioMusica\Console\Commands\EnviarCampanhaGenericaCommand;
 use Modules\EstudioMusica\Console\Commands\ExportarDadosArtistaCommand;
 use Modules\EstudioMusica\Console\Commands\LimparDadosArtistaCommand;
@@ -77,7 +75,6 @@ class EstudioMusicaServiceProvider extends ServiceProvider
 
         $this->app->register(RouteServiceProvider::class);
 
-        $this->registerMenuItems();
         $this->registarLimitadores();
         $this->registarProvisionador();
         $this->registarCanaisOutbox();
@@ -124,28 +121,6 @@ class EstudioMusicaServiceProvider extends ServiceProvider
         $registry->registerLazy('estudio.whatsapp', fn () => $this->app->make(EstudioWhatsAppOutboxChannel::class));
         $registry->registerLazy('estudio.sms', fn () => $this->app->make(EstudioSmsOutboxChannel::class));
         $registry->registerLazy('estudio.email', fn () => $this->app->make(EstudioEmailOutboxChannel::class));
-    }
-
-    protected function registerMenuItems(): void
-    {
-        $menu = $this->app->make(MenuRegistry::class);
-
-        // Só mostra as entradas a quem as rotas deixam abrir (qualquer permissão do Estúdio).
-        $equipaEstudio = fn () => Acesso::podeAlguma(auth()->user(), PapeisEstudio::PERMISSOES);
-        $administrador = fn () => auth()->user()?->hasRole('Administrador') ?? false;
-
-        $menu->adicionar('estudiomusica.projetos.index', 'Projetos Musicais', 60, null, $equipaEstudio);
-        $menu->adicionar('estudiomusica.sessoes.index', 'Sessões de Estúdio', 61, null, $equipaEstudio);
-        $menu->adicionar('estudiomusica.salas.index', 'Salas', 62, null, $equipaEstudio);
-        $menu->adicionar(
-            'estudiomusica.equipa.index',
-            'Equipa do Estúdio',
-            63,
-            null,
-            $administrador,
-        );
-        $menu->adicionar('estudiomusica.reclamacoes.index', 'Reclamações', 64, null, $equipaEstudio);
-        $menu->adicionar('estudiomusica.termos.index', 'Termos e Privacidade', 65, null, $administrador);
     }
 
     /**
