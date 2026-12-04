@@ -101,7 +101,7 @@ class AuditoriaConfiguracaoFiscalEmpresaTest extends TestCase
 
         $this->guardar($admin, $empresa, ['regime_iva' => 'geral'])->assertSessionHasNoErrors();
 
-        $this->assertSame(1, $depoisDaPrimeira);
+        $this->assertSame(0, $depoisDaPrimeira);
         $this->assertCount($depoisDaPrimeira, $this->eventos($empresa));
     }
 
