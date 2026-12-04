@@ -66,15 +66,13 @@ class PlatformAuditLogger
         // A escrita global exige sempre uma sessão autenticada de superadministrador.
         // Executar em consola/worker, por si só, não concede privilégios de plataforma.
         if (! $utilizadorAutenticado instanceof User
-            || ! $utilizadorAutenticado->is_super_admin
-            || $utilizadorAutenticado->empresa_id !== null) {
+            || ! $utilizadorAutenticado->ehSuperAdminDaPlataforma()) {
             throw new AccessDeniedHttpException('A escrita global exige um superadministrador autenticado.');
         }
 
         $autor = $causer ?? $utilizadorAutenticado;
 
-        if (! $autor->is_super_admin
-            || $autor->empresa_id !== null
+        if (! $autor->ehSuperAdminDaPlataforma()
             || $autor->getKey() !== $utilizadorAutenticado->getKey()) {
             throw new AccessDeniedHttpException('O autor do evento global tem de ser o superadministrador autenticado.');
         }
