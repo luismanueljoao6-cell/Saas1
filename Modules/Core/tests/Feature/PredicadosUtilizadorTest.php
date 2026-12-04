@@ -64,6 +64,19 @@ class PredicadosUtilizadorTest extends TestCase
         $this->assertTrue(User::findOrFail($id)->empresaIndisponivel());
     }
 
+    public function test_super_admin_associado_a_empresa_nao_ignora_empresa_eliminada(): void
+    {
+        $empresa = $this->empresa();
+        $utilizador = $this->utilizador($empresa, superAdmin: true);
+
+        $this->assertFalse($utilizador->ehSuperAdminDaPlataforma());
+        $this->assertFalse($utilizador->empresaIndisponivel());
+
+        $empresa->delete();
+
+        $this->assertTrue($utilizador->empresaIndisponivel());
+    }
+
     public function test_utilizador_sem_empresa_nao_tem_empresa_indisponivel(): void
     {
         $this->assertFalse($this->utilizador(null, superAdmin: true)->empresaIndisponivel());
