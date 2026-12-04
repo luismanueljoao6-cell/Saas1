@@ -581,5 +581,5 @@ class CabecalhosDeSegurancaTest extends TestCase
             ->assertHeader('X-Content-Type-Options', 'nosniff')
             ->assertHeaderMissing('Content-Security-Policy')
             ->assertHeaderMissing('Content-Security-Policy-Report-Only');
-     }
+    }
 }
