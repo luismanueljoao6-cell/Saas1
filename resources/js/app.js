@@ -662,3 +662,46 @@ document.addEventListener('click', (evento) => {
 
 inicializarColecoesAtelier();
 inicializarFiltroPortfolioAtelier();
+
+
+function inicializarInteracoesEstudioMusica() {
+    document.querySelectorAll('[data-estudio-cobranca]').forEach((raiz) => {
+        const opcoes = [...raiz.querySelectorAll('[data-estudio-tipo-cobranca]')];
+        const campoPacote = raiz.querySelector('[data-estudio-campo-pacote]');
+        if (!campoPacote || opcoes.length === 0) return;
+
+        const sincronizar = () => {
+            const pacote = opcoes.some((opcao) => opcao.checked && opcao.value === 'pacote');
+            campoPacote.hidden = !pacote;
+        };
+
+        opcoes.forEach((opcao) => opcao.addEventListener('change', sincronizar));
+        sincronizar();
+    });
+
+    document.querySelectorAll('[data-estudio-form-toggle]').forEach((raiz) => {
+        const botao = raiz.querySelector('[data-estudio-form-alternar]');
+        const formulario = raiz.querySelector('[data-estudio-formulario]');
+        if (!botao || !formulario) return;
+
+        const definirAberto = (aberto) => {
+            formulario.hidden = !aberto;
+            botao.setAttribute('aria-expanded', String(aberto));
+        };
+
+        definirAberto(raiz.dataset.estudioFormInicial === 'true');
+        botao.addEventListener('click', () => definirAberto(formulario.hidden));
+    });
+
+    document.querySelectorAll('[data-estudio-versao]').forEach((raiz) => {
+        const audio = raiz.querySelector('[data-estudio-audio]');
+        const tempo = raiz.querySelector('[data-estudio-tempo]');
+        if (!(audio instanceof HTMLAudioElement) || !(tempo instanceof HTMLInputElement)) return;
+
+        audio.addEventListener('timeupdate', () => {
+            tempo.value = String(Math.floor(audio.currentTime));
+        });
+    });
+}
+
+inicializarInteracoesEstudioMusica();
