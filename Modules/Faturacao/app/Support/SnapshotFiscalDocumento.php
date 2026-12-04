@@ -64,13 +64,7 @@ final class SnapshotFiscalDocumento
                 'municipio' => $empresa->municipio,
                 'provincia' => $empresa->provincia,
             ],
-            'adquirente' => [
-                'cliente_id' => (int) $cliente->id,
-                'nome' => $cliente->nome,
-                'nif' => $cliente->nif,
-                'pais' => $cliente->pais,
-                'morada' => $cliente->morada,
-            ],
+            'adquirente' => $adquirenteSnapshot,
             'configuracao_fiscal' => [
                 'regime_iva' => $faturacao['regime_iva'],
                 'taxa_iva_padrao' => $faturacao['taxa_iva_padrao'],
@@ -106,33 +100,73 @@ final class SnapshotFiscalDocumento
             ->where('empresa_id', $documento->empresa_id)
             ->findOrFail($documento->cliente_id);
         $faturacao = ConfiguracaoFiscalEmpresa::obter((int) $empresa->id);
+        $snapshotOrigem = null;
+        if ($documento instanceof NotaCreditoDebito && $documento->fatura_id) {
+            $faturaOriginal = Fatura::withoutGlobalScopes()
+                ->where('empresa_id', $documento->empresa_id)
+                ->find($documento->fatura_id);
+            $snapshotOrigem = is_array($faturaOriginal?->snapshot_fiscal) ? $faturaOriginal->snapshot_fiscal : null;
+        }
+        $adquirenteSnapshot = $documento instanceof NotaCreditoDebito
+            ? (is_array($snapshotOrigem['adquirente'] ?? null) ? $snapshotOrigem['adquirente'] : [])
+            : [
+                'cliente_id' => (int) $cliente->id,
+                'nome' => $cliente->nome,
+                'nif' => $cliente->nif,
+                'pais' => $cliente->pais,
+                'morada' => $cliente->morada,
+            ];
+        $faturacao = ConfiguracaoFiscalEmpresa::obter((int) $empresa->id);
         $linhas = $documento->linhas()->get();
         $catalogo = (array) config('faturacao.motivos_isencao', []);
+        $linhasOrigemPorId = collect($snapshotOrigem['linhas'] ?? [])->keyBy('linha_id');
 
-        $snapshotLinhas = $linhas->map(function ($linha) use ($documento, $catalogo): array {
+        $snapshotLinhas = $linhas->map(function ($linha) use ($documento, $catalogo, $linhasOrigemPorId): array {
             $linhaOriginal = $documento instanceof NotaCreditoDebito
                 ? $linha->linhaFatura
                 : $linha;
             $produtoId = $linhaOriginal?->produto_id;
-            $produto = $produtoId
-                ? Produto::withTrashed()
-                    ->withoutGlobalScopes()
-                    ->where('empresa_id', $documento->empresa_id)
-                    ->find($produtoId)
-                : null;
             $codigo = strtoupper(trim((string) $linha->motivo_isencao));
             $motivo = $codigo !== '' ? ($catalogo[$codigo] ?? null) : null;
 
-            $produtoSnapshot = [
-                'id' => $produto?->id,
-                'codigo' => $produto?->codigo,
-                'descricao' => $produto?->nome ?? (string) $linha->descricao,
-                'unidade' => $produto?->unidade,
-            ];
+            if ($documento instanceof NotaCreditoDebito) {
+                $linhaOrigemSnapshot = $linhasOrigemPorId->get($linhaOriginal?->id);
+                $produtoOrigemSnapshot = is_array($linhaOrigemSnapshot['produto'] ?? null)
+                    ? $linhaOrigemSnapshot['produto']
+                    : null;
+                $produtoSnapshot = $produtoOrigemSnapshot ?? [
+                    'id' => $produtoId,
+                    'codigo' => null,
+                    'descricao' => (string) ($linhaOriginal?->descricao ?? $linha->descricao),
+                    'unidade' => null,
+                ];
+            } else {
+                $produto = $produtoId
+                    ? Produto::withTrashed()
+                        ->withoutGlobalScopes()
+                        ->where('empresa_id', $documento->empresa_id)
+                        ->find($produtoId)
+                    : null;
+                $produtoSnapshot = [
+                    'id' => $produto?->id,
+                    'codigo' => $produto?->codigo,
+                    'descricao' => $produto?->nome ?? (string) $linha->descricao,
+                    'unidade' => $produto?->unidade,
+                ];
+            }
+
+            $productCode = $produtoSnapshot['identificadores_saft']['product_code'] ?? null;
+            if ($productCode === null && $produtoSnapshot['id'] !== null
+                && array_key_exists('codigo', $produtoSnapshot)
+                && array_key_exists('descricao', $produtoSnapshot)
+                && array_key_exists('unidade', $produtoSnapshot)
+                && ($documento instanceof NotaCreditoDebito ? $produtoOrigemSnapshot !== null : true)) {
+                $productCode = IdentificadorHistoricoSafT::productCode((int) $documento->empresa_id, $produtoSnapshot);
+            }
 
             $produtoSnapshot['identificadores_saft'] = [
                 'algoritmo' => IdentificadorHistoricoSafT::VERSAO,
-                'product_code' => IdentificadorHistoricoSafT::productCode((int) $documento->empresa_id, $produtoSnapshot),
+                'product_code' => $productCode,
             ];
 
             return [
@@ -158,26 +192,21 @@ final class SnapshotFiscalDocumento
             ];
         })->values()->all();
 
-        $origem = null;
-        if ($documento instanceof NotaCreditoDebito && $documento->fatura_id) {
-            $faturaOriginal = Fatura::withoutGlobalScopes()
-                ->where('empresa_id', $documento->empresa_id)
-                ->find($documento->fatura_id);
-
-            $origem = $faturaOriginal?->snapshot_fiscal;
+        $customerId = null;
+        if ($documento instanceof NotaCreditoDebito) {
+            if (isset($adquirenteSnapshot['cliente_id'])) {
+                $customerId = $snapshotOrigem['identificadores_saft']['customer_id']
+                    ?? IdentificadorHistoricoSafT::customerId((int) $empresa->id, $adquirenteSnapshot);
+            }
+        } else {
+            $customerId = IdentificadorHistoricoSafT::customerId((int) $empresa->id, $adquirenteSnapshot);
         }
 
         return [
             'versao' => 3,
             'identificadores_saft' => [
                 'algoritmo' => IdentificadorHistoricoSafT::VERSAO,
-                'customer_id' => IdentificadorHistoricoSafT::customerId((int) $empresa->id, [
-                    'cliente_id' => (int) $cliente->id,
-                    'nome' => $cliente->nome,
-                    'nif' => $cliente->nif,
-                    'pais' => $cliente->pais,
-                    'morada' => $cliente->morada,
-                ]),
+                'customer_id' => $customerId,
             ],
             'tipo_correcao' => $documento instanceof NotaCreditoDebito ? $documento->tipo_correcao : null,
             'capturado_em' => now()->toIso8601String(),
