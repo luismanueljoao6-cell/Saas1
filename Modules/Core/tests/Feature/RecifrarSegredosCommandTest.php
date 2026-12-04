@@ -1,15 +1,15 @@
 <?php
 
-namespace Modules\\Core\\Tests\\Feature;
+namespace Modules\Core\Tests\Feature;
 
-use Illuminate\\Contracts\\Encryption\\DecryptException;
-use Illuminate\\Encryption\\Encrypter;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Illuminate\\Support\\Facades\\Crypt;
-use Illuminate\\Support\\Facades\\DB;
-use Modules\\Core\\Models\\Empresa;
-use Modules\\Core\\Services\\SecretStorage;
-use Tests\\TestCase;
+use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Encryption\Encrypter;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Modules\Core\Models\Empresa;
+use Modules\Core\Services\SecretStorage;
+use Tests\TestCase;
 
 class RecifrarSegredosCommandTest extends TestCase
 {
