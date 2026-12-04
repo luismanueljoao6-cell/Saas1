@@ -119,7 +119,7 @@ class CoreServiceProvider extends ServiceProvider
         Gate::policy(User::class, UserPolicy::class);
         Gate::policy(Convite::class, ConvitePolicy::class);
 
-        Gate::define('core.plataforma.empresas.gerir', fn ($utilizador): bool => $utilizador->is_super_admin && $utilizador->empresa_id === null);
+        Gate::define('core.plataforma.empresas.gerir', fn ($utilizador): bool => $utilizador instanceof User && $utilizador->ehSuperAdminDaPlataforma());
 
         $this->registerViews();
         $this->registerMigrations();
