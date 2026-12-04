@@ -94,6 +94,26 @@ class ClienteCongeladoTest extends TestCase
         $this->assertSame(30, strlen($recibo->snapshot_fiscal['identificadores_saft']['customer_id']));
     }
 
+    public function test_recibo_associado_reutiliza_identidade_historica_da_fatura(): void
+    {
+        [$empresa, $cliente, $fatura] = $this->emitir('330000007', '987654321');
+        $snapshotOriginal = $fatura->snapshot_fiscal;
+
+        Cliente::withoutGlobalScopes()->whereKey($cliente->id)->update([
+            'nome' => 'Nome alterado antes do recibo',
+            'nif' => '111111111',
+            'morada' => 'Morada nova',
+        ]);
+
+        $recibo = app(ReciboService::class)->emitir($empresa->id, $cliente->id, '500.00', 'dinheiro', $fatura->id);
+
+        $this->assertSame($snapshotOriginal['adquirente'], $recibo->snapshot_fiscal['adquirente']);
+        $this->assertSame(
+            $snapshotOriginal['identificadores_saft']['customer_id'],
+            $recibo->snapshot_fiscal['identificadores_saft']['customer_id'],
+        );
+    }
+
     public function test_nota_de_credito_reutiliza_identidade_historica_da_fatura(): void
     {
         [$empresa, $cliente, $fatura] = $this->emitir('330000006', '987654321');
