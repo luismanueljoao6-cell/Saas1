@@ -136,5 +136,4 @@ class SessaoDispositivoService
 
         return $this->tabela()->whereIn('user_id', $utilizadorIds)->delete();
     }
-
 }
