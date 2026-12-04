@@ -6,6 +6,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Modules\Core\Models\User;
 use Modules\Core\Services\RegistoEmpresaService;
+use Modules\EstudioMusica\Support\PapeisEstudio;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
@@ -40,6 +41,8 @@ class ProvisionamentoPapeisTest extends TestCase
 
         $this->assertTrue($this->pode($adminA, 'estudiomusica.gerir-salas'));
         $this->assertTrue($this->pode($adminB, 'estudiomusica.gerir-salas'));
+        $this->assertTrue($this->pode($adminA, PapeisEstudio::EQUIPA_GERIR));
+        $this->assertTrue($this->pode($adminA, PapeisEstudio::TERMOS_PUBLICAR));
 
         foreach ([$adminA, $adminB] as $admin) {
             $this->assertTrue(Role::where(['name' => 'Recepcao', 'empresa_id' => $admin->empresa_id])->exists());
@@ -86,9 +89,70 @@ class ProvisionamentoPapeisTest extends TestCase
 
         $this->assertTrue($this->pode($colega, 'estudiomusica.gerir-sessoes'));
         $this->assertFalse($this->pode($colega, 'estudiomusica.gerir-salas'));
+        $this->assertFalse($this->pode($colega, PapeisEstudio::EQUIPA_GERIR));
+        $this->assertFalse($this->pode($colega, PapeisEstudio::TERMOS_PUBLICAR));
+
+        $this->actingAs($colega)->get(route('estudiomusica.equipa.index'))->assertForbidden();
+        $this->actingAs($colega)->get(route('estudiomusica.termos.index'))->assertForbidden();
+        $this->actingAs($colega)->post(route('estudiomusica.termos.publicar'), [
+            'titulo' => 'Termos não autorizados',
+            'conteudo' => str_repeat('Cláusula. ', 20),
+        ])->assertForbidden();
 
         $this->actingAs($colega)
             ->post(route('estudiomusica.equipa.atribuir'), ['utilizador_id' => $admin->id, 'papel' => 'Engenheiro'])
             ->assertForbidden();
     }
+    public function test_equipa_e_termos_exigem_permissoes_explicitas_e_nao_apenas_o_papel(): void
+    {
+        $this->withoutVite();
+        $admin = $this->registar('510000006', 'f@example.test', ['estudio']);
+
+        $registrar = app(PermissionRegistrar::class);
+        $registrar->setPermissionsTeamId($admin->empresa_id);
+
+        $papel = Role::where([
+            'name' => 'Administrador',
+            'empresa_id' => $admin->empresa_id,
+        ])->firstOrFail();
+
+        $papel->revokePermissionTo([
+            PapeisEstudio::EQUIPA_GERIR,
+            PapeisEstudio::TERMOS_PUBLICAR,
+        ]);
+        $registrar->forgetCachedPermissions();
+
+        $colega = User::create([
+            'empresa_id' => $admin->empresa_id,
+            'name' => 'Colega',
+            'email' => 'colega-permissoes@example.test',
+            'password' => Hash::make('Senha-segura-123'),
+        ]);
+
+        $this->actingAs($admin)->get(route('estudiomusica.equipa.index'))->assertForbidden();
+        $this->actingAs($admin)->post(route('estudiomusica.equipa.atribuir'), [
+            'utilizador_id' => $colega->id,
+            'papel' => 'Recepcao',
+        ])->assertForbidden();
+        $this->actingAs($admin)->post(route('estudiomusica.equipa.remover'), [
+            'utilizador_id' => $colega->id,
+            'papel' => 'Recepcao',
+        ])->assertForbidden();
+        $this->actingAs($admin)->get(route('estudiomusica.termos.index'))->assertForbidden();
+        $this->actingAs($admin)->post(route('estudiomusica.termos.publicar'), [
+            'titulo' => 'Termos atualizados',
+            'conteudo' => str_repeat('Cláusula. ', 20),
+        ])->assertForbidden();
+
+        // Reutiliza o provisionador idempotente existente; não cria um segundo fluxo.
+        PapeisEstudio::provisionar((int) $admin->empresa_id);
+
+        $this->actingAs($admin)->get(route('estudiomusica.equipa.index'))->assertOk();
+        $this->actingAs($admin)->get(route('estudiomusica.termos.index'))->assertOk();
+        $this->actingAs($admin)->post(route('estudiomusica.termos.publicar'), [
+            'titulo' => 'Termos atualizados',
+            'conteudo' => str_repeat('Cláusula. ', 20),
+        ])->assertSessionHas('sucesso');
+    }
+
 }
