@@ -54,7 +54,7 @@ O Atelier foi auditado nesta fase: as rotas administrativas, os controladores, o
 3. Rotas e menu do Core passam de nomes de papel para permissões (feito no passo 3, com fallback transitório).
 4. Policies para os recursos do Core (empresa, utilizadores, convites).
 5. Testes: permissões não atravessam empresas (Teams), cache do Spatie, `AuthorizationInterface`.
-6. Cada módulo migra de `papel:` para `permission:` no seu próprio PR (Faturação, Atelier, Estúdio). Atelier e Estúdio já concluídos; Faturação pendente.
+6. Cada módulo migra de `papel:` para `permission:` no seu próprio PR. Atelier e Estúdio concluídos; a Faturação está a ser migrada nesta PR.
 
 ## Riscos residuais
 
