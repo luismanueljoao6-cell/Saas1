@@ -2,7 +2,9 @@
 
 namespace Modules\Faturacao\Support;
 
+use Modules\Core\Models\Empresa;
 use Modules\Core\Services\RegistoEmpresaService;
+use Modules\Core\Support\Servico;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
