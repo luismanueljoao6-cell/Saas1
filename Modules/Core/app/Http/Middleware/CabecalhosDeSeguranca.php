@@ -9,9 +9,9 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Cabeçalhos de segurança em todas as respostas do grupo 'web'.
  *
- * A política CSP cobre as rotas do Core, a página pública inicial e, em
- * Report-Only, as rotas da Faturação. Os restantes módulos continuam fora
- * do âmbito CSP até à respetiva migração e validação no browser.
+ * A política CSP cobre as rotas do Core e a página pública inicial. A
+ * Faturação, o Armazém, o Atelier, o Estúdio e as Subscrições ficam em
+ * Report-Only até à validação dos relatórios reais no browser.
  */
 class CabecalhosDeSeguranca
 {
@@ -41,8 +41,15 @@ class CabecalhosDeSeguranca
             && str_starts_with($acaoRota, 'Modules\\Core\\Http\\Controllers\\');
 
         $rotaFaturacao = is_string($nomeRota) && str_starts_with($nomeRota, 'faturacao.');
+        $rotaModuloReportOnly = is_string($nomeRota) && (
+            str_starts_with($nomeRota, 'armazem.')
+            || str_starts_with($nomeRota, 'atelier.')
+            || str_starts_with($nomeRota, 'estudiomusica.')
+            || str_starts_with($nomeRota, 'subscricoes.')
+        );
         $aplicarCsp = $nomeRota === 'inicio'
             || $rotaFaturacao
+            || $rotaModuloReportOnly
             || (is_string($nomeRota)
                 && (str_starts_with($nomeRota, 'core.')
                     || str_starts_with($nomeRota, 'password.')
@@ -55,9 +62,9 @@ class CabecalhosDeSeguranca
                 $modoCsp = 'report-only';
             }
 
-            // A Faturação entra primeiro em diagnóstico; só passa a enforce
-            // depois de validar os fluxos e rever os relatórios do browser.
-            if ($rotaFaturacao && $modoCsp !== 'off') {
+            // Os módulos migrados entram primeiro em diagnóstico; só passam
+            // a enforce depois de validar fluxos e rever relatórios do browser.
+            if (($rotaFaturacao || $rotaModuloReportOnly) && $modoCsp !== 'off') {
                 $modoCsp = 'report-only';
             }
 
