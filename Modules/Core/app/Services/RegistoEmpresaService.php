@@ -88,7 +88,7 @@ class RegistoEmpresaService
         } catch (Throwable $e) {
             Log::warning('Registo concluído, mas o e-mail de boas-vindas falhou', [
                 'empresa_id' => $empresa->id,
-                'erro' => $e->getMessage(),
+                'excecao' => $e::class,
             ]);
         }
 
