@@ -705,3 +705,38 @@ function inicializarInteracoesEstudioMusica() {
 }
 
 inicializarInteracoesEstudioMusica();
+
+
+function inicializarInteracoesSubscricoes() {
+    document.querySelectorAll('[data-subscricao-pagamento]').forEach((raiz) => {
+        const segundos = Number(raiz.dataset.atualizarSegundos || 0);
+        if (segundos > 0) {
+            window.setTimeout(() => window.location.reload(), segundos * 1000);
+        }
+
+        raiz.addEventListener('click', async (evento) => {
+            if (!(evento.target instanceof Element)) return;
+            const botao = evento.target.closest('[data-subscricao-copiar]');
+            if (!botao || !raiz.contains(botao)) return;
+
+            const valor = botao.dataset.subscricaoCopiar || '';
+            const estado = botao.nextElementSibling;
+            if (!valor) return;
+
+            try {
+                await navigator.clipboard.writeText(valor);
+                if (estado instanceof HTMLElement) {
+                    estado.hidden = false;
+                    estado.textContent = 'copiado';
+                }
+            } catch {
+                if (estado instanceof HTMLElement) {
+                    estado.hidden = false;
+                    estado.textContent = 'Cópia indisponível neste navegador';
+                }
+            }
+        });
+    });
+}
+
+inicializarInteracoesSubscricoes();

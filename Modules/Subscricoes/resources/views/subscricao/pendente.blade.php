@@ -15,7 +15,7 @@
         $montante = number_format((float) $pagamento->valor, 2, ',', ' ').' '.$pagamento->moeda;
     @endphp
 
-    <div class="rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:bg-zinc-900 dark:border-zinc-800" x-data="{ copiado: null }">
+    <div class="rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:bg-zinc-900 dark:border-zinc-800" data-subscricao-pagamento data-atualizar-segundos="{{ $pagamento->estado === 'pendente' ? 30 : 0 }}">
         <h1 class="text-xl font-semibold text-slate-900 dark:text-zinc-100">
             {{ $pagamento->estado === 'confirmado' ? 'Pagamento confirmado' : 'Falta só o pagamento' }}
         </h1>
@@ -33,18 +33,20 @@
         <dl class="mt-6 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-slate-50 text-left dark:bg-zinc-950 dark:border-zinc-800 dark:divide-zinc-800">
             <div class="flex items-center justify-between gap-4 p-4">
                 <dt class="text-xs uppercase tracking-wide text-slate-500 dark:text-zinc-400">Entidade</dt>
-                <dd class="font-mono text-xl font-semibold text-slate-900 dark:text-zinc-100"
-                    @click="navigator.clipboard.writeText(@js((string) $entidade)); copiado = 'entidade'">
-                    {{ $entidade ?? '—' }}
-                    <span x-show="copiado === 'entidade'" class="ml-2 text-xs font-normal text-emerald-600">copiado</span>
+                <dd class="font-mono text-xl font-semibold text-slate-900 dark:text-zinc-100">
+                    @if ($entidade)
+                        <button type="button" data-subscricao-copiar="{{ (string) $entidade }}" class="rounded underline decoration-dotted underline-offset-4" aria-label="Copiar entidade">{{ $entidade }}</button>
+                        <span data-subscricao-copiado="entidade" class="ml-2 text-xs font-normal text-emerald-600" hidden>copiado</span>
+                    @else
+                        —
+                    @endif
                 </dd>
             </div>
             <div class="flex items-center justify-between gap-4 p-4">
                 <dt class="text-xs uppercase tracking-wide text-slate-500 dark:text-zinc-400">Referência</dt>
-                <dd class="font-mono text-xl font-semibold text-slate-900 dark:text-zinc-100"
-                    @click="navigator.clipboard.writeText(@js($referencia)); copiado = 'referencia'">
-                    {{ trim(chunk_split($referencia, 3, ' ')) }}
-                    <span x-show="copiado === 'referencia'" class="ml-2 text-xs font-normal text-emerald-600">copiado</span>
+                <dd class="font-mono text-xl font-semibold text-slate-900 dark:text-zinc-100">
+                    <button type="button" data-subscricao-copiar="{{ $referencia }}" class="rounded underline decoration-dotted underline-offset-4" aria-label="Copiar referência">{{ trim(chunk_split($referencia, 3, ' ')) }}</button>
+                    <span data-subscricao-copiado="referencia" class="ml-2 text-xs font-normal text-emerald-600" hidden>copiado</span>
                 </dd>
             </div>
             <div class="flex items-center justify-between gap-4 p-4">
@@ -82,11 +84,3 @@
     </div>
 @endsection
 
-@if ($pagamento->estado === 'pendente')
-    @push('scripts')
-        <script>
-            // Verifica a confirmação sem obrigar a atualizar a página à mão.
-            setTimeout(function () { window.location.reload(); }, 30000);
-        </script>
-    @endpush
-@endif

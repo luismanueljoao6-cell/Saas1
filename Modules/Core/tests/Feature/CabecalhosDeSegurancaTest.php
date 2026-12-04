@@ -509,4 +509,77 @@ class CabecalhosDeSegurancaTest extends TestCase
             ->assertHeaderMissing('Content-Security-Policy')
             ->assertHeaderMissing('Content-Security-Policy-Report-Only');
     }
+
+    public function test_views_subscricoes_nao_usam_codigo_inline_nem_diretivas_alpine(): void
+    {
+        $diretorio = base_path('Modules/Subscricoes/resources/views');
+
+        foreach (File::allFiles($diretorio) as $ficheiro) {
+            $conteudo = File::get($ficheiro->getPathname());
+            $origem = $ficheiro->getRelativePathname();
+
+            $this->assertSame(
+                0,
+                preg_match('/<script\b(?![^>]*\bsrc\s*=)[^>]*>/i', $conteudo),
+                "Script inline em Subscricoes/{$origem}."
+            );
+            $this->assertSame(
+                0,
+                preg_match('/<style\b/i', $conteudo),
+                "Bloco style inline em Subscricoes/{$origem}."
+            );
+            $this->assertSame(
+                0,
+                preg_match('/\sstyle\s*=/i', $conteudo),
+                "Atributo style inline em Subscricoes/{$origem}."
+            );
+            $this->assertSame(
+                0,
+                preg_match('/\son[a-z]+\s*=/i', $conteudo),
+                "Handler HTML inline em Subscricoes/{$origem}."
+            );
+            $this->assertSame(
+                0,
+                preg_match('/\s(?:x-[a-z-]+|@[a-z]+|:[a-z-]+)\s*=/i', $conteudo),
+                "Directiva Alpine em Subscricoes/{$origem}."
+            );
+            $this->assertSame(
+                0,
+                preg_match("~(?:href|src)\\s*=\\s*[\"']\\s*javascript:~i", $conteudo),
+                "URL javascript: em Subscricoes/{$origem}."
+            );
+        }
+
+        $pendente = File::get(base_path('Modules/Subscricoes/resources/views/subscricao/pendente.blade.php'));
+        $javascript = File::get(base_path('resources/js/app.js'));
+
+        $this->assertStringContainsString('data-subscricao-pagamento', $pendente);
+        $this->assertStringContainsString('data-subscricao-copiar', $pendente);
+        $this->assertStringNotContainsString('@js(', $pendente);
+        $this->assertStringContainsString('inicializarInteracoesSubscricoes();', $javascript);
+    }
+
+    public function test_layout_partilhado_nao_carrega_alpine_nas_rotas_subscricoes(): void
+    {
+        Route::middleware('web')
+            ->get('/_teste/subscricoes-sem-alpine', fn () => response()->view('core::layouts.app'))
+            ->name('subscricoes.teste');
+
+        $html = $this->get('/_teste/subscricoes-sem-alpine')->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js', $html);
+    }
+
+    public function test_csp_nao_e_aplicada_antecipadamente_as_rotas_subscricoes(): void
+    {
+        Route::middleware('web')
+            ->get('/_teste/subscricoes-csp', fn () => response('ok'))
+            ->name('subscricoes.painel');
+
+        $this->get('/_teste/subscricoes-csp')
+            ->assertOk()
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeaderMissing('Content-Security-Policy')
+            ->assertHeaderMissing('Content-Security-Policy-Report-Only');
+    }
 }
