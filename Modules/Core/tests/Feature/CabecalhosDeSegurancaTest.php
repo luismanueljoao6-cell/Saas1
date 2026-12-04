@@ -141,7 +141,7 @@ class CabecalhosDeSegurancaTest extends TestCase
         $this->assertStringContainsString("const chaveTema = 'tema';", $javascript);
         $this->assertStringContainsString('setItem(chaveTema,', $javascript);
 
-        $this->assertStringContainsString('@if (! $rotaCore)', $layout);
+        $this->assertStringContainsString('@if (! $rotaSemAlpine)', $layout);
         $this->assertStringNotContainsString('x-data=', $layout);
         $this->assertStringContainsString('data-core-menu', $layout);
         $this->assertStringContainsString('data-core-menu-open', File::get(base_path('Modules/Core/resources/views/partials/header.blade.php')));
