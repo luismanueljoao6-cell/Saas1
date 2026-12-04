@@ -25,7 +25,7 @@ class FaturacaoServiceProvider extends ServiceProvider
         $this->loadViewsFrom(__DIR__.'/../../resources/views', 'faturacao');
         $this->loadMigrationsFrom(__DIR__.'/../../database/migrations');
 
-        $this->app->register(RouteServiceProvider::class);
+        $this->app->register(RouteServiceProvider::class);\n\n        $this->app->make(TenantProvisionerRegistry::class)->register(\n            'faturacao',\n            fn (int $empresaId) => PapeisFaturacao::provisionar($empresaId),\n        );
 
         $this->commands([ValidarSafTCommand::class, VerificarChavesCommand::class, AuditarSnapshotsFiscaisCommand::class]);
 
