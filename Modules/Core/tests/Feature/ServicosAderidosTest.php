@@ -38,7 +38,7 @@ class ServicosAderidosTest extends TestCase
         ]);
 
         if ($superAdmin) {
-            $utilizador->forceFill(['is_super_admin' => true])->save();
+            $utilizador->forceFill(['is_super_admin' => true, 'empresa_id' => null])->save();
         }
 
         return [$empresa, $utilizador];
@@ -128,6 +128,17 @@ class ServicosAderidosTest extends TestCase
         $resposta = $this->executarMiddleware($utilizador, 'atelier');
 
         $this->assertSame('ok', $resposta->getContent());
+    }
+
+    public function test_super_admin_associado_a_empresa_respeita_os_servicos_aderidos(): void
+    {
+        [$empresa, $utilizador] = $this->empresaComUtilizador('500000011', ['faturacao']);
+        $utilizador->forceFill(['is_super_admin' => true])->save();
+
+        $resposta = $this->executarMiddleware($utilizador, 'atelier');
+
+        $this->assertTrue($resposta->isRedirect(route('core.painel')));
+        $this->assertFalse($utilizador->fresh()->ehSuperAdminDaPlataforma());
     }
 
     public function test_rotas_de_servico_nao_aderido_redirecionam_para_o_painel(): void
