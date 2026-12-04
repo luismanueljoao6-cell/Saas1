@@ -86,7 +86,7 @@ class ApiTokensPermissoesEfetivasTest extends TestCase
         PapeisCore::provisionar((int) $user->empresa_id);
         $registrar = app(PermissionRegistrar::class);
         $registrar->setPermissionsTeamId($user->empresa_id);
-        $user->assignRole('Gestor');
+        $user->assignRole('Operador');
         $user->unsetRelation('roles')->unsetRelation('permissions');
 
         $permissao = Permission::query()
