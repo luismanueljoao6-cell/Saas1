@@ -11,6 +11,9 @@ use Modules\Faturacao\Models\Cliente;
 use Modules\Faturacao\Models\Fatura;
 use Modules\Faturacao\Services\FaturaService;
 use Modules\Faturacao\Services\ReciboService;
+use Modules\Faturacao\Support\PapeisFaturacao;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 class PainelFaturacaoTest extends TestCase
@@ -41,6 +44,24 @@ class PainelFaturacaoTest extends TestCase
             'email' => $email,
             'password' => 'Senha-Forte-123!',
         ]);
+
+        $registrar = app(PermissionRegistrar::class);
+        $equipaAnterior = $registrar->getPermissionsTeamId();
+        $registrar->setPermissionsTeamId($empresa->id);
+
+        try {
+            $papel = Role::firstOrCreate([
+                'name' => 'Utilizador',
+                'guard_name' => 'web',
+                'empresa_id' => $empresa->id,
+            ]);
+            $utilizador->assignRole($papel);
+        } finally {
+            $registrar->setPermissionsTeamId($equipaAnterior);
+            $registrar->forgetCachedPermissions();
+        }
+
+        PapeisFaturacao::provisionar($empresa->id);
 
         return [$empresa, $utilizador];
     }
