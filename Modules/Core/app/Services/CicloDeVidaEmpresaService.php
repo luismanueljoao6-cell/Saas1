@@ -5,6 +5,8 @@ namespace Modules\Core\Services;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
+use Laravel\Sanctum\Sanctum;
 use Modules\Core\Models\Empresa;
 use Modules\Core\Models\User;
 
@@ -82,8 +84,11 @@ class CicloDeVidaEmpresaService
             return;
         }
 
-        if (\Illuminate\Support\Facades\Schema::hasTable('personal_access_tokens')) {
-            DB::table('personal_access_tokens')
+        $modeloToken = Sanctum::personalAccessTokenModel();
+        $token = new $modeloToken;
+
+        if (Schema::connection($token->getConnectionName())->hasTable($token->getTable())) {
+            $modeloToken::query()
                 ->where('tokenable_type', (new User)->getMorphClass())
                 ->whereIn('tokenable_id', $utilizadores->all())
                 ->delete();
