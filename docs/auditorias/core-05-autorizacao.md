@@ -59,7 +59,7 @@ O Atelier foi auditado nesta fase: as rotas administrativas, os controladores, o
 ## Riscos residuais
 
 - A matriz só vê middleware de rota; autorização feita dentro dos controladores não aparece.
-- A Faturação ainda mantém verificações por nome de papel; os restantes módulos migrados já usam permissões explícitas.
+- A migração da Faturação só fica concluída depois de a PR atual passar CI e de as permissões serem provisionadas nas empresas existentes com `php artisan core:provisionar-servicos`.
 - A baseline é gerada com `APP_ENV=testing`; rotas registadas condicionalmente por ambiente podem diferir.
 
 ## Passo 3 — rotas, menu e controladores do Core por permissão
