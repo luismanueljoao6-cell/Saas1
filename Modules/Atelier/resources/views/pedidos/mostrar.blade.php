@@ -158,7 +158,7 @@
                 <div class="rounded-md border border-slate-200 bg-white p-5">
                     <h2 class="mb-2 text-sm font-semibold text-slate-700">Portal do cliente</h2>
                     <p class="mb-2 text-xs text-slate-500">Link temporário — o cliente vê o estado do pedido sem precisar de conta.</p>
-                    <input type="text" readonly value="{{ $linkPortal }}" onclick="this.select()"
+                    <input type="text" readonly value="{{ $linkPortal }}" data-selecionar-ao-clicar
                            class="w-full rounded-md border-slate-300 text-xs text-slate-600">
                 </div>
             @endif
