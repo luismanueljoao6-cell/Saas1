@@ -116,6 +116,16 @@
                 </fieldset>
             </section>
 
+            <section class="sm:col-span-2 mt-4 rounded-xl border border-slate-200 bg-slate-50 p-5">
+                <h2 class="text-base font-semibold text-slate-900">Segurança dos acessos</h2>
+                <label class="mt-3 flex items-start gap-3 text-sm text-slate-700">
+                    <input type="hidden" name="seguranca[exigir_2fa]" value="0">
+                    <input type="checkbox" name="seguranca[exigir_2fa]" value="1" @checked(old('seguranca.exigir_2fa', $empresa->exigeDoisFatores())) class="mt-0.5 rounded border-slate-300">
+                    <span>Exigir verificação em dois passos a todos os utilizadores desta empresa</span>
+                </label>
+                <p class="mt-2 text-xs text-slate-500">Quem ainda não a tiver só consegue aceder às definições de segurança da conta até a ativar. Tens de a ter ativa para ligar esta opção.</p>
+            </section>
+
             <div class="sm:col-span-2 pt-2">
                 <button type="submit"
                         class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500">

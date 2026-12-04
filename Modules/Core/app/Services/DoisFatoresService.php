@@ -5,6 +5,7 @@ namespace Modules\Core\Services;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Modules\Core\Models\Empresa;
 use Modules\Core\Models\User;
 
 /**
@@ -212,7 +213,16 @@ class DoisFatoresService
     public function desativar(User $user): void
     {
         DB::transaction(function () use ($user): void {
+            // Ordem de bloqueio consistente com a atualização das definições da empresa:
+            // primeiro empresa, depois utilizador, para evitar corridas e deadlocks.
+            $empresa = $user->empresa_id !== null
+                ? Empresa::query()->lockForUpdate()->find($user->empresa_id)
+                : null;
             $atual = User::query()->lockForUpdate()->findOrFail($user->id);
+
+            if ($empresa?->exigeDoisFatores() && $atual->temDoisFatoresAtivos()) {
+                throw new DomainException('A empresa exige a verificação em dois passos. Não podes desativá-la enquanto esta regra estiver ativa.');
+            }
 
             $atual->forceFill([
                 'two_factor_secret' => null,
@@ -223,6 +233,7 @@ class DoisFatoresService
 
             // A remoção do 2FA invalida todas as credenciais API existentes.
             $atual->tokens()->delete();
+            $user->refresh();
         });
     }
 

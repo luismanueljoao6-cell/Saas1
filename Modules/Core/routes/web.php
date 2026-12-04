@@ -188,7 +188,7 @@ Route::middleware(['auth', 'tenant', 'subscricao.ativa'])->group(function () {
         ->middleware('acesso:core.utilizadores.ver')
         ->name('core.utilizadores.index');
     Route::post('/utilizadores', [UtilizadorController::class, 'store'])
-        ->middleware('acesso:core.utilizadores.convidar')
+        ->middleware(['acesso:core.utilizadores.convidar', 'throttle:20,1'])
         ->name('core.utilizadores.store');
     Route::post('/utilizadores/convites/{convite}/revogar', [UtilizadorController::class, 'revogarConvite'])
         ->middleware('acesso:core.utilizadores.convidar')

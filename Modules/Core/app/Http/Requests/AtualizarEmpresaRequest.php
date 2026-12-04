@@ -35,6 +35,7 @@ class AtualizarEmpresaRequest extends FormRequest
             'provincia' => ['nullable', 'string', 'max:100'],
             'telefone' => ['nullable', 'string', 'max:30'],
             'email' => ['nullable', 'email', 'max:255'],
+            'seguranca.exigir_2fa' => ['sometimes', 'boolean'],
             'configuracoes_fiscais.regime_iva' => ['nullable', 'string', Rule::in(['geral', 'simplificado', 'exclusao', 'transitorio'])],
             'configuracoes_fiscais.taxa_iva_padrao' => ['nullable', 'numeric', Rule::in(array_map(fn ($taxa) => (string) $taxa, (array) config('faturacao.taxas_iva_permitidas', [])))],
             'configuracoes_fiscais.motivos_isencao_ativos' => ['sometimes', 'array', 'max:50'],
@@ -52,6 +53,16 @@ class AtualizarEmpresaRequest extends FormRequest
     public function after(): array
     {
         return [function (Validator $validator): void {
+            $utilizador = $this->user();
+
+            if (filter_var($this->input('seguranca.exigir_2fa', false), FILTER_VALIDATE_BOOLEAN)
+                && ($utilizador === null || ! $utilizador->temDoisFatoresAtivos())) {
+                $validator->errors()->add(
+                    'seguranca.exigir_2fa',
+                    'Ativa primeiro a tua verificação em dois passos (Conta › Segurança) antes de a exigir à empresa.',
+                );
+            }
+
             $empresa = $this->route('empresa');
 
             if ($empresa === null || ! $this->temDocumentosFiscaisEmitidos((int) $empresa->id)) {

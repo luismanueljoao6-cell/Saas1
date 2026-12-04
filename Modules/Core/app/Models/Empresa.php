@@ -193,6 +193,15 @@ class Empresa extends Model
         return $this->subscricaoAtiva();
     }
 
+    /**
+     * A empresa exige autenticação em dois fatores para todos os utilizadores.
+     * A opção fica nas configurações JSON existentes; por omissão está desligada.
+     */
+    public function exigeDoisFatores(): bool
+    {
+        return filter_var(data_get($this->configuracoes, 'seguranca.exigir_2fa', false), FILTER_VALIDATE_BOOLEAN);
+    }
+
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
