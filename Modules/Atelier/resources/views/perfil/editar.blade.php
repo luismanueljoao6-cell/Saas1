@@ -91,6 +91,4 @@
     <p class="mt-4 text-xs text-slate-400">
         Para adicionar fotos ao portfólio, usa a página <a href="{{ route('atelier.portfolio.index') }}" class="text-indigo-600">Portfólio</a>.
     </p>
-
-
 @endsection
