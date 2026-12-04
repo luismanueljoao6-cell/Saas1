@@ -99,7 +99,6 @@ final class SnapshotFiscalDocumento
         $cliente = Cliente::withTrashed()->withoutGlobalScopes()
             ->where('empresa_id', $documento->empresa_id)
             ->findOrFail($documento->cliente_id);
-        $faturacao = ConfiguracaoFiscalEmpresa::obter((int) $empresa->id);
         $snapshotOrigem = null;
         if ($documento instanceof NotaCreditoDebito && $documento->fatura_id) {
             $faturaOriginal = Fatura::withoutGlobalScopes()
@@ -107,7 +106,7 @@ final class SnapshotFiscalDocumento
                 ->find($documento->fatura_id);
             $snapshotOrigem = is_array($faturaOriginal?->snapshot_fiscal) ? $faturaOriginal->snapshot_fiscal : null;
         }
-        $adquirenteSnapshot = $documento instanceof NotaCreditoDebito
+        $adquirenteSnapshot = $documento instanceof NotaCreditoDebito && $documento->tipo === 'credito'
             ? (is_array($snapshotOrigem['adquirente'] ?? null) ? $snapshotOrigem['adquirente'] : [])
             : [
                 'cliente_id' => (int) $cliente->id,
@@ -129,7 +128,7 @@ final class SnapshotFiscalDocumento
             $codigo = strtoupper(trim((string) $linha->motivo_isencao));
             $motivo = $codigo !== '' ? ($catalogo[$codigo] ?? null) : null;
 
-            if ($documento instanceof NotaCreditoDebito) {
+            if ($documento instanceof NotaCreditoDebito && $documento->tipo === 'credito') {
                 $linhaOrigemSnapshot = $linhasOrigemPorId->get($linhaOriginal?->id);
                 $produtoOrigemSnapshot = is_array($linhaOrigemSnapshot['produto'] ?? null)
                     ? $linhaOrigemSnapshot['produto']
@@ -193,7 +192,7 @@ final class SnapshotFiscalDocumento
         })->values()->all();
 
         $customerId = null;
-        if ($documento instanceof NotaCreditoDebito) {
+        if ($documento instanceof NotaCreditoDebito && $documento->tipo === 'credito') {
             if (isset($adquirenteSnapshot['cliente_id'])) {
                 $customerId = $snapshotOrigem['identificadores_saft']['customer_id']
                     ?? IdentificadorHistoricoSafT::customerId((int) $empresa->id, $adquirenteSnapshot);
@@ -235,7 +234,7 @@ final class SnapshotFiscalDocumento
                 'motivos_isencao_confirmados' => (bool) config('faturacao.motivos_isencao_confirmados', false),
             ],
             'linhas' => $snapshotLinhas,
-            'documento_origem' => $origem,
+            'documento_origem' => $snapshotOrigem,
         ];
     }
 }
