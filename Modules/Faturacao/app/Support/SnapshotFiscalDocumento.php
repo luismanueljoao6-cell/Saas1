@@ -165,7 +165,7 @@ final class SnapshotFiscalDocumento
             if (($identificadorProdutoOrigem['algoritmo'] ?? null) === IdentificadorHistoricoSafT::VERSAO
                 && preg_match('/^P[a-f0-9]{59}$/', (string) ($identificadorProdutoOrigem['product_code'] ?? ''))) {
                 $productCode = $identificadorProdutoOrigem['product_code'];
-            } elseif ($produtoSnapshot['id'] !== null
+            } elseif ($produtoSnapshotId !== null
                 && array_key_exists('codigo', $produtoSnapshot)
                 && array_key_exists('descricao', $produtoSnapshot)
                 && array_key_exists('unidade', $produtoSnapshot)
@@ -204,7 +204,9 @@ final class SnapshotFiscalDocumento
         $customerId = null;
         if ($documento instanceof NotaCreditoDebito && $documento->tipo === 'credito') {
             if (isset($adquirenteSnapshot['cliente_id'])) {
-                $identificadoresOrigem = $snapshotOrigem['identificadores_saft'] ?? [];
+                $identificadoresOrigem = is_array($snapshotOrigem['identificadores_saft'] ?? null)
+                    ? $snapshotOrigem['identificadores_saft']
+                    : [];
                 $customerIdOrigem = $identificadoresOrigem['customer_id'] ?? null;
                 $customerId = ($identificadoresOrigem['algoritmo'] ?? null) === IdentificadorHistoricoSafT::VERSAO
                     && preg_match('/^C[a-f0-9]{29}$/', (string) $customerIdOrigem)
