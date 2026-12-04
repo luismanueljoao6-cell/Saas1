@@ -38,8 +38,7 @@
         </section>
     @endif
 
-    {{-- Portfólio com filtro por categoria (requisito F.2). Filtro em Alpine.js, sem
-         recarregar a página nem pedidos extra ao servidor. --}}
+    {{-- Portfólio com filtro por categoria (requisito F.2), processado no cliente. --}}
     @if ($portfolioPorCategoria->isNotEmpty())
         <section class="mb-12" data-atelier-portfolio>
             <h2 class="mb-3 text-lg font-semibold text-slate-900">Portfólio</h2>
