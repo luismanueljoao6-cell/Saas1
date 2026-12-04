@@ -1,6 +1,6 @@
 # CORE-05 — Permissões e autorização
 
-Estado: **em curso** (passos 1 a 5 concluídos; migração do Atelier e do Estúdio concluída; falta a Faturação, que permanece em pausa). A matriz completa, gerada do código, está em
+Estado: **em curso** (passos 1 a 5 concluídos; migração do Atelier e do Estúdio concluída; Faturação em implementação na PR atual). A matriz completa, gerada do código, está em
 [`core-05-matriz-autorizacao.md`](core-05-matriz-autorizacao.md).
 
 ## O que foi verificado na `main`
