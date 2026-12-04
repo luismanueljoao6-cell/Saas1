@@ -2,10 +2,9 @@
 
 namespace Modules\Atelier\Http\Requests;
 
-use Modules\Core\Support\Acesso;
-
 use Illuminate\Foundation\Http\FormRequest;
 use Modules\Atelier\Models\Pedido;
+use Modules\Core\Support\Acesso;
 
 class AvancarEstadoPedidoRequest extends FormRequest
 {
