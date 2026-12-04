@@ -64,7 +64,13 @@ final class SnapshotFiscalDocumento
                 'municipio' => $empresa->municipio,
                 'provincia' => $empresa->provincia,
             ],
-            'adquirente' => $adquirenteSnapshot,
+            'adquirente' => [
+                'cliente_id' => (int) $cliente->id,
+                'nome' => $cliente->nome,
+                'nif' => $cliente->nif,
+                'pais' => $cliente->pais,
+                'morada' => $cliente->morada,
+            ],
             'configuracao_fiscal' => [
                 'regime_iva' => $faturacao['regime_iva'],
                 'taxa_iva_padrao' => $faturacao['taxa_iva_padrao'],
@@ -219,13 +225,7 @@ final class SnapshotFiscalDocumento
                 'municipio' => $empresa->municipio,
                 'provincia' => $empresa->provincia,
             ],
-            'adquirente' => [
-                'cliente_id' => (int) $cliente->id,
-                'nome' => $cliente->nome,
-                'nif' => $cliente->nif,
-                'pais' => $cliente->pais,
-                'morada' => $cliente->morada,
-            ],
+            'adquirente' => $adquirenteSnapshot,
             'configuracao_fiscal' => [
                 'regime_iva' => $faturacao['regime_iva'],
                 'taxa_iva_padrao' => $faturacao['taxa_iva_padrao'],
