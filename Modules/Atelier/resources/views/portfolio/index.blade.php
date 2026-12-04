@@ -50,7 +50,7 @@
                     <p class="truncate text-xs font-medium text-slate-800 dark:text-zinc-100">{{ $item->titulo }}</p>
                     <p class="text-xs text-slate-400">{{ $item->categoriaRotulo() }}</p>
                     <form method="POST" action="{{ route('atelier.portfolio.destruir', $item) }}" class="mt-1"
-                          onsubmit="return confirm('Remover este item?')">
+                          data-confirmar="Remover este item?">
                         @csrf @method('DELETE')
                         <button type="submit" class="text-xs text-red-600">Remover</button>
                     </form>
