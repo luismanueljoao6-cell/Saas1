@@ -29,7 +29,7 @@
                     </div>
                     <form method="POST" action="{{ route('atelier.orcamentos.atualizar-estado', $orcamento) }}">
                         @csrf @method('PUT')
-                        <select name="estado" onchange="this.form.submit()" class="rounded-md border-slate-300 text-xs dark:border-zinc-700">
+                        <select name="estado" data-submeter-ao-alterar class="rounded-md border-slate-300 text-xs dark:border-zinc-700">
                             <option value="novo" @selected($orcamento->estado === 'novo')>Novo</option>
                             <option value="contactado" @selected($orcamento->estado === 'contactado')>Contactado</option>
                             <option value="convertido" @selected($orcamento->estado === 'convertido')>Convertido</option>
