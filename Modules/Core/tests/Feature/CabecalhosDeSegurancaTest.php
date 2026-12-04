@@ -242,6 +242,7 @@ class CabecalhosDeSegurancaTest extends TestCase
 
         $this->assertStringContainsString('data-armazem-linha-template', $vista);
         $this->assertStringContainsString('data-armazem-adicionar-linha', $vista);
+        $this->assertStringContainsString('dataset.confirmar', $javascript);
         $this->assertStringNotContainsString('@json($produtos', $vista);
         $this->assertStringContainsString('function inicializarLinhasTransferenciaArmazem()', $javascript);
     }
