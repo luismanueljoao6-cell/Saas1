@@ -89,12 +89,14 @@ final class PapeisFaturacao
             $registrar->setPermissionsTeamId((int) $papel->empresa_id);
             $registrar->forgetCachedPermissions();
 
-            Permission::firstOrCreate([
-                'name' => self::ACESSO,
-                'guard_name' => 'web',
-            ]);
+            $acesso = Permission::query()
+                ->where('name', self::ACESSO)
+                ->where('guard_name', 'web')
+                ->first();
 
-            $papel->givePermissionTo(self::ACESSO);
+            if ($acesso !== null) {
+                $papel->givePermissionTo($acesso);
+            }
         } finally {
             $registrar->setPermissionsTeamId($equipaAnterior);
             $registrar->forgetCachedPermissions();
