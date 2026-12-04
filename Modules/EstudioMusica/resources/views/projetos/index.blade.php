@@ -32,8 +32,8 @@
             </thead>
             <tbody class="divide-y divide-slate-100 dark:divide-zinc-800">
                 @forelse ($projetos as $projeto)
-                    <tr class="cursor-pointer hover:bg-slate-50" onclick="window.location='{{ route('estudiomusica.projetos.show', $projeto) }}'">
-                        <td class="px-4 py-2 font-medium text-slate-900 dark:text-zinc-100">{{ $projeto->nome }}</td>
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-4 py-2 font-medium text-slate-900 dark:text-zinc-100"><a href="{{ route('estudiomusica.projetos.show', $projeto) }}" class="underline-offset-2 hover:underline">{{ $projeto->nome }}</a></td>
                         <td class="px-4 py-2 text-slate-600 dark:text-zinc-300">{{ $projeto->cliente->nome_artistico ?: $projeto->cliente->nome }}</td>
                         <td class="px-4 py-2 text-slate-600 dark:text-zinc-300">{{ $projeto->rotuloEstado() }}</td>
                         <td class="px-4 py-2 text-slate-600 dark:text-zinc-300">{{ $projeto->tipo_cobranca === 'pacote' ? 'Pacote' : 'Por hora' }}</td>
