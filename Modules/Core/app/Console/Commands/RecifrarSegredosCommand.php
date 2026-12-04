@@ -1,14 +1,14 @@
 <?php
 
-namespace Modules\\Core\\Console\\Commands;
+namespace Modules\Core\Console\Commands;
 
-use Illuminate\\Console\\Command;
-use Illuminate\\Contracts\\Encryption\\DecryptException;
-use Illuminate\\Encryption\\Encrypter;
-use Illuminate\\Support\\Facades\\Crypt;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Log;
-use Modules\\Core\\Services\\SecretStorage;
+use Illuminate\Console\Command;
+use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Encryption\Encrypter;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Modules\Core\Services\SecretStorage;
 
 class RecifrarSegredosCommand extends Command
 {
