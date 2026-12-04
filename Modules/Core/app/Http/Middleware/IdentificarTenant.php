@@ -91,9 +91,9 @@ class IdentificarTenant
                 return redirect()->route('verification.notice');
             }
 
-            // Super admins da plataforma não têm tenant; o contexto começa
-            // limpo e só podem aceder a dados globais por bypass explícito.
-            if ($utilizador->is_super_admin) {
+            // Só o superadministrador global, sem empresa associada, pode
+            // aceder às rotas de plataforma sem contexto tenant.
+            if ($utilizador instanceof User && $utilizador->ehSuperAdminDaPlataforma()) {
                 return $next($request);
             }
 
