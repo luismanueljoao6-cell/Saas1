@@ -161,7 +161,8 @@ class SecretStorage implements SecretStorageInterface
             : null;
     }
 
-    protected function impressao(string $valor): string
+    /** Impressão HMAC usada pelo cofre e pelo comando de rotação do APP_KEY. */
+    public function impressao(string $valor): string
     {
         return substr(hash_hmac('sha256', $valor, (string) config('app.key')), 0, 16);
     }
