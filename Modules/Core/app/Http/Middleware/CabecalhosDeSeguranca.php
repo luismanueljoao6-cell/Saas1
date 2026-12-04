@@ -40,7 +40,8 @@ class CabecalhosDeSeguranca
         $acaoDoCore = is_string($acaoRota)
             && str_starts_with($acaoRota, 'Modules\\Core\\Http\\Controllers\\');
 
-        $aplicarCsp = (is_string($nomeRota)
+        $aplicarCsp = $nomeRota === 'inicio'
+            || (is_string($nomeRota)
                 && (str_starts_with($nomeRota, 'core.')
                     || str_starts_with($nomeRota, 'password.')
                     || str_starts_with($nomeRota, 'verification.')))
