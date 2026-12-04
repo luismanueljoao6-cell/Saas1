@@ -180,8 +180,7 @@ class OutboxResultadoDesconhecidoTest extends TestCase
         $this->assertSame(NotificationOutbox::STATUS_ACCEPTED, $notificacao->fresh()->status);
     }
 
-    public function test_resolver_recusa_pedidos_incompletos_ou_de_outra_empresa(): void
-    {
+    public function test_resolver_recusa_pedidos_incompletos_ou_de_outra_empresa():
         $notificacao = $this->desconhecida('res-recusas');
 
         $semMotivo = $this->resolver($notificacao, ['--como' => 'accepted']);
@@ -190,6 +189,24 @@ class OutboxResultadoDesconhecidoTest extends TestCase
 
         $this->assertSame([1, 1, 1], [$semMotivo, $comoInvalido, $outraEmpresa]);
         $this->assertSame(NotificationOutbox::STATUS_UNKNOWN_RESULT, $notificacao->fresh()->status);
+    }
+
+    public function test_resolucao_usa_empresa_proprietaria_e_repoe_contexto_anterior(): void
+    {
+        $notificacao = $this->desconhecida('res-contexto');
+        $tenant = app(TenantManager::class);
+        $tenant->set((int) $this->outraEmpresa->id);
+        Queue::fake();
+
+        $codigo = $this->resolver($notificacao, [
+            '--como' => 'accepted',
+            '--motivo' => 'Confirmação validada no fornecedor',
+        ]);
+
+        $this->assertSame(0, $codigo);
+        $this->assertSame((int) $this->outraEmpresa->id, $tenant->id());
+        $this->assertFalse($tenant->emBypass());
+        $this->assertSame(NotificationOutbox::STATUS_ACCEPTED, $notificacao->fresh()->status);
     }
 
     public function test_so_se_resolve_o_estado_resultado_desconhecido(): void

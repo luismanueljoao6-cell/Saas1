@@ -9,6 +9,7 @@ use Modules\Core\Events\NotificationStateChanged;
 use Modules\Core\Jobs\ProcessNotificationJob;
 use Modules\Core\Models\NotificationAttempt;
 use Modules\Core\Models\NotificationOutbox;
+use Modules\Core\Services\TenantManager;
 use Throwable;
 
 class ResolveUnknownNotification extends Command
@@ -46,8 +47,8 @@ class ResolveUnknownNotification extends Command
             return $this->recusar('Reenviar pode duplicar a mensagem. Confirme com --confirmo-duplicado.');
         }
 
-        $erro = DB::transaction(function () use ($empresaId, $notificacaoId, $como, $motivo): ?string {
-            $notification = NotificationOutbox::withoutGlobalScopes()
+        $erro = app(TenantManager::class)->comEmpresa($empresaId, fn () => DB::transaction(function () use ($empresaId, $notificacaoId, $como, $motivo): ?string {
+            $notification = NotificationOutbox::query()
                 ->where('empresa_id', $empresaId)
                 ->whereKey($notificacaoId)
                 ->lockForUpdate()
@@ -95,7 +96,7 @@ class ResolveUnknownNotification extends Command
                 });
             }
 
-            $ultima = NotificationAttempt::withoutGlobalScopes()
+            $ultima = NotificationAttempt::query()
                 ->where('empresa_id', $empresaId)
                 ->where('notification_outbox_id', $notificacaoId)
                 ->orderByDesc('attempt_number')
@@ -112,7 +113,7 @@ class ResolveUnknownNotification extends Command
             }
 
             return null;
-        });
+        }));
 
         if ($erro !== null) {
             return $this->recusar($erro);
