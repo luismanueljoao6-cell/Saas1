@@ -4,15 +4,15 @@
 
 @section('conteudo')
 @include('estudiomusica::partials.erros')
-<div x-data="{ aFormar: {{ $errors->any() ? 'true' : 'false' }} }" class="space-y-6">
+<div data-estudio-form-toggle data-estudio-form-inicial="{{ $errors->any() ? 'true' : 'false' }}" class="space-y-6">
     <div class="flex items-center justify-between">
         <h1 class="text-lg font-semibold text-slate-900 dark:text-zinc-100">Salas do Estúdio</h1>
-        <button type="button" @click="aFormar = !aFormar" class="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-500">
+        <button type="button" data-estudio-form-alternar aria-expanded="{{ $errors->any() ? 'true' : 'false' }}" class="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-500">
             Nova sala
         </button>
     </div>
 
-    <form x-show="aFormar" x-cloak method="POST" action="{{ route('estudiomusica.salas.store') }}"
+    <form data-estudio-formulario @if (! $errors->any()) hidden @endif method="POST" action="{{ route('estudiomusica.salas.store') }}"
           class="grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-4 dark:bg-zinc-900 dark:border-zinc-800">
         @csrf
         <input type="text" name="nome" value="{{ old('nome') }}" placeholder="Nome (ex.: Sala A - Captação)" required
