@@ -12,6 +12,9 @@ use Modules\Core\Contracts\AuditLoggerInterface;
 use Modules\Core\Http\Requests\AtualizarEmpresaRequest;
 use Modules\Core\Models\Empresa;
 use Modules\Core\Repositories\Contracts\EmpresaRepositoryInterface;
+use Modules\Core\Support\Acesso;
+use Modules\Core\Support\PapeisCore;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
 class EmpresaController extends Controller
@@ -37,36 +40,87 @@ class EmpresaController extends Controller
         try {
             $dados = $request->validated();
             $configuracoesFiscais = $dados['configuracoes_fiscais'] ?? [];
-            unset($dados['configuracoes_fiscais']);
+            $seguranca = $dados['seguranca'] ?? [];
+            unset($dados['configuracoes_fiscais'], $dados['seguranca']);
 
-            $alteracaoFiscal = [];
+            DB::transaction(function () use ($request, $empresa, $dados, $configuracoesFiscais, $seguranca): void {
+                // Todas as alterações à configuração partem do estado atual bloqueado.
+                // Assim, uma gravação fiscal não apaga uma alteração de segurança concorrente
+                // (nem o inverso).
+                $empresaBloqueada = Empresa::query()->lockForUpdate()->findOrFail($empresa->id);
+                $utilizador = \Modules\Core\Models\User::query()
+                    ->lockForUpdate()
+                    ->findOrFail($request->user()->id);
 
-            if ($configuracoesFiscais !== []) {
-                $atuais = (array) ($empresa->configuracoes ?? []);
-                $fiscalAnterior = (array) ($atuais['faturacao'] ?? []);
-                $atuais['faturacao'] = array_replace(
-                    $fiscalAnterior,
-                    [
-                        'regime_iva' => $configuracoesFiscais['regime_iva'] ?? ($fiscalAnterior['regime_iva'] ?? 'geral'),
-                        'taxa_iva_padrao' => isset($configuracoesFiscais['taxa_iva_padrao'])
-                            ? number_format((float) $configuracoesFiscais['taxa_iva_padrao'], 2, '.', '')
-                            : ($fiscalAnterior['taxa_iva_padrao'] ?? config('faturacao.taxa_iva_geral')),
-                        'motivos_isencao_ativos' => array_key_exists('motivos_isencao_ativos', $configuracoesFiscais)
-                            ? array_values(array_unique($configuracoesFiscais['motivos_isencao_ativos']))
-                            : array_values((array) ($fiscalAnterior['motivos_isencao_ativos'] ?? [])),
-                    ],
+                // Revalida a autorização dentro do mesmo bloqueio usado para gravar.
+                abort_unless(
+                    $utilizador->ativo
+                        && (int) $utilizador->empresa_id === (int) $empresaBloqueada->id
+                        && Acesso::pode($utilizador, PapeisCore::EMPRESA_GERIR),
+                    403,
                 );
-                $dados['configuracoes'] = $atuais;
-                $alteracaoFiscal = $this->alteracaoFiscal($fiscalAnterior, (array) $atuais['faturacao']);
-            }
 
-            DB::transaction(function () use ($request, $empresa, $dados, $alteracaoFiscal): void {
-                $this->empresaRepository->atualizar($empresa, $dados);
+                $configuracoes = (array) ($empresaBloqueada->configuracoes ?? []);
+                $alteracaoFiscal = [];
+                $alteracaoSeguranca = [];
+
+                if ($configuracoesFiscais !== []) {
+                    $fiscalAnterior = (array) ($configuracoes['faturacao'] ?? []);
+                    $fiscalNovo = array_replace(
+                        $fiscalAnterior,
+                        [
+                            'regime_iva' => $configuracoesFiscais['regime_iva'] ?? ($fiscalAnterior['regime_iva'] ?? 'geral'),
+                            'taxa_iva_padrao' => isset($configuracoesFiscais['taxa_iva_padrao'])
+                                ? number_format((float) $configuracoesFiscais['taxa_iva_padrao'], 2, '.', '')
+                                : ($fiscalAnterior['taxa_iva_padrao'] ?? config('faturacao.taxa_iva_geral')),
+                            'motivos_isencao_ativos' => array_key_exists('motivos_isencao_ativos', $configuracoesFiscais)
+                                ? array_values(array_unique($configuracoesFiscais['motivos_isencao_ativos']))
+                                : array_values((array) ($fiscalAnterior['motivos_isencao_ativos'] ?? [])),
+                        ],
+                    );
+                    $configuracoes['faturacao'] = $fiscalNovo;
+                    $alteracaoFiscal = $this->alteracaoFiscal($fiscalAnterior, $fiscalNovo);
+                }
+
+                if (array_key_exists('exigir_2fa', $seguranca)) {
+                    $segurancaAnterior = (array) ($configuracoes['seguranca'] ?? []);
+                    $exigirAntes = filter_var($segurancaAnterior['exigir_2fa'] ?? false, FILTER_VALIDATE_BOOLEAN);
+                    $exigirNovo = filter_var($seguranca['exigir_2fa'], FILTER_VALIDATE_BOOLEAN);
+
+                    if ($exigirNovo && ! $utilizador->temDoisFatoresAtivos()) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            'seguranca.exigir_2fa' => 'Ativa primeiro a tua verificação em dois passos antes de a exigir à empresa.',
+                        ]);
+                    }
+
+                    if ($exigirAntes !== $exigirNovo) {
+                        $configuracoes['seguranca'] = array_replace(
+                            $segurancaAnterior,
+                            ['exigir_2fa' => $exigirNovo],
+                        );
+                        $alteracaoSeguranca = [
+                            'exigir_2fa_anterior' => $exigirAntes,
+                            'exigir_2fa_novo' => $exigirNovo,
+                        ];
+                    }
+                }
+
+                if ($configuracoesFiscais !== [] || array_key_exists('exigir_2fa', $seguranca)) {
+                    $dados['configuracoes'] = $configuracoes;
+                }
+
+                $this->empresaRepository->atualizar($empresaBloqueada, $dados);
 
                 if ($alteracaoFiscal !== []) {
-                    $this->auditoria->record('empresa.configuracao_fiscal.alterada', $alteracaoFiscal, $empresa, $request->user());
+                    $this->auditoria->record('empresa.configuracao_fiscal.alterada', $alteracaoFiscal, $empresaBloqueada, $utilizador);
+                }
+
+                if ($alteracaoSeguranca !== []) {
+                    $this->auditoria->record('empresa.seguranca.alterada', $alteracaoSeguranca, $empresaBloqueada, $utilizador);
                 }
             });
+        } catch (\Illuminate\Validation\ValidationException|HttpExceptionInterface $e) {
+            throw $e;
         } catch (Throwable $e) {
             Log::error('Falha ao atualizar definições da empresa', [
                 'empresa_id' => $empresa->id,

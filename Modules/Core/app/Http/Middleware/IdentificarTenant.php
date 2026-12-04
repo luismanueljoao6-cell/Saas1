@@ -111,6 +111,26 @@ class IdentificarTenant
                 $registrar->setPermissionsTeamId($utilizador->empresa_id);
             }
 
+            // Política central: todos os módulos que usam o middleware tenant
+            // exigem 2FA, sem duplicar verificações nos módulos individuais.
+            if ($utilizador instanceof User
+                && $utilizador->empresa?->exigeDoisFatores()
+                && ! $utilizador->temDoisFatoresAtivos()
+                && ! $request->routeIs(
+                    'core.seguranca.index',
+                    'core.seguranca.2fa.*',
+                    'core.seguranca.palavra-passe',
+                    'core.seguranca.sessoes.*',
+                    'core.logout',
+                )) {
+                if ($request->expectsJson() || $request->is('api/*')) {
+                    abort(403, 'A empresa exige a verificação em dois passos.');
+                }
+
+                return redirect()->route('core.seguranca.index')
+                    ->with('erro', 'A tua empresa exige a verificação em dois passos. Ativa-a para continuares.');
+            }
+
             return $next($request);
         } finally {
             // Limpa mesmo quando o controller lança exceção ou devolve cedo.

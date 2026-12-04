@@ -121,7 +121,7 @@ dispositivo e CSP nas rotas do Core.
 Continua em aberto:
 
 - CSP nas páginas dos outros módulos (scripts inline e Alpine) e validação no browser.
-- 2FA obrigatório por papel ou por empresa (CORE-05).
+- 2FA obrigatório por papel (CORE-05); a política por empresa está descrita na atualização de 2026-12-04 abaixo.
 - Registo e convites revelam se um e-mail já tem conta.
 - Envio síncrono do e-mail de convite.
 
@@ -139,3 +139,16 @@ A descrição anterior desta secção registava o estado antes da migração dos
 **Estado atual:** a CSP em modo `enforce` cobre as rotas do Core e a página pública `inicio`. A Faturação está coberta apenas em `Report-Only`. Armazém, Atelier, Estúdio de Música e Subscrições já não carregam Alpine clássico no layout partilhado e as suas views têm verificações estáticas nos testes, mas continuam fora do âmbito efetivo da CSP.
 
 **Pendente:** recolher e rever relatórios CSP reais do browser na Faturação, validar os fluxos funcionais em browser e só depois decidir a promoção para `enforce`. Para os restantes módulos, continuar a validação dos recursos carregados no browser antes de os incluir no âmbito CSP. A confirmação de que o endpoint de relatórios responde sem erro, isoladamente, não prova que não existam violações no browser.
+
+## Atualização (2026-12-04) — exigência de 2FA por empresa
+
+- A opção `configuracoes.seguranca.exigir_2fa` é lida por `Empresa::exigeDoisFatores()`; não requer migração.
+- O middleware central `IdentificarTenant` aplica a regra a todos os módulos que usam `tenant`. O superadministrador global, sem empresa, mantém o bypass próprio.
+- Sem 2FA, o utilizador pode abrir as definições da conta e executar os passos de ativação; a gestão de tokens API não é uma exceção. Os pedidos JSON/API recebem 403 e os pedidos web são encaminhados para a ativação.
+- A desativação voluntária é recusada pelo serviço enquanto a empresa exigir 2FA. A reposição administrativa continua disponível como recuperação: a conta reposta volta a ter de configurar 2FA antes de aceder aos módulos.
+- A atualização fiscal e a política de segurança são mescladas a partir da configuração relida sob bloqueio da empresa; o utilizador que altera é também relido e bloqueado, com autorização e 2FA revalidados dentro da transação.
+- O evento `empresa.seguranca.alterada` regista a alteração; `POST /utilizadores` tem limite de 20 pedidos por minuto.
+- Testes dedicados cobrem isolamento entre empresas, Armazém, superadministrador global, ativação, bloqueio de desativação e preservação de configurações.
+
+**Estado:** implementação em branch isolada; aguarda execução integral dos testes e CI antes de qualquer integração em `main`.
+

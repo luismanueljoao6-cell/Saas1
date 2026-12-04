@@ -125,7 +125,11 @@ class SegurancaContaController extends Controller
     {
         $utilizador = $this->utilizador($request);
 
-        $this->doisFatores->desativar($utilizador);
+        try {
+            $this->doisFatores->desativar($utilizador);
+        } catch (DomainException $e) {
+            return redirect()->route('core.seguranca.index')->with('erro', $e->getMessage());
+        }
 
         Log::info('Verificação em dois passos desativada.', [
             'utilizador_id' => $utilizador->id,
