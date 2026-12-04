@@ -156,8 +156,10 @@ class ProvisionamentoPapeisTest extends TestCase
         ])->assertSessionHas('sucesso');
 
         // Um papel personalizado com a permissão pode gerir a equipa sem ganhar acesso geral ao Estúdio.
+        $registrar->setPermissionsTeamId((int) $admin->empresa_id);
         $papelGestorEquipa = PapeisEstudio::papel('GestorEquipa', (int) $admin->empresa_id);
         $papelGestorEquipa->givePermissionTo(PapeisEstudio::EQUIPA_GERIR);
+        $registrar->forgetCachedPermissions();
 
         $gestorEquipa = User::create([
             'empresa_id' => $admin->empresa_id,
