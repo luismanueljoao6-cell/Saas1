@@ -1,5 +1,4 @@
 <?php
-
 use Illuminate\Support\Facades\Route;
 use Modules\Atelier\Http\Controllers\Admin\CampanhaController;
 use Modules\Atelier\Http\Controllers\Admin\ClienteCrmController;
