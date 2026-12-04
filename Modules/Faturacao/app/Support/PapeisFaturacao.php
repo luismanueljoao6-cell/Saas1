@@ -100,5 +100,4 @@ final class PapeisFaturacao
             $registrar->forgetCachedPermissions();
         }
     }
-
 }
