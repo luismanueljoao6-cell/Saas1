@@ -1,6 +1,6 @@
 # CORE-06 — Auditoria da API e da comunicação modular
 
-Estado: **em curso** (passos 1 a 3). Convenções para módulos em [`docs/api.md`](../api.md).
+Estado: **em curso** (passos 1 a 3 concluídos; passo 4 em validação na PR atual). Convenções para módulos em [`docs/api.md`](../api.md).
 
 ## Passo 1 — base segura (PR #126)
 
@@ -44,11 +44,18 @@ Estado: **em curso** (passos 1 a 3). Convenções para módulos em [`docs/api.md
 
 **Alternativa rejeitada.** Ligar `statefulApi()` para a API aceitar o cookie de sessão obrigaria a configurar CSRF e `SANCTUM_STATEFUL_DOMAINS` por ambiente e a escrever o cliente JavaScript; a página web reutiliza a sessão e o 2FA que já existem.
 
+## Passo 4 — primeira rota versionada (em validação na PR atual)
+
+- `GET /api/v1/core/empresa` expõe `EmpresaResumoResource`, com envelope `data` e lista explícita de campos.
+- A rota antiga `GET /api/core/empresa` permanece inalterada para compatibilidade; não é removida nesta fase.
+- Ambas usam `auth:sanctum`, `tenant` e `throttle:api`; a empresa é obtida exclusivamente pela relação do utilizador autenticado.
+- Testes cobrem 401 sem token, resposta estruturada, campos expostos e empresa do próprio utilizador.
+
 ## Ainda por fazer
 
-- Nenhuma rota de negócio usa `api.permissao` ainda: `GET /api/core/empresa` e a gestão de tokens são da própria conta. A primeira API de módulo deve usá-la.
-- Versionar a rota existente (`/api/v1/core/empresa`) antes de publicar clientes externos. Não foi identificada app cliente em produção.
-- Contratos de DTO e eventos para comunicação entre módulos.
+- Nenhuma rota de negócio de módulo usa `api.permissao` ainda: as rotas atuais do Core são de perfil/gestão da própria conta. A primeira API de negócio deve ser escolhida com base no contrato e nas permissões do módulo, sem expor endpoints improvisados.
+- Definir DTOs e contratos de eventos entre módulos, reutilizando os contratos/Outbox existentes em vez de criar uma segunda infraestrutura.
+- Política de descontinuação e prazo para a rota antiga, quando existirem clientes externos identificados. Não foi identificada app cliente em produção.
 - Identificação do dispositivo ou da app em cada token e revogação por dispositivo.
 - Tokens criados fora do fluxo (por exemplo, no tinker) trazem `*` e são recusados por `api.permissao`.
 
