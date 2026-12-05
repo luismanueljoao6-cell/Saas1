@@ -81,6 +81,8 @@ return [
     */
     'auth' => [
         'exigir_email_verificado' => (bool) env('CORE_EXIGIR_EMAIL_VERIFICADO', false),
+        // Mínimo de caracteres para palavras-passe novas (mínimo absoluto: 8).
+        'password_min' => max(8, (int) env('CORE_PASSWORD_MIN', 12)),
     ],
 
     /*
@@ -107,5 +109,20 @@ return [
     'seguranca' => [
         'cabecalhos' => (bool) env('CORE_CABECALHOS_SEGURANCA', true),
         'csp_modo' => env('CORE_CSP_MODO', 'enforce'),
+        // Impede comandos de migração destrutivos em produção, incluindo rollback.
+        'proibir_comandos_destrutivos' => (bool) env('CORE_PROIBIR_COMANDOS_DESTRUTIVOS', true),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Manutenção agendada
+    |--------------------------------------------------------------------------
+    |
+    | Retenção de jobs falhados em horas (0 = não limpar automaticamente).
+    | A limpeza do histórico de auditoria não é agendada.
+    |
+    */
+    'manutencao' => [
+        'jobs_falhados_horas' => max(0, (int) env('CORE_JOBS_FALHADOS_RETENCAO_HORAS', 720)),
     ],
 ];
