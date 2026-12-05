@@ -165,6 +165,35 @@ Até essa revisão, não iniciar workers nem executar comandos que consumam a fi
 - [ ] WhatsApp/SMS mantidos bloqueados até validação técnica e legal.
 - [ ] Monitorização, alertas e procedimento de recuperação documentados.
 
+## Manutenção agendada e proteção contra comandos destrutivos
+
+O Core agenda, diariamente e na hora local de Luanda:
+
+- \`sanctum:prune-expired --hours=48\` às 03:30: remove tokens Sanctum expirados há pelo menos 48 horas.
+- \`auth:clear-resets\` às 03:35: remove tokens expirados de redefinição de palavra-passe.
+- \`queue:prune-failed --hours=720\` às 03:40: remove jobs falhados com mais de 30 dias.
+  O período é configurável por \`CORE_JOBS_FALHADOS_RETENCAO_HORAS\`; valor 0 desativa esta limpeza.
+  O driver de jobs falhados deve ser \`database-uuids\`.
+
+As tarefas usam \`withoutOverlapping\` e \`onOneServer\`. Em instalações com várias
+instâncias, é obrigatório usar cache/locks partilhados. O cron Laravel deve executar
+\`php artisan schedule:run\` a cada minuto. A limpeza do histórico de auditoria
+(\`activitylog:clean\`) não é agendada: a retenção depende de decisão legal/fiscal.
+
+Em produção, ficam bloqueados \`migrate:fresh\`, \`migrate:refresh\`,
+\`migrate:reset\`, \`migrate:rollback\` e \`db:wipe\`, mesmo com \`--force\`.
+O Laravel protege os comandos fresh/refresh/reset/wipe através de
+\`DB::prohibitDestructiveCommands()\`; \`migrate:rollback\` recebe também uma proibição
+explícita. A configuração \`CORE_PROIBIR_COMANDOS_DESTRUTIVOS\` permite desligar o bloqueio
+apenas numa emergência aprovada; depois de executar a operação, deve ser reposta e
+a cache de configuração reconstruída.
+
+A política global \`Password::defaults()\` exige por omissão 12 caracteres nas palavras-passe
+novas (configurável por \`CORE_PASSWORD_MIN\`, nunca abaixo de 8), sem regras artificiais
+de composição. Em produção, usa \`uncompromised()\` do Laravel, com k-anonymity para
+verificar fugas conhecidas. Uma indisponibilidade do serviço não bloqueia a validação;
+o timeout padrão do Laravel é 30 segundos e a exceção é reportada.
+
 ## Limite de conclusão
 
 Os testes automatizados e os workflows CI aprovados validam o código nos
