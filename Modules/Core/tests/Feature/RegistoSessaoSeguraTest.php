@@ -72,7 +72,7 @@ class RegistoSessaoSeguraTest extends TestCase
                 'sqlite',
                 'insert into users (email) values (?)',
                 [],
-                new \\PDOException('UNIQUE constraint failed: users.email'),
+                new \PDOException('UNIQUE constraint failed: users.email'),
             ));
 
         $this->post('/registo', [
