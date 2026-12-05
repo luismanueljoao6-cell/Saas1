@@ -1,8 +1,8 @@
 # CORE-02 — Auditoria de multi-tenancy e isolamento
 
-Base: `origin/main` @ 45caf81. Auditoria por **leitura do código**; os testes
-foram executados no Codespace (ver o PR). A base de dados é partilhada
-(coluna `empresa_id`) e essa arquitetura foi preservada.
+Base: `main` (estado revisto em 2026-12-05). Auditoria por **leitura do código** e testes
+integrados em CI/Codespace. A base de dados é partilhada (coluna `empresa_id`) e essa
+arquitetura foi preservada.
 
 ## O que já está correto (verificado por leitura)
 
@@ -17,19 +17,15 @@ foram executados no Codespace (ver o PR). A base de dados é partilhada
 ## Lacunas encontradas
 
 1. **Sem API de execução por empresa.** Só existia `semTenant()` (bypass global). Vários jobs/comandos percorrem todas as empresas inteiramente em bypass (p. ex. `VerificarAniversariosJob`, `LembretesProvaJob`, `EnviarCampanhasAgendadasJob`, `VerificarSubscricoesExpiradasJob`, `ReconciliarPagamentosCommand`). Um erro de filtro nesses fluxos não tem rede de segurança.
-   **Corrigido (aditivo):** `TenantManager::comEmpresa(int, callable)`. A adoção pelos jobs existentes fica para a CORE-07 (filas), para não misturar refactors.
+   **Corrigido:** `TenantManager::comEmpresa(int, callable)` foi adotado nos jobs e comandos que percorrem empresas (Atelier, Subscrições e recuperação de pagamentos). A descoberta global limita-se a IDs/empresa; a leitura e escrita de negócio decorrem no contexto da empresa.
 2. **Escritas sem contexto só avisam** fora de testes (`CORE_TENANT_ESCRITAS_SEM_CONTEXTO` = `avisar`). **Decisão pendente:** medir os avisos (o script imprime a contagem) e testar `bloquear` em staging antes de o ativar em produção. Não foi alterado o valor por omissão.
-3. **Atelier**: uploads em `atelier/pedidos` e `atelier/portfolio` sem prefixo de empresa (Estúdio e Faturação já usam). Não há fuga demonstrada (o acesso passa por modelos com scope), mas impede segregar/limpar ficheiros por empresa. Pertence ao módulo Atelier; novos uploads podem usar prefixo sem migrar os antigos (o caminho fica guardado na BD).
-4. **`withoutGlobalScopes` sem filtro de empresa por perto** (heurística, requer revisão humana): `CampanhaReconciliador.php:74` e 3 ocorrências em `RecoverNotificationOutbox.php`. São operações de sistema entre empresas; rever na CORE-07.
+3. **Atelier — ficheiros:** as fotos de pedidos foram movidas para o disco privado `local` e caminhos `atelier/empresas/{empresa}/pedidos`; a migração verifica SHA-256 e preserva os originais para recuperação. O portfólio continua no disco `public` por desenho (conteúdo de apresentação) e a gestão administrativa filtra `empresa_id`; o prefixo por empresa no caminho pode ser melhorado separadamente, sem alterar a natureza pública dessas imagens.
+4. **`withoutGlobalScopes` em operações de sistema:** revisto na CORE-07. `CampanhaReconciliador` descobre IDs/empresa por SQL e reentra em `TenantManager::comEmpresa` antes de carregar/alterar modelos. `RecoverNotificationOutbox` faz descoberta global da Outbox e métricas agregadas; para cada notificação valida `empresa_id` e entra no contexto dessa empresa antes de processar. São fluxos cross-tenant deliberados, sem expor payloads na descoberta.
 
-## Não verificado neste PR
+## Estado atual (2026-12-05)
 
-- Concorrência entre empresas em MySQL (existe `tests/Support/ProcessosConcorrentes.php`; não foi executado por quem escreveu este documento).
-- Comportamento em Octane: o Octane não está instalado.
-
-## Estado atual (2026-12-01)
-
-- Lacunas 1, 3 e 4 (jobs por empresa com `comEmpresa()`, prefixo de empresa nos uploads do Atelier,
-  revisão dos `withoutGlobalScopes`) estão a ser tratadas na CORE-07 (PR #131, em rascunho, ainda não integrado).
-- Lacuna 2 continua por decidir: medir os avisos de `CORE_TENANT_ESCRITAS_SEM_CONTEXTO` em staging
-  antes de passar a `bloquear`. O valor por omissão continua `avisar`.
+- As lacunas 1 e 4 foram revistas e tratadas na CORE-07: jobs entram no contexto da empresa e as consultas globais da Outbox/Campanhas foram justificadas e limitadas.
+- As fotos dos pedidos do Atelier estão privadas e isoladas por empresa; o portfólio continua público por natureza e a administração é tenant-scoped.
+- A lacuna 2 permanece operacional: observar os avisos de `CORE_TENANT_ESCRITAS_SEM_CONTEXTO=avisar` em staging, corrigir todos os fluxos legítimos e só depois ativar `bloquear`. Não mudar o valor por omissão sem evidência dos logs.
+- Os testes do projeto e a concorrência real em MySQL são executados nos workflows CI. Isso não substitui a validação do ambiente de destino.
+- O comportamento em Octane não foi validado; Octane não está instalado no projeto.
