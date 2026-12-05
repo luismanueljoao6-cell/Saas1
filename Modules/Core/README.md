@@ -88,7 +88,8 @@ Convenções para módulos em `docs/api.md`. O que o Core já expõe:
 
 | Rota | Para quê |
 |---|---|
-| `GET /api/v1/core/empresa` | Resumo versionado da empresa (`EmpresaResumoResource`, envelope `data`, campos explícitos). |\n| `GET /api/core/empresa` | Rota legada mantida com a resposta original durante a transição. |
+| `GET /api/v1/core/empresa` | Resumo versionado da empresa (`EmpresaResumoResource`, envelope `data`, campos explícitos). |
+| `GET /api/core/empresa` | Rota legada mantida com a resposta original durante a transição. |
 | `GET /api/core/tokens` | Lista os tokens da própria conta (sem o segredo). |
 | `POST /api/core/tokens` | Emite um token: 2FA ativo, palavra-passe atual e código TOTP, 5 pedidos por minuto. O segredo só aparece uma vez. |
 | `DELETE /api/core/tokens` e `/{id}` | Revoga todos os tokens ou um, sempre da própria conta. |
