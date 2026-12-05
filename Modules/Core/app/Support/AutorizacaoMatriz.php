@@ -16,7 +16,7 @@ use Throwable;
  * declarada na rota", não "aberta".
  *
  * Classes, da mais forte para a mais fraca:
- *  - permissao: permission:/role_or_permission:/can:   (decide por permissão/Gate)
+ *  - permissao: permission:/role_or_permission:/can:/api.permissao: (decide por permissão/Gate)
  *  - papel: papel:/role:                               (decide pelo NOME de um papel)
  *  - papel-negativo: papel.nao:                        (só exclui nomes de papéis)
  *  - nenhuma: só 'auth' (+ tenant, subscrição, ...)
@@ -176,7 +176,7 @@ class AutorizacaoMatriz
             fn (string $m): bool => array_reduce($prefixos, fn (bool $achou, string $p): bool => $achou || str_starts_with($m, $p), false),
         ));
 
-        if (($permissoes = $com(['permission:', 'role_or_permission:', 'can:', 'acesso:'])) !== []) {
+        if (($permissoes = $com(['permission:', 'role_or_permission:', 'can:', 'acesso:', 'api.permissao:'])) !== []) {
             return [self::PERMISSAO, implode(' ', $permissoes)];
         }
 
