@@ -17,14 +17,14 @@ arquitetura foi preservada.
 ## Lacunas encontradas
 
 1. **Sem API de execução por empresa.** Só existia `semTenant()` (bypass global). Vários jobs/comandos percorrem todas as empresas inteiramente em bypass (p. ex. `VerificarAniversariosJob`, `LembretesProvaJob`, `EnviarCampanhasAgendadasJob`, `VerificarSubscricoesExpiradasJob`, `ReconciliarPagamentosCommand`). Um erro de filtro nesses fluxos não tem rede de segurança.
-   **Corrigido:** `TenantManager::comEmpresa(int, callable)` foi adotado nos jobs e comandos que percorrem empresas (Atelier, Subscrições e recuperação de pagamentos). A descoberta global limita-se a IDs/empresa; a leitura e escrita de negócio decorrem no contexto da empresa.
+   **Corrigido parcialmente por domínio:** `TenantManager::comEmpresa(int, callable)` foi adotado nos jobs do Atelier que percorrem empresas (aniversários, lembretes, campanhas e reconciliação). Os processos de Subscrições e reconciliação de pagamentos continuam a usar `semTenant()` explicitamente porque são rotinas globais da plataforma sobre dados de subscrição/pagamento; não devem ser convertidos mecanicamente sem redesenhar o fluxo e os seus testes.
 2. **Escritas sem contexto só avisam** fora de testes (`CORE_TENANT_ESCRITAS_SEM_CONTEXTO` = `avisar`). **Decisão pendente:** medir os avisos (o script imprime a contagem) e testar `bloquear` em staging antes de o ativar em produção. Não foi alterado o valor por omissão.
 3. **Atelier — ficheiros:** as fotos de pedidos foram movidas para o disco privado `local` e caminhos `atelier/empresas/{empresa}/pedidos`; a migração verifica SHA-256 e preserva os originais para recuperação. O portfólio continua no disco `public` por desenho (conteúdo de apresentação) e a gestão administrativa filtra `empresa_id`; o prefixo por empresa no caminho pode ser melhorado separadamente, sem alterar a natureza pública dessas imagens.
 4. **`withoutGlobalScopes` em operações de sistema:** revisto na CORE-07. `CampanhaReconciliador` descobre IDs/empresa por SQL e reentra em `TenantManager::comEmpresa` antes de carregar/alterar modelos. `RecoverNotificationOutbox` faz descoberta global da Outbox e métricas agregadas; para cada notificação valida `empresa_id` e entra no contexto dessa empresa antes de processar. São fluxos cross-tenant deliberados, sem expor payloads na descoberta.
 
 ## Estado atual (2026-12-05)
 
-- As lacunas 1 e 4 foram revistas e tratadas na CORE-07: jobs entram no contexto da empresa e as consultas globais da Outbox/Campanhas foram justificadas e limitadas.
+- Os jobs de negócio do Atelier entram no contexto da empresa. As rotinas de Subscrições/pagamentos permanecem globais por desenho; a Outbox e a reconciliação de campanhas foram revistas, com reentrada no tenant antes de ler/alterar dados de negócio.
 - As fotos dos pedidos do Atelier estão privadas e isoladas por empresa; o portfólio continua público por natureza e a administração é tenant-scoped.
 - A lacuna 2 permanece operacional: observar os avisos de `CORE_TENANT_ESCRITAS_SEM_CONTEXTO=avisar` em staging, corrigir todos os fluxos legítimos e só depois ativar `bloquear`. Não mudar o valor por omissão sem evidência dos logs.
 - Os testes do projeto e a concorrência real em MySQL são executados nos workflows CI. Isso não substitui a validação do ambiente de destino.
