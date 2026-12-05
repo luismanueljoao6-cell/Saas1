@@ -25,7 +25,7 @@ Route::middleware(['auth:sanctum', 'tenant', 'throttle:api'])->group(function ()
 
     Route::get('/core/tokens', [TokenApiController::class, 'index'])->name('api.core.tokens.index');
     Route::post('/core/tokens', [TokenApiController::class, 'store'])
-        ->middleware('throttle:5,1')
+        ->middleware('throttle:api-token-emission')
         ->name('api.core.tokens.store');
     Route::delete('/core/tokens', [TokenApiController::class, 'destroyAll'])
         ->name('api.core.tokens.destroy-all');
