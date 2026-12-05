@@ -1,6 +1,6 @@
 # CORE-06 — Auditoria da API e da comunicação modular
 
-Estado: **em curso** (passos 1 a 4 concluídos; primeira rota de negócio em validação nesta PR). Convenções para módulos em [`docs/api.md`](../api.md).
+Estado: **em curso** (passos 1 a 5 concluídos; contratos DTO/eventos e evolução da API continuam pendentes). Convenções para módulos em [`docs/api.md`](../api.md).
 
 ## Passo 1 — base segura (PR #126)
 
@@ -44,7 +44,7 @@ Estado: **em curso** (passos 1 a 4 concluídos; primeira rota de negócio em val
 
 **Alternativa rejeitada.** Ligar `statefulApi()` para a API aceitar o cookie de sessão obrigaria a configurar CSRF e `SANCTUM_STATEFUL_DOMAINS` por ambiente e a escrever o cliente JavaScript; a página web reutiliza a sessão e o 2FA que já existem.
 
-## Passo 4 — primeira rota versionada (em validação na PR atual)
+## Passo 4 — primeira rota versionada (PR #183, integrada)
 
 - `GET /api/v1/core/empresa` expõe `EmpresaResumoResource`, com envelope `data` e lista explícita de campos.
 - A rota antiga `GET /api/core/empresa` permanece inalterada para compatibilidade; não é removida nesta fase.
@@ -52,13 +52,13 @@ Estado: **em curso** (passos 1 a 4 concluídos; primeira rota de negócio em val
 - A nova rota é de autoatendimento: devolve apenas o resumo da empresa associada à identidade autenticada; não permite escolher empresa por parâmetro nem consultar dados de negócio. Por isso, a matriz de autorização regista explicitamente `GET api/v1/core/empresa` como rota autenticada sem middleware de permissão, tal como o endpoint legado de perfil.
 - Testes cobrem 401 sem token, resposta estruturada, campos expostos e empresa do próprio utilizador.
 
-## Passo 5 — primeira rota de negócio de módulo
+## Passo 5 — primeira rota de negócio de módulo (PR #184, integrada)
 
 - `GET /api/v1/faturacao/faturas` é somente de leitura e usa `FaturaResumoResource` com seleção explícita de campos; não expõe hash, snapshot fiscal, observações, NIF ou contactos.
 - Reutiliza a consulta, os filtros e a paginação da lista web de faturas, evitando duplicar regras de consulta.
 - Middleware: `auth:sanctum`, `tenant`, `subscricao.ativa`, `servico:faturacao`, `throttle:api` e `api.permissao:faturacao.acesso`.
 - O tenant vem exclusivamente do utilizador autenticado. A consulta mantém o scope global `BelongsToTenant`.
-- Testes cobrem token obrigatório, ability explícita, permissão atual, campos expostos, filtros e isolamento entre empresas.
+- Testes cobrem token obrigatório, ability explícita, permissão atual, campos expostos, filtros e isolamento entre empresas. CI SQLite/MySQL, concorrência MySQL, auditorias de subscrição e dependências passaram antes da integração.
 
 ## Ainda por fazer
 
