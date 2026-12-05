@@ -132,6 +132,7 @@ class LoginDoisFatoresTest extends TestCase
         $this->assertAuthenticatedAs($utilizador);
         $this->assertNull($utilizador->fresh()->remember_token);
     }
+
     public function test_empresa_eliminada_entre_a_palavra_passe_e_o_codigo_nao_entra(): void
     {
         [$utilizador, $segredo] = $this->comDoisFatores();
@@ -144,5 +145,4 @@ class LoginDoisFatoresTest extends TestCase
 
         $this->assertGuest();
     }
-
 }
