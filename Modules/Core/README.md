@@ -89,6 +89,7 @@ Convenções para módulos em `docs/api.md`. O que o Core já expõe:
 | Rota | Para quê |
 |---|---|
 | `GET /api/v1/core/empresa` | Resumo versionado da empresa (`EmpresaResumoResource`, envelope `data`, campos explícitos). |
+| `GET /api/v1/faturacao/faturas` | Primeira rota de negócio versionada da Faturação; leitura paginada, `FaturaResumoResource` e `api.permissao:faturacao.acesso`. |
 | `GET /api/core/empresa` | Rota legada mantida com a resposta original durante a transição. |
 | `GET /api/core/tokens` | Lista os tokens da própria conta (sem o segredo). |
 | `POST /api/core/tokens` | Emite um token: 2FA ativo, palavra-passe atual e código TOTP, 5 pedidos por minuto. O segredo só aparece uma vez. |
@@ -97,7 +98,7 @@ Convenções para módulos em `docs/api.md`. O que o Core já expõe:
 
 - As regras de emissão estão num só sítio: `Services\ApiTokenService`. As abilities são as permissões efetivas do utilizador na empresa; o cliente nunca as escolhe.
 - Configuração: `SANCTUM_TOKEN_PREFIX` (omissão `saas1_`), `SANCTUM_EXPIRATION` (expiração global, desligada) e `CORE_API_TOKEN_EXPIRATION_DAYS` (validade dos tokens novos: 30 por omissão, entre 1 e 365).
-- Rotas de negócio da API: `auth:sanctum`, `tenant`, `throttle:api` (60 por minuto por utilizador) e `api.permissao:<permissão>`, que exige a permissão atual **e** a ability explícita no token. A primeira rota versionada de perfil é `GET /api/v1/core/empresa`; a primeira rota de negócio de módulo continua pendente.
+- Rotas de negócio da API: `auth:sanctum`, `tenant`, `throttle:api` (60 por minuto por utilizador) e `api.permissao:<permissão>`, que exige a permissão atual **e** a ability explícita no token. A primeira rota versionada de perfil é `GET /api/v1/core/empresa`; a primeira rota de negócio é `GET /api/v1/faturacao/faturas`, com tenant, subscrição, serviço e ability explícita.
 - Os tokens são revogados ao alterar a palavra-passe, terminar as outras sessões, ativar ou desativar o 2FA, repor o 2FA e desativar o utilizador.
 - Estado e decisões: `docs/auditorias/core-06-api.md`.
 
@@ -111,7 +112,7 @@ validação de dependências e impacto operacional.
 
 Em aberto por fase (detalhe em `docs/auditorias/`):
 
-- **CORE-02:** decidir o modo `bloquear` para escritas sem contexto (`CORE_TENANT_ESCRITAS_SEM_CONTEXTO`); os jobs por empresa e o storage privado do Atelier entraram na CORE-07 (PR #131 e #140).
-- **CORE-03:** CSP nas páginas dos restantes módulos e validação no browser; rever os relatórios CSP reais da Faturação antes de promover de `Report-Only` para `enforce`; 2FA obrigatório por papel ou empresa; o registo e os convites ainda revelam se um e-mail já tem conta.
+- **CORE-02:** observar os avisos de staging de `CORE_TENANT_ESCRITAS_SEM_CONTEXTO` e só depois ativar `bloquear`; os jobs por empresa, a revisão dos bypasses e o isolamento das fotografias foram tratados na CORE-07. A configuração não deve ser endurecida sem evidência operacional.
+- **CORE-03:** validar relatórios CSP reais no browser antes de promover qualquer módulo para `enforce`; a política 2FA por empresa está implementada, mas a obrigatoriedade por papel continua pendente; registo e convites ainda revelam se um e-mail já tem conta e o envio do convite continua síncrono.
 - **CORE-05:** permissões explícitas no Core, fallback por papel removido e Policies integradas. Resolver central do Gate, limites Admin, concessões individuais tenant-scoped, delegação com teto por papel, convites por papel e auditoria implementados na PR #139. A migração dos módulos de `papel:` para `permission:` está concluída: Armazém, Estúdio, Atelier e Faturação usam permissões explícitas. Depois de implantar esta versão, corre `php artisan core:provisionar-servicos` para provisionar as permissões da Faturação nas empresas existentes.
-- **CORE-06:** versionar a API (`/api/v1`), DTOs e eventos entre módulos e a primeira rota de negócio com `api.permissao`.
+- **CORE-06:** primeira rota de negócio integrada (`GET /api/v1/faturacao/faturas`); continuam pendentes contratos DTO/eventos entre módulos, política de descontinuação da rota legada e identificação/revogação de tokens por dispositivo.
