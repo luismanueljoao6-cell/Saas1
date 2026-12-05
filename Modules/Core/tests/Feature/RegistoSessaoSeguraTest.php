@@ -89,5 +89,4 @@ class RegistoSessaoSeguraTest extends TestCase
             ->assertSessionHas('erro', 'Não foi possível concluir o registo. Tenta novamente em instantes.')
             ->assertSessionHasNoErrors();
     }
-
 }
