@@ -3,10 +3,12 @@
 namespace Modules\Core\Providers;
 
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Database\Console\Migrations\RollbackCommand;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -144,6 +146,9 @@ class CoreServiceProvider extends ServiceProvider
         $this->registerMenuItems();
         $this->limparTenantEntreJobs();
         $this->agendarRecuperacaoDaOutbox();
+        $this->agendarManutencao();
+        $this->definirPoliticaDePalavraPasse();
+        $this->proibirComandosDestrutivos();
 
         $this->app->register(RouteServiceProvider::class);
         $this->app->register(ApiServiceProvider::class);
@@ -169,6 +174,65 @@ class CoreServiceProvider extends ServiceProvider
                 ->withoutOverlapping(10)
                 ->onOneServer();
         });
+    }
+
+    /**
+     * Manutenção diária, na hora de Luanda, com locks partilhados entre instâncias.
+     * A limpeza do histórico de auditoria fica deliberadamente fora do scheduler:
+     * a retenção é uma decisão legal/fiscal.
+     */
+    protected function agendarManutencao(): void
+    {
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $schedule->command('sanctum:prune-expired', ['--hours=48'])
+                ->dailyAt('03:30')
+                ->name('core:sanctum-prune-expired')
+                ->withoutOverlapping(60)
+                ->onOneServer();
+
+            $schedule->command('auth:clear-resets')
+                ->dailyAt('03:35')
+                ->name('core:auth-clear-resets')
+                ->withoutOverlapping(60)
+                ->onOneServer();
+
+            $horas = (int) config('core.manutencao.jobs_falhados_horas', 720);
+
+            if ($horas > 0) {
+                $schedule->command('queue:prune-failed', ['--hours='.$horas])
+                    ->dailyAt('03:40')
+                    ->name('core:queue-prune-failed')
+                    ->withoutOverlapping(60)
+                    ->onOneServer();
+            }
+        });
+    }
+
+    /**
+     * Política única para palavras-passe novas: comprimento mínimo configurável,
+     * sem impor regras artificiais de composição. A verificação de fugas públicas
+     * só é feita em produção, usando o mecanismo k-anonymity do Laravel.
+     */
+    protected function definirPoliticaDePalavraPasse(): void
+    {
+        Password::defaults(function (): Password {
+            $regra = Password::min(max(8, (int) config('core.password_min', 12)));
+
+            return $this->app->isProduction() ? $regra->uncompromised() : $regra;
+        });
+    }
+
+    /**
+     * Bloqueia os comandos destrutivos suportados pelo Laravel e, explicitamente,
+     * migrate:rollback, que não faz parte do conjunto coberto pelo método DB.
+     */
+    protected function proibirComandosDestrutivos(): void
+    {
+        $proibir = $this->app->isProduction()
+            && (bool) config('core.seguranca.proibir_comandos_destrutivos', true);
+
+        DB::prohibitDestructiveCommands($proibir);
+        RollbackCommand::prohibit($proibir);
     }
 
     protected function registerViews(): void
