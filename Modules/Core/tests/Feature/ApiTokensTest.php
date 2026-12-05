@@ -191,4 +191,32 @@ class ApiTokensTest extends TestCase
         $registrar->setPermissionsTeamId(null);
         $registrar->forgetCachedPermissions();
     }
+    public function test_limite_de_emissao_de_tokens_e_por_utilizador_mesmo_com_rotacao_de_ip(): void
+    {
+        $user = $this->utilizador('640000008', 'api-token-8@example.test');
+        $this->ativarDoisFatores($user);
+        $token = $this->tokenDaConta($user);
+
+        for ($i = 1; $i <= 5; $i++) {
+            $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.'.$i])
+                ->withToken($token)
+                ->postJson('/api/core/tokens', [
+                    'name' => 'Tentativa '.$i,
+                    'password' => 'Palavra-passe-incorreta',
+                    'codigo' => '000000',
+                ])
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors('password');
+        }
+
+        $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.20'])
+            ->withToken($token)
+            ->postJson('/api/core/tokens', [
+                'name' => 'Tentativa válida',
+                'password' => 'Senha-Forte-123!',
+                'codigo' => $this->codigoSeguinte($user),
+            ])
+            ->assertTooManyRequests();
+    }
+
 }
