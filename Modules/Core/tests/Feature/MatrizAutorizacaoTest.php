@@ -48,6 +48,7 @@ class MatrizAutorizacaoTest extends TestCase
         Route::middleware(['auth', 'papel.nao:Costureira'])->get('/_matriz/negativo', fn () => 'ok');
         Route::middleware(['auth'])->get('/_matriz/nenhuma', fn () => 'ok');
         Route::middleware(['auth:sanctum', 'can:t.gerir'])->post('/_matriz/api', fn () => 'ok');
+        Route::middleware(['auth:sanctum', 'api.permissao:t.api'])->get('/_matriz/api-permissao', fn () => 'ok');
 
         $l = $this->porChave();
 
@@ -56,7 +57,9 @@ class MatrizAutorizacaoTest extends TestCase
         $this->assertSame(AutorizacaoMatriz::PAPEL_NEGATIVO, $l['GET _matriz/negativo']['protecao']);
         $this->assertSame(AutorizacaoMatriz::NENHUMA, $l['GET _matriz/nenhuma']['protecao']);
         $this->assertSame(AutorizacaoMatriz::PERMISSAO, $l['POST _matriz/api']['protecao']);
+        $this->assertSame(AutorizacaoMatriz::PERMISSAO, $l['GET _matriz/api-permissao']['protecao']);
         $this->assertSame('permission:t.ver', $l['GET _matriz/permissao']['detalhe']);
+        $this->assertSame('api.permissao:t.api', $l['GET _matriz/api-permissao']['detalhe']);
     }
 
     public function test_a_permissao_prevalece_sobre_o_papel(): void
