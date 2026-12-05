@@ -2,10 +2,10 @@
 
 namespace Modules\Core\Http\Controllers\Auth;
 
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 use Modules\Core\Http\Requests\RegistarEmpresaRequest;
