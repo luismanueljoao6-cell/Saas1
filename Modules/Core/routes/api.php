@@ -12,7 +12,7 @@ use Modules\Core\Http\Controllers\Api\TokenApiController;
 | A emissão de tokens exige uma sessão Sanctum autenticada, palavra-passe
 | atual e TOTP válido. O endpoint não é um login público nem aceita abilities.
 */
-Route::middleware(['auth:sanctum', 'tenant', 'throttle:api'])->group(function () {
+Route::middleware(['auth:sanctum', 'tenant', 'throttle:api'])->group(function () {\n    Route::get('/v1/core/empresa', [EmpresaApiController::class, 'show'])\n        ->name('api.v1.core.empresa');\n
     Route::get('/core/empresa', function (Request $request) {
         return $request->user()->empresa()->select([
             'id', 'nome_comercial', 'nif', 'estado_subscricao', 'subscricao_expira_em',
