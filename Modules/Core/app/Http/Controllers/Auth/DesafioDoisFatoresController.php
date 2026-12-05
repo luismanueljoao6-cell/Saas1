@@ -119,8 +119,9 @@ class DesafioDoisFatoresController extends Controller
 
         $utilizador = User::query()->find($estado['id'] ?? 0);
 
-        // Volta a verificar: a conta pode ter sido desativada ou ter perdido o 2FA entretanto.
-        if ($utilizador === null || ! $utilizador->ativo || ! $utilizador->temDoisFatoresAtivos()) {
+        // Volta a verificar o estado da conta, da empresa e do 2FA: qualquer um pode mudar
+        // depois da palavra-passe e antes da confirmação do segundo fator.
+        if ($utilizador === null || ! $utilizador->ativo || $utilizador->empresaIndisponivel() || ! $utilizador->temDoisFatoresAtivos()) {
             $request->session()->forget(self::CHAVE_SESSAO);
 
             return null;
