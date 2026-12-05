@@ -3,6 +3,7 @@
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
+use Modules\Core\Http\Controllers\Api\EmpresaApiController;
 use Modules\Core\Http\Controllers\Api\TokenApiController;
 
 /*
@@ -13,6 +14,9 @@ use Modules\Core\Http\Controllers\Api\TokenApiController;
 | atual e TOTP válido. O endpoint não é um login público nem aceita abilities.
 */
 Route::middleware(['auth:sanctum', 'tenant', 'throttle:api'])->group(function () {
+    Route::get('/v1/core/empresa', [EmpresaApiController::class, 'show'])
+        ->name('api.v1.core.empresa');
+
     Route::get('/core/empresa', function (Request $request) {
         return $request->user()->empresa()->select([
             'id', 'nome_comercial', 'nif', 'estado_subscricao', 'subscricao_expira_em',

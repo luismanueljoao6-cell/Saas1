@@ -5,6 +5,7 @@
     "DELETE conta/seguranca/tokens/{token}": "nenhuma",
     "GET api/core/empresa": "nenhuma",
     "GET api/core/tokens": "nenhuma",
+    "GET api/v1/core/empresa": "nenhuma",
     "GET conta/seguranca": "nenhuma",
     "GET conta/seguranca/tokens": "nenhuma",
     "GET painel": "nenhuma",

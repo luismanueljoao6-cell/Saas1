@@ -6,6 +6,7 @@ O Core fornece autenticação, contexto multiempresa e limites transversais. Cad
 
 - Ficheiro: `Modules/<Modulo>/routes/api.php` (montado pelo provider do módulo sob o prefixo `/api`).
 - Endpoints novos devem usar `/api/v1/...`. Alterações incompatíveis exigem nova versão e período de migração.
+- O resumo da empresa está disponível em `GET /api/v1/core/empresa` com envelope `data` e campos explícitos. A rota antiga `GET /api/core/empresa` mantém a resposta original durante a transição; não remover sem política de descontinuação e aviso aos clientes.
 - Rotas privadas usam a sequência `auth:sanctum`, `tenant`, `throttle:api` e, depois, `api.permissao:<permissão>` (ver "Tokens e abilities").
 - O middleware `tenant` determina a empresa a partir do utilizador autenticado. Nunca aceitar `empresa_id` do corpo, query string ou cabeçalhos como fonte de autoridade.
 - O grupo `api` não tem sessão: `auth:sanctum` só aceita tokens Bearer nestas rotas.

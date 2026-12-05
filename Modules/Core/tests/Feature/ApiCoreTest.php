@@ -76,6 +76,33 @@ class ApiCoreTest extends TestCase
         $this->getJson('/api/core/empresa')->assertUnauthorized();
     }
 
+    public function test_endpoint_v1_sem_token_responde_401_em_json(): void
+    {
+        $this->getJson('/api/v1/core/empresa')->assertUnauthorized();
+    }
+
+    public function test_endpoint_v1_devolve_resource_com_campos_explicitos_da_propria_empresa(): void
+    {
+        [$empresa, $utilizador] = $this->utilizador('630000008');
+        $token = $utilizador->createToken('cliente-v1')->plainTextToken;
+
+        $this->withToken($token)
+            ->getJson('/api/v1/core/empresa')
+            ->assertOk()
+            ->assertJsonStructure([
+                'data' => [
+                    'id',
+                    'nome_comercial',
+                    'nif',
+                    'estado_subscricao',
+                    'subscricao_expira_em',
+                ],
+            ])
+            ->assertJsonPath('data.id', $empresa->id)
+            ->assertJsonPath('data.nif', '630000008')
+            ->assertJsonMissingPath('data.configuracoes');
+    }
+
     public function test_token_valido_devolve_so_a_propria_empresa(): void
     {
         [$empresaA, $a] = $this->utilizador('630000001');
