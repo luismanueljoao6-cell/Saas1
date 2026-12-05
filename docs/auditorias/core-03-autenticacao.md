@@ -72,7 +72,7 @@ abaixo registam o estado integrado na `main` até 2026-12-05.
 ## Fora do CORE-03 (passa para as fases seguintes)
 
 - **CORE-05** — autorização: a política de 2FA por empresa foi implementada; a obrigatoriedade por papel continua pendente, assim como decisões de produto sobre enumeração de e-mails.
-- **CORE-06** — API: emissão de tokens Sanctum, abilities e expiração.
+- **CORE-06** — API versionada, emissão/gestão de tokens e primeira rota de negócio estão integradas; continuam pendentes os contratos DTO/eventos entre módulos e a política de descontinuação da rota legada.
 - **CORE-08** — auditoria: eventos de segurança no Activitylog (hoje só `Log::info`).
 - **CORE-11** — Content-Security-Policy (exige nonce no script do tema e remover o Alpine por CDN).
 - Registo e convites continuam a revelar se um e-mail já tem conta (validação `unique`).
