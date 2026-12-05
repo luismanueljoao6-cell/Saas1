@@ -189,7 +189,7 @@ class FaturasApiTest extends TestCase
         $token = $this->adminA->createToken('filtro', [PapeisFaturacao::ACESSO])->plainTextToken;
 
         $this->withToken($token)
-            ->getJson('/api/v1/faturacao/faturas?q='.urlencode((string) $fatura->numero_documento))
+            ->getJson('/api/v1/faturacao/faturas?q='.urlencode('Cliente API A'))
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $fatura->id);
