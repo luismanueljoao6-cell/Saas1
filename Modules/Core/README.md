@@ -88,7 +88,7 @@ Convenções para módulos em `docs/api.md`. O que o Core já expõe:
 
 | Rota | Para quê |
 |---|---|
-| `GET /api/core/empresa` | Dados básicos da empresa do utilizador (`auth:sanctum`, `tenant`, `throttle:api`). |
+| `GET /api/v1/core/empresa` | Resumo versionado da empresa (`EmpresaResumoResource`, envelope `data`, campos explícitos). |\n| `GET /api/core/empresa` | Rota legada mantida com a resposta original durante a transição. |
 | `GET /api/core/tokens` | Lista os tokens da própria conta (sem o segredo). |
 | `POST /api/core/tokens` | Emite um token: 2FA ativo, palavra-passe atual e código TOTP, 5 pedidos por minuto. O segredo só aparece uma vez. |
 | `DELETE /api/core/tokens` e `/{id}` | Revoga todos os tokens ou um, sempre da própria conta. |
@@ -96,7 +96,7 @@ Convenções para módulos em `docs/api.md`. O que o Core já expõe:
 
 - As regras de emissão estão num só sítio: `Services\ApiTokenService`. As abilities são as permissões efetivas do utilizador na empresa; o cliente nunca as escolhe.
 - Configuração: `SANCTUM_TOKEN_PREFIX` (omissão `saas1_`), `SANCTUM_EXPIRATION` (expiração global, desligada) e `CORE_API_TOKEN_EXPIRATION_DAYS` (validade dos tokens novos: 30 por omissão, entre 1 e 365).
-- Rotas de negócio da API: `auth:sanctum`, `tenant`, `throttle:api` (60 por minuto por utilizador) e `api.permissao:<permissão>`, que exige a permissão atual **e** a ability explícita no token.
+- Rotas de negócio da API: `auth:sanctum`, `tenant`, `throttle:api` (60 por minuto por utilizador) e `api.permissao:<permissão>`, que exige a permissão atual **e** a ability explícita no token. A primeira rota versionada de perfil é `GET /api/v1/core/empresa`; a primeira rota de negócio de módulo continua pendente.
 - Os tokens são revogados ao alterar a palavra-passe, terminar as outras sessões, ativar ou desativar o 2FA, repor o 2FA e desativar o utilizador.
 - Estado e decisões: `docs/auditorias/core-06-api.md`.
 
