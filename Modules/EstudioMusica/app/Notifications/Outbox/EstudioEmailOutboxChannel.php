@@ -1,24 +1,19 @@
 <?php
 
-namespace Modules\EstudioMusica\Notifications\Outbox;
+namespace Modules\\EstudioMusica\\Notifications\\Outbox;
 
-use Illuminate\Support\Facades\Mail;
+use Illuminate\\Support\\Facades\\Mail;
 use InvalidArgumentException;
-use Modules\Core\Models\NotificationOutbox;
-use Modules\Core\Notifications\Contracts\NotificationChannel;
-use Modules\Core\Notifications\DTO\NotificationSendResult;
-use Modules\Core\Notifications\Exceptions\ResultadoIndeterminadoException;
-use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
+use Modules\\Core\\Models\\NotificationOutbox;
+use Modules\\Core\\Notifications\\Contracts\\NotificationChannel;
+use Modules\\Core\\Notifications\\DTO\\NotificationSendResult;
+use Modules\\Core\\Notifications\\Exceptions\\ResultadoIndeterminadoException;
+use Symfony\\Component\\Mailer\\Exception\\TransportExceptionInterface;
 use Throwable;
 
 /**
  * E-mail do Estúdio na Outbox partilhada do Core: a chave de idempotência
  * fica na base de dados (e não numa cache) e o resultado é classificado.
- *
- *  - Falha ANTES de o SMTP aceitar (ligação, credenciais, 4xx/5xx): recusa
- *    explícita, segue a NotificationRetryPolicy.
- *  - Timeout, ligação cortada a meio ou qualquer erro depois do envio: a
- *    mensagem pode ter saído; fica «unknown_result», sem retry automático.
  */
 final class EstudioEmailOutboxChannel implements NotificationChannel
 {
@@ -31,6 +26,10 @@ final class EstudioEmailOutboxChannel implements NotificationChannel
 
     public function send(NotificationOutbox $notification): NotificationSendResult
     {
+        if (($recusa = app(ConsentimentoMarketingNoEnvio::class)->recusaSe($notification)) !== null) {
+            return $recusa;
+        }
+
         $email = trim((string) $notification->recipient);
         $assunto = $notification->payload['subject'] ?? null;
         $mensagem = $notification->payload['message'] ?? null;
@@ -50,7 +49,6 @@ final class EstudioEmailOutboxChannel implements NotificationChannel
         } catch (TransportExceptionInterface $e) {
             return $this->falhaDeTransporte($e);
         } catch (Throwable $e) {
-            // Na dúvida (erro depois do envio, listener, configuração) não se repete sozinho.
             throw new ResultadoIndeterminadoException(
                 'Erro inesperado no envio de e-mail; não é possível garantir que a mensagem não saiu: '.mb_substr($e->getMessage(), 0, 300),
                 0,
@@ -66,7 +64,7 @@ final class EstudioEmailOutboxChannel implements NotificationChannel
         $mensagem = mb_substr($e->getMessage(), 0, 500);
         $codigo = (int) $e->getCode();
 
-        if ($codigo === 0 && preg_match('/but got code "(\d{3})"/', $mensagem, $m) === 1) {
+        if ($codigo === 0 && preg_match('/but got code "(\\d{3})"/', $mensagem, $m) === 1) {
             $codigo = (int) $m[1];
         }
 
@@ -74,7 +72,6 @@ final class EstudioEmailOutboxChannel implements NotificationChannel
             return NotificationSendResult::rejected(self::PROVEDOR, $mensagem, 'provider_auth_failed', $codigo ?: null);
         }
 
-        // Nunca chegou a ligar: seguro repetir.
         if (str_contains($mensagem, 'Connection could not be established')) {
             return NotificationSendResult::rejected(self::PROVEDOR, $mensagem, 'connection_failed');
         }
@@ -87,7 +84,6 @@ final class EstudioEmailOutboxChannel implements NotificationChannel
             return NotificationSendResult::rejected(self::PROVEDOR, $mensagem, 'smtp_temporary', $codigo);
         }
 
-        // Timeout ou ligação cortada a meio: a mensagem pode já ter sido aceite.
         throw new ResultadoIndeterminadoException(
             'Resultado do envio de e-mail indeterminado: '.$mensagem,
             0,
