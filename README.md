@@ -21,6 +21,10 @@ automatizados (`php artisan test`) e uso real, ponta a ponta, num
 GitHub Codespace — registo de empresa, login, criação e emissão de
 faturas, subscrição a um plano, e exportação SAF-T processada em fila.
 
+## Preparação para produção
+
+Antes de qualquer implantação real, seguir o [guia de preparação e validação para produção](docs/deploy-producao.md) e o [guia operacional do CORE-07](docs/operacao-core-07.md). Os testes automatizados não substituem backups restauráveis, homologação, validação dos serviços externos nem aceitação no ambiente de destino.
+
 ## ⚠️ Conformidade AGT — ler antes de qualquer uso real
 
 O módulo de Faturação implementa a numeração sequencial, a cadeia de
