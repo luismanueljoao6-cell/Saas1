@@ -6,7 +6,8 @@ O Core fornece autenticação, contexto multiempresa e limites transversais. Cad
 
 - Ficheiro: `Modules/<Modulo>/routes/api.php` (montado pelo provider do módulo sob o prefixo `/api`).
 - Endpoints novos devem usar `/api/v1/...`. Alterações incompatíveis exigem nova versão e período de migração.
-- O resumo da empresa está disponível em `GET /api/v1/core/empresa` com envelope `data` e campos explícitos. A rota antiga `GET /api/core/empresa` mantém a resposta original durante a transição; não remover sem política de descontinuação e aviso aos clientes.
+- O resumo da empresa está disponível em `GET /api/v1/core/empresa` com envelope `data` e campos explícitos.
+- A Faturação disponibiliza `GET /api/v1/faturacao/faturas`, uma consulta paginada e somente de leitura com `FaturaResumoResource`; aceita os filtros `q` e `estado` e expõe apenas número/tipo/data/estado/total/moeda e nome do cliente. A rota antiga `GET /api/core/empresa` mantém a resposta original durante a transição; não remover sem política de descontinuação e aviso aos clientes.
 - Rotas privadas usam a sequência `auth:sanctum`, `tenant`, `throttle:api` e, depois, `api.permissao:<permissão>` (ver "Tokens e abilities").
 - O middleware `tenant` determina a empresa a partir do utilizador autenticado. Nunca aceitar `empresa_id` do corpo, query string ou cabeçalhos como fonte de autoridade.
 - O grupo `api` não tem sessão: `auth:sanctum` só aceita tokens Bearer nestas rotas.
@@ -36,7 +37,7 @@ O Core fornece autenticação, contexto multiempresa e limites transversais. Cad
 - As abilities de um token são as permissões efetivas do utilizador na empresa no momento da emissão. O cliente não as escolhe: campos enviados são ignorados.
 - `api.permissao:<permissão>` (`ExigirPermissaoApi`) exige as duas coisas: o utilizador tem agora a permissão **e** o token traz a ability explícita. Recusa tokens transitórios (sessão) e tokens com `*`.
 - Se o utilizador perder uma permissão depois da emissão, perde o acesso logo; se a ganhar, só a usa com um token novo.
-- Hoje nenhuma rota de negócio usa `api.permissao`: `GET /api/core/empresa` e a gestão de tokens são da própria conta. Os módulos que expuserem API devem usá-la.
+- `GET /api/v1/faturacao/faturas` é a primeira rota de negócio com `api.permissao:faturacao.acesso`. Além da autenticação, exige subscrição com acesso e adesão ao serviço Faturação. A consulta reutiliza a mesma query e filtros da lista web, mantém o TenantScope e devolve um Resource com campos permitidos.
 - Tokens criados fora deste fluxo (por exemplo, no tinker) trazem `*` e são recusados por `api.permissao`.
 
 ## Limites
