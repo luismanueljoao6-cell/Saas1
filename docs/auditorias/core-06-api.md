@@ -49,6 +49,7 @@ Estado: **em curso** (passos 1 a 3 concluídos; passo 4 em validação na PR atu
 - `GET /api/v1/core/empresa` expõe `EmpresaResumoResource`, com envelope `data` e lista explícita de campos.
 - A rota antiga `GET /api/core/empresa` permanece inalterada para compatibilidade; não é removida nesta fase.
 - Ambas usam `auth:sanctum`, `tenant` e `throttle:api`; a empresa é obtida exclusivamente pela relação do utilizador autenticado.
+- A nova rota é de autoatendimento: devolve apenas o resumo da empresa associada à identidade autenticada; não permite escolher empresa por parâmetro nem consultar dados de negócio. Por isso, a matriz de autorização regista explicitamente `GET api/v1/core/empresa` como rota autenticada sem middleware de permissão, tal como o endpoint legado de perfil.
 - Testes cobrem 401 sem token, resposta estruturada, campos expostos e empresa do próprio utilizador.
 
 ## Ainda por fazer
