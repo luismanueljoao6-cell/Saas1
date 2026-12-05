@@ -128,12 +128,15 @@ npm run build
 php artisan down --retry=60
 php artisan migrate --force
 php artisan core:provisionar-servicos
-php artisan optimize:clear
 php artisan config:cache
 php artisan view:cache
 php artisan queue:restart
 php artisan up
 ```
+
+Não executar `cache:clear` como rotina de deploy: o cache partilhado também pode guardar
+locks e limitadores. Os comandos de cache acima recriam apenas os artefactos de configuração
+necessários; não limpar indiscriminadamente o backend partilhado.
 
 Depois do deploy:
 
