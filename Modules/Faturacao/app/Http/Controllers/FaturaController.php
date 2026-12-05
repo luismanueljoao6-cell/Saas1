@@ -4,6 +4,8 @@ namespace Modules\Faturacao\Http\Controllers;
 
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -11,6 +13,7 @@ use Modules\Core\Models\Empresa;
 use Modules\Faturacao\Exceptions\AssinaturaFiscalException;
 use Modules\Faturacao\Exceptions\EmissaoNaoPermitidaException;
 use Modules\Faturacao\Http\Requests\GuardarFaturaRequest;
+use Modules\Faturacao\Http\Resources\FaturaResumoResource;
 use Modules\Faturacao\Models\Cliente;
 use Modules\Faturacao\Models\Fatura;
 use Modules\Faturacao\Models\Produto;
@@ -36,12 +39,35 @@ class FaturaController extends Controller
 
     public function index(Request $request): View
     {
-        $dados = $request->validate([
+        $dados = $this->validarFiltrosConsulta($request);
+        $faturas = $this->consultarFaturas($dados);
+
+        return view('faturacao::faturas.index', [
+            'faturas' => $faturas,
+            'podeCriarFaturas' => (bool) $request->user()->empresa?->podeEmitirFaturas(),
+        ]);
+    }
+
+    /** Lista paginada de faturas para clientes API, com campos limitados pelo Resource. */
+    public function apiIndex(Request $request): AnonymousResourceCollection
+    {
+        return FaturaResumoResource::collection(
+            $this->consultarFaturas($this->validarFiltrosConsulta($request))
+        );
+    }
+
+    /** @return array{q?: string|null, estado?: string|null} */
+    protected function validarFiltrosConsulta(Request $request): array
+    {
+        return $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
             'estado' => ['nullable', 'string', 'max:30'],
         ]);
+    }
 
-        $faturas = Fatura::query()
+    protected function consultarFaturas(array $dados): LengthAwarePaginator
+    {
+        return Fatura::query()
             ->with('cliente', 'agtSubmissao')
             ->when($dados['q'] ?? null, function ($query, string $termo): void {
                 $termo = trim($termo);
@@ -54,11 +80,6 @@ class FaturaController extends Controller
             ->latest('id')
             ->paginate(20)
             ->withQueryString();
-
-        return view('faturacao::faturas.index', [
-            'faturas' => $faturas,
-            'podeCriarFaturas' => (bool) $request->user()->empresa?->podeEmitirFaturas(),
-        ]);
     }
 
     public function criar(): View
