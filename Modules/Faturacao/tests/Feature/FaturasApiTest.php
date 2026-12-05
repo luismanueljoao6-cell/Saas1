@@ -34,6 +34,15 @@ class FaturasApiTest extends TestCase
     {
         parent::setUp();
 
+        $this->withoutVite();
+
+        $recurso = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
+        openssl_pkey_export($recurso, $pem);
+        $caminho = sys_get_temp_dir().'/faturacao-api-teste-'.uniqid().'.pem';
+        file_put_contents($caminho, $pem);
+        $this->beforeApplicationDestroyed(fn () => @unlink($caminho));
+        config(['faturacao.chave_privada_path' => $caminho, 'faturacao.agt.ativo' => false]);
+
         $this->empresaA = $this->criarEmpresa('Empresa API A', '5001636801');
         $this->empresaB = $this->criarEmpresa('Empresa API B', '5001636802');
         $this->clienteA = Cliente::create([
@@ -172,7 +181,11 @@ class FaturasApiTest extends TestCase
     public function test_api_reutiliza_filtros_de_consulta_da_lista_web(): void
     {
         $fatura = $this->criarRascunho($this->empresaA, $this->clienteA);
-        $this->criarRascunho($this->empresaA, $this->clienteA);
+        $clienteExtra = Cliente::create([
+            'empresa_id' => $this->empresaA->id,
+            'nome' => 'Outro Cliente',
+        ]);
+        $this->criarRascunho($this->empresaA, $clienteExtra);
         $token = $this->adminA->createToken('filtro', [PapeisFaturacao::ACESSO])->plainTextToken;
 
         $this->withToken($token)
