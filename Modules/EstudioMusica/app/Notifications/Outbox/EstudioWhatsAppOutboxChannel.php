@@ -1,17 +1,17 @@
 <?php
 
-namespace Modules\EstudioMusica\Notifications\Outbox;
+namespace Modules\\EstudioMusica\\Notifications\\Outbox;
 
 use InvalidArgumentException;
-use Modules\Core\Models\NotificationOutbox;
-use Modules\Core\Notifications\Contracts\NotificationChannel;
-use Modules\Core\Notifications\DTO\NotificationSendResult;
-use Modules\EstudioMusica\Notifications\Channels\Contracts\CanalWhatsAppInterface;
-use Modules\EstudioMusica\Support\TransferenciaInternacional;
+use Modules\\Core\\Models\\NotificationOutbox;
+use Modules\\Core\\Notifications\\Contracts\\NotificationChannel;
+use Modules\\Core\\Notifications\\DTO\\NotificationSendResult;
+use Modules\\EstudioMusica\\Notifications\\Channels\\Contracts\\CanalWhatsAppInterface;
+use Modules\\EstudioMusica\\Support\\TransferenciaInternacional;
 
 /**
  * Adaptador do canal legado do Estúdio para a Outbox partilhada do Core.
- * A política APD continua a ser aplicada antes de qualquer envio externo.
+ * A política APD e o consentimento promocional são verificados antes do envio.
  */
 final class EstudioWhatsAppOutboxChannel implements NotificationChannel
 {
@@ -24,6 +24,10 @@ final class EstudioWhatsAppOutboxChannel implements NotificationChannel
 
     public function send(NotificationOutbox $notification): NotificationSendResult
     {
+        if (($recusa = app(ConsentimentoMarketingNoEnvio::class)->recusaSe($notification)) !== null) {
+            return $recusa;
+        }
+
         if (! TransferenciaInternacional::permitida($this->canal)) {
             return NotificationSendResult::rejected(
                 $this->canal->identificador(),
