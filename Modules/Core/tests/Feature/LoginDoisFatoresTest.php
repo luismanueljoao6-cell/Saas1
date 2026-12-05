@@ -132,4 +132,17 @@ class LoginDoisFatoresTest extends TestCase
         $this->assertAuthenticatedAs($utilizador);
         $this->assertNull($utilizador->fresh()->remember_token);
     }
+    public function test_empresa_eliminada_entre_a_palavra_passe_e_o_codigo_nao_entra(): void
+    {
+        [$utilizador, $segredo] = $this->comDoisFatores();
+
+        $this->post('/login', $this->credenciais());
+        $utilizador->empresa()->delete();
+
+        $this->post(route('core.2fa.desafio.store'), ['codigo' => $this->codigoNoPasso($segredo, 1)])
+            ->assertRedirect(route('core.login'));
+
+        $this->assertGuest();
+    }
+
 }
