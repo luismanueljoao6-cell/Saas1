@@ -12,6 +12,8 @@ use Modules\Faturacao\Models\Cliente;
 use Modules\Faturacao\Models\Fatura;
 use Modules\Faturacao\Models\Recibo;
 use Modules\Faturacao\Services\FaturaService;
+use Modules\Faturacao\Support\PapeisFaturacao;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
@@ -74,6 +76,7 @@ class IsolamentoEPermissoesFaturacaoTest extends TestCase
             $utilizador->assignRole(Role::firstOrCreate(['name' => $papel, 'guard_name' => 'web', 'empresa_id' => $empresa->id]));
             $registrar->setPermissionsTeamId(null);
             $registrar->forgetCachedPermissions();
+            PapeisFaturacao::provisionar($empresa->id);
         }
 
         return $utilizador;
@@ -145,7 +148,7 @@ class IsolamentoEPermissoesFaturacaoTest extends TestCase
     {
         $costureira = $this->criarUtilizador($this->empresaA, 'costureira@a.ao', 'Costureira');
         $engenheiro = $this->criarUtilizador($this->empresaA, 'engenheiro@a.ao', 'Engenheiro');
-        $operador = $this->criarUtilizador($this->empresaA, 'operador@a.ao', null);
+        $operador = $this->criarUtilizador($this->empresaA, 'operador@a.ao', 'Operador');
 
         $this->actingAs($costureira)->get(route('faturacao.clientes.index'))->assertForbidden();
         $this->actingAs($costureira)->get(route('faturacao.faturas.index'))->assertForbidden();
@@ -169,7 +172,7 @@ class IsolamentoEPermissoesFaturacaoTest extends TestCase
 
     public function test_utilizador_comum_acede_as_areas_correntes_mas_nao_as_operacoes_de_administrador(): void
     {
-        $utilizador = $this->criarUtilizador($this->empresaA, 'utilizador@a.ao', null);
+        $utilizador = $this->criarUtilizador($this->empresaA, 'utilizador@a.ao', 'Utilizador');
 
         foreach ([
             'faturacao.clientes.index',
@@ -202,7 +205,7 @@ class IsolamentoEPermissoesFaturacaoTest extends TestCase
     {
         $this->withoutMiddleware(ThrottleRequests::class);
 
-        $utilizador = $this->criarUtilizador($this->empresaA, 'comum-mutacoes@a.ao', null);
+        $utilizador = $this->criarUtilizador($this->empresaA, 'comum-mutacoes@a.ao', 'Utilizador');
         $fatura = $this->rascunhoDaEmpresaA();
 
         $pedidos = [
@@ -227,5 +230,81 @@ class IsolamentoEPermissoesFaturacaoTest extends TestCase
 
         $this->assertSame('rascunho', $fatura->fresh()->estado);
         $this->assertSame(0, Recibo::withoutGlobalScopes()->count());
+    }
+
+    public function test_permissoes_explicitas_sao_provisionadas_por_empresa_sem_conceder_operacoes_fiscais_a_operadores(): void
+    {
+        $operador = $this->criarUtilizador($this->empresaA, 'operador-permissoes@a.ao', 'Operador');
+        $costureira = $this->criarUtilizador($this->empresaA, 'costureira-permissoes@a.ao', 'Costureira');
+
+        $registrar = app(PermissionRegistrar::class);
+        $registrar->setPermissionsTeamId($this->empresaA->id);
+
+        $this->assertTrue($this->adminA->can(PapeisFaturacao::ACESSO));
+        $this->assertTrue($this->adminA->can(PapeisFaturacao::FISCAL_GERIR));
+        $this->assertTrue($operador->can(PapeisFaturacao::ACESSO));
+        $this->assertFalse($operador->can(PapeisFaturacao::FISCAL_GERIR));
+        $this->assertFalse($costureira->can(PapeisFaturacao::ACESSO));
+
+        $registrar->setPermissionsTeamId($this->empresaB->id);
+        $this->assertTrue($this->adminB->can(PapeisFaturacao::FISCAL_GERIR));
+        $this->assertFalse($operador->can(PapeisFaturacao::FISCAL_GERIR));
+
+        $registrar->setPermissionsTeamId(null);
+        $registrar->forgetCachedPermissions();
+    }
+
+    public function test_utilizador_sem_papel_nao_recebe_acesso_automatico_a_faturacao(): void
+    {
+        $semPapel = $this->criarUtilizador($this->empresaA, 'sem-papel@a.ao', null);
+
+        $this->actingAs($semPapel)
+            ->get(route('faturacao.clientes.index'))
+            ->assertForbidden();
+    }
+
+    public function test_provisionamento_e_aditivo_e_idempotente(): void
+    {
+        $registrar = app(PermissionRegistrar::class);
+        $registrar->setPermissionsTeamId($this->empresaA->id);
+
+        $administrador = Role::query()
+            ->where('name', 'Administrador')
+            ->where('empresa_id', $this->empresaA->id)
+            ->firstOrFail();
+        $personalizada = Permission::firstOrCreate([
+            'name' => 'faturacao.personalizada',
+            'guard_name' => 'web',
+        ]);
+        $administrador->givePermissionTo($personalizada);
+
+        $registrar->setPermissionsTeamId(null);
+        PapeisFaturacao::provisionar($this->empresaA->id);
+        PapeisFaturacao::provisionar($this->empresaA->id);
+
+        $registrar->setPermissionsTeamId($this->empresaA->id);
+        $this->assertTrue($administrador->fresh()->hasPermissionTo('faturacao.personalizada'));
+        $this->assertTrue($administrador->fresh()->hasPermissionTo(PapeisFaturacao::FISCAL_GERIR));
+
+        $registrar->setPermissionsTeamId(null);
+        $registrar->forgetCachedPermissions();
+    }
+
+    public function test_papel_criado_depois_do_provisionamento_recebe_apenas_acesso_base(): void
+    {
+        $registrar = app(PermissionRegistrar::class);
+        $registrar->setPermissionsTeamId($this->empresaA->id);
+
+        $secretaria = Role::create([
+            'name' => 'Secretária',
+            'guard_name' => 'web',
+            'empresa_id' => $this->empresaA->id,
+        ]);
+
+        $this->assertTrue($secretaria->fresh()->hasPermissionTo(PapeisFaturacao::ACESSO));
+        $this->assertFalse($secretaria->fresh()->hasPermissionTo(PapeisFaturacao::FISCAL_GERIR));
+
+        $registrar->setPermissionsTeamId(null);
+        $registrar->forgetCachedPermissions();
     }
 }

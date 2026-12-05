@@ -4,11 +4,14 @@ namespace Modules\Faturacao\Providers;
 
 use Illuminate\Support\ServiceProvider;
 use Modules\Core\Services\MenuRegistry;
+use Modules\Core\Services\TenantProvisionerRegistry;
 use Modules\Faturacao\Console\AuditarSnapshotsFiscaisCommand;
 use Modules\Faturacao\Console\ValidarSafTCommand;
 use Modules\Faturacao\Console\VerificarChavesCommand;
 use Modules\Faturacao\Contracts\FaturacaoGateway;
 use Modules\Faturacao\Services\FaturacaoGatewayService;
+use Modules\Faturacao\Support\PapeisFaturacao;
+use Spatie\Permission\Models\Role;
 
 class FaturacaoServiceProvider extends ServiceProvider
 {
@@ -27,18 +30,26 @@ class FaturacaoServiceProvider extends ServiceProvider
 
         $this->app->register(RouteServiceProvider::class);
 
+        Role::created(fn (Role $papel) => PapeisFaturacao::atribuirAcessoBaseAoPapel($papel));
+
+        $this->app->make(TenantProvisionerRegistry::class)->register(
+            'faturacao',
+            fn (int $empresaId) => PapeisFaturacao::provisionar($empresaId),
+        );
+
         $this->commands([ValidarSafTCommand::class, VerificarChavesCommand::class, AuditarSnapshotsFiscaisCommand::class]);
 
         $menu = $this->app->make(MenuRegistry::class);
-        $menu->adicionar('faturacao.painel', 'Visão geral', 10);
-        $menu->adicionar('faturacao.faturas.index', 'Faturas', 20);
-        $menu->adicionar('faturacao.orcamentos.index', 'Orçamentos', 22);
-        $menu->adicionar('faturacao.notas.index', 'Notas de crédito e débito', 25);
-        $menu->adicionar('faturacao.recibos.index', 'Recibos', 27);
-        $menu->adicionar('faturacao.clientes.index', 'Clientes', 30);
-        $menu->adicionar('faturacao.produtos.index', 'Produtos', 40);
-        $menu->adicionar('faturacao.stock.index', 'Gestão de stock', 45);
-        $menu->adicionar('faturacao.saft.criar', 'SAF-T (AO)', 80);
+        $podeAceder = fn () => auth()->user()?->can(PapeisFaturacao::ACESSO) ?? false;
+        $menu->adicionar('faturacao.painel', 'Visão geral', 10, null, $podeAceder);
+        $menu->adicionar('faturacao.faturas.index', 'Faturas', 20, null, $podeAceder);
+        $menu->adicionar('faturacao.orcamentos.index', 'Orçamentos', 22, null, $podeAceder);
+        $menu->adicionar('faturacao.notas.index', 'Notas de crédito e débito', 25, null, $podeAceder);
+        $menu->adicionar('faturacao.recibos.index', 'Recibos', 27, null, $podeAceder);
+        $menu->adicionar('faturacao.clientes.index', 'Clientes', 30, null, $podeAceder);
+        $menu->adicionar('faturacao.produtos.index', 'Produtos', 40, null, $podeAceder);
+        $menu->adicionar('faturacao.stock.index', 'Gestão de stock', 45, null, fn () => auth()->user()?->can(PapeisFaturacao::STOCK_GERIR) ?? false);
+        $menu->adicionar('faturacao.saft.criar', 'SAF-T (AO)', 80, null, fn () => auth()->user()?->can(PapeisFaturacao::FISCAL_GERIR) ?? false);
 
         $this->publishes([
             __DIR__.'/../../config/config.php' => config_path('faturacao.php'),

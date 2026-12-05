@@ -434,3 +434,29 @@ completo. RC continua bloqueado porque exige lines próprias; não é convertido
 implicitamente em RG.
 
 Esta flag não representa certificação do software pela AGT.
+## Autorização por empresa
+
+As rotas autenticadas usam o middleware `permission:` do Spatie, sempre depois
+de `tenant`. O catálogo `Support\PapeisFaturacao` provisiona as permissões
+por empresa através do `TenantProvisionerRegistry`:
+
+- `faturacao.acesso`: acesso às áreas correntes e criação/gestão de rascunhos.
+- `faturacao.compras.gerir`: fornecedores e compras.
+- `faturacao.stock.gerir`: consulta e movimentos de stock.
+- `faturacao.fiscal.gerir`: emissão/anulação/correção de documentos, recibos
+  fiscais, evidências do adquirente e exportação SAF-T.
+
+O provisionamento é aditivo e idempotente. O papel Administrador recebe o
+catálogo completo. Os papéis existentes recebem apenas o acesso base, com
+exclusão dos papéis especializados Costureira e Engenheiro; nenhum papel
+operacional recebe automaticamente capacidades fiscais.
+
+Para empresas já existentes, depois de implantar a versão, executar uma vez:
+
+```bash
+php artisan core:provisionar-servicos
+```
+
+O comando percorre os provisionadores dos serviços ativos. Não altera
+documentos, séries, numeração, assinaturas, configurações fiscais ou dados
+financeiros.
