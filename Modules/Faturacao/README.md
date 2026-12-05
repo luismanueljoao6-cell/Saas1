@@ -197,7 +197,8 @@ grace period, consegues consultar faturas antigas mas não criar novas
 |---|---|---|
 | `/faturacao/clientes` | GET/POST | Listar/criar clientes |
 | `/faturacao/produtos` | GET/POST | Listar/criar produtos |
-| `/faturacao/faturas` | GET | Listar faturas |
+| `/faturacao/faturas` | GET | Listar faturas na interface web |
+| `/api/v1/faturacao/faturas` | GET | API versionada de consulta paginada (token Sanctum + `faturacao.acesso`) |
 | `/faturacao/faturas/criar` | GET | Formulário de nova fatura |
 | `/faturacao/faturas` | POST | Guardar rascunho |
 | `/faturacao/faturas/{fatura}` | GET | Ver fatura (rascunho ou emitida) |

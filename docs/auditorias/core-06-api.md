@@ -1,6 +1,6 @@
 # CORE-06 — Auditoria da API e da comunicação modular
 
-Estado: **em curso** (passos 1 a 3 concluídos; passo 4 em validação na PR atual). Convenções para módulos em [`docs/api.md`](../api.md).
+Estado: **em curso** (passos 1 a 4 concluídos; primeira rota de negócio em validação nesta PR). Convenções para módulos em [`docs/api.md`](../api.md).
 
 ## Passo 1 — base segura (PR #126)
 
@@ -52,9 +52,17 @@ Estado: **em curso** (passos 1 a 3 concluídos; passo 4 em validação na PR atu
 - A nova rota é de autoatendimento: devolve apenas o resumo da empresa associada à identidade autenticada; não permite escolher empresa por parâmetro nem consultar dados de negócio. Por isso, a matriz de autorização regista explicitamente `GET api/v1/core/empresa` como rota autenticada sem middleware de permissão, tal como o endpoint legado de perfil.
 - Testes cobrem 401 sem token, resposta estruturada, campos expostos e empresa do próprio utilizador.
 
+## Passo 5 — primeira rota de negócio de módulo
+
+- `GET /api/v1/faturacao/faturas` é somente de leitura e usa `FaturaResumoResource` com seleção explícita de campos; não expõe hash, snapshot fiscal, observações, NIF ou contactos.
+- Reutiliza a consulta, os filtros e a paginação da lista web de faturas, evitando duplicar regras de consulta.
+- Middleware: `auth:sanctum`, `tenant`, `subscricao.ativa`, `servico:faturacao`, `throttle:api` e `api.permissao:faturacao.acesso`.
+- O tenant vem exclusivamente do utilizador autenticado. A consulta mantém o scope global `BelongsToTenant`.
+- Testes cobrem token obrigatório, ability explícita, permissão atual, campos expostos, filtros e isolamento entre empresas.
+
 ## Ainda por fazer
 
-- Nenhuma rota de negócio de módulo usa `api.permissao` ainda: as rotas atuais do Core são de perfil/gestão da própria conta. A primeira API de negócio deve ser escolhida com base no contrato e nas permissões do módulo, sem expor endpoints improvisados.
+- A primeira rota de negócio está implementada nesta fase; antes de ampliar a superfície pública, cada endpoint deve ter contrato, Resource, autorização explícita e testes de isolamento.
 - Definir DTOs e contratos de eventos entre módulos, reutilizando os contratos/Outbox existentes em vez de criar uma segunda infraestrutura.
 - Política de descontinuação e prazo para a rota antiga, quando existirem clientes externos identificados. Não foi identificada app cliente em produção.
 - Identificação do dispositivo ou da app em cada token e revogação por dispositivo.
