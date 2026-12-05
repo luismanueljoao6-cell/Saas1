@@ -1,7 +1,8 @@
 # CORE-03 — Autenticação e identidade
 
-Auditoria feita sobre a branch `core/02-multitenancy` (Laravel 13.17, PHP ^8.4,
-Sanctum 4, Spatie Permission 8 com Teams, Activitylog 5; sem Fortify).
+Auditoria inicial feita sobre a branch `core/02-multitenancy` (Laravel 13.17, PHP ^8.4,
+Sanctum 4, Spatie Permission 8 com Teams, Activitylog 5; sem Fortify). As secções de atualização
+abaixo registam o estado integrado na `main` até 2026-12-05.
 
 ## Estado encontrado
 
@@ -55,8 +56,7 @@ Sanctum 4, Spatie Permission 8 com Teams, Activitylog 5; sem Fortify).
 ### Riscos residuais da Parte C
 
 - Perder a `APP_KEY` inutiliza os segredos e os códigos de 2FA: guardar a chave em cofre e planear a rotação.
-- Não há fluxo para um administrador da plataforma repor o 2FA de quem perdeu o telemóvel e os códigos.
-- O 2FA não é obrigatório por papel nem por empresa (decisão para o CORE-05).
+- A reposição administrativa do 2FA e a política de exigência por empresa foram implementadas e integradas (PRs #111 e #177). A obrigatoriedade por papel continua por decidir/implementar.
 - Redefinir a palavra-passe por e-mail não pede o 2FA; o login seguinte pede.
 
 ## Parte D — fecho
@@ -71,7 +71,7 @@ Sanctum 4, Spatie Permission 8 com Teams, Activitylog 5; sem Fortify).
 
 ## Fora do CORE-03 (passa para as fases seguintes)
 
-- **CORE-05** — autorização: 2FA obrigatório por papel/empresa; matriz de permissões das ações de segurança.
+- **CORE-05** — autorização: a política de 2FA por empresa foi implementada; a obrigatoriedade por papel continua pendente, assim como decisões de produto sobre enumeração de e-mails.
 - **CORE-06** — API: emissão de tokens Sanctum, abilities e expiração.
 - **CORE-08** — auditoria: eventos de segurança no Activitylog (hoje só `Log::info`).
 - **CORE-11** — Content-Security-Policy (exige nonce no script do tema e remover o Alpine por CDN).
@@ -136,9 +136,9 @@ A descrição anterior desta secção registava o estado antes da migração dos
 - PR #173: inclusão das rotas `faturacao.*` em `Report-Only`, mesmo quando o modo global está em `enforce`; o modo `off` continua a ser respeitado.
 - PR #174: alinhamento do README do Core e do comentário do middleware com este âmbito.
 
-**Estado atual:** a CSP em modo `enforce` cobre as rotas do Core e a página pública `inicio`. A Faturação está coberta apenas em `Report-Only`. Armazém, Atelier, Estúdio de Música e Subscrições já não carregam Alpine clássico no layout partilhado e as suas views têm verificações estáticas nos testes, mas continuam fora do âmbito efetivo da CSP.
+**Estado atual após PR #179:** a CSP em modo `enforce` cobre as rotas do Core e a página pública `inicio`. A Faturação, Armazém, Atelier, Estúdio de Música e Subscrições recebem CSP em `Report-Only`; esta expansão não bloqueia recursos nem promove os módulos para `enforce`.
 
-**Pendente:** recolher e rever relatórios CSP reais do browser na Faturação, validar os fluxos funcionais em browser e só depois decidir a promoção para `enforce`. Para os restantes módulos, continuar a validação dos recursos carregados no browser antes de os incluir no âmbito CSP. A confirmação de que o endpoint de relatórios responde sem erro, isoladamente, não prova que não existam violações no browser.
+**Pendente:** rever relatórios reais do browser e testar fluxos funcionais em cada módulo antes de decidir promoções individuais para `enforce`. A confirmação de que o endpoint de relatórios responde sem erro, isoladamente, não prova que não existam violações no browser.
 
 ## Atualização (2026-12-04) — exigência de 2FA por empresa
 
@@ -150,7 +150,7 @@ A descrição anterior desta secção registava o estado antes da migração dos
 - O evento `empresa.seguranca.alterada` regista a alteração; `POST /utilizadores` tem limite de 20 pedidos por minuto.
 - Testes dedicados cobrem isolamento entre empresas, Armazém, superadministrador global, ativação, bloqueio de desativação e preservação de configurações.
 
-**Estado:** implementação em branch isolada; aguarda execução integral dos testes e CI antes de qualquer integração em `main`.
+**Estado:** integrada na `main` pela PR #177, após CI e auditoria de dependências aprovados. A política é configurável por empresa; a obrigatoriedade por papel não está incluída nesta entrega.
 
 
 
