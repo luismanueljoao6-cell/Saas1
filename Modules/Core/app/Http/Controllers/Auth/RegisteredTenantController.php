@@ -2,6 +2,7 @@
 
 namespace Modules\Core\Http\Controllers\Auth;
 
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
@@ -31,7 +32,8 @@ class RegisteredTenantController extends Controller
             );
         } catch (Throwable $e) {
             Log::error('Erro no registo de empresa a partir do formulário público', [
-                'erro' => $e->getMessage(),
+                'excecao' => $e::class,
+                'codigo' => $e instanceof QueryException ? 'SQLSTATE '.$e->getCode() : null,
             ]);
 
             return back()

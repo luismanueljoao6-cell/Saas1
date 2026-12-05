@@ -28,7 +28,7 @@ class RegistarEmpresaRequest extends FormRequest
             'telefone_empresa' => ['nullable', 'string', 'max:30'],
 
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'email' => ['required', 'email', 'max:255'],
             'password' => ['required', 'confirmed', Password::defaults()],
             'aceita_termos' => ['required', 'accepted'],
 
@@ -43,7 +43,6 @@ class RegistarEmpresaRequest extends FormRequest
     {
         return [
             'nif.unique' => 'Já existe uma empresa registada com este NIF.',
-            'email.unique' => 'Já existe uma conta registada com este e-mail.',
             'aceita_termos.accepted' => 'Tens de aceitar os termos de utilização para continuar.',
             'servicos.required' => 'Escolhe pelo menos um serviço.',
             'servicos.min' => 'Escolhe pelo menos um serviço.',
